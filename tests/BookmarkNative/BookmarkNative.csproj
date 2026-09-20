@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><Host Condition="'$(Host)' == ''">C:/TOOL/ChroMapper/ChroMapper/chromapper/ChroMapper_Data/Managed</Host></PropertyGroup>
+ <ItemGroup>
+  <Reference Include="Main"><HintPath>$(Host)/Main.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="Plugins"><HintPath>$(Host)/Plugins.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="LiteNetLib"><HintPath>$(Host)/LiteNetLib.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="UnityEngine.CoreModule"><HintPath>$(Host)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="UnityEngine.AudioModule"><HintPath>$(Host)/UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="Unity.TextMeshPro"><HintPath>$(Host)/Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="UnityEngine.UI"><HintPath>$(Host)/UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="netstandard"><HintPath>$(Host)/netstandard.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="ChroMapper-CameraMovement"><HintPath>../../build/bin/Release/net48/ChroMapper-CameraMovement.dll</HintPath><Private>false</Private></Reference>
+ </ItemGroup>
+</Project>

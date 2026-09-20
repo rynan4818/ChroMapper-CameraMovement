@@ -52,6 +52,7 @@
     <Reference Include="netstandard">
       <HintPath>$(ChroMapperDir)\ChroMapper_Data\Managed\netstandard.dll</HintPath>
     </Reference>
+    <Reference Include="LiteNetLib"><HintPath>$(ChroMapperDir)\ChroMapper_Data\Managed\LiteNetLib.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Xml.Linq" />
@@ -171,6 +172,7 @@
     <Compile Include="Configuration\Options.cs" />
     <Compile Include="Controller\BlendShapeController.cs" />
     <Compile Include="Controller\BookmarkController.cs" />
+    <Compile Include="Controller\BookmarkMoveAction.cs" />
     <Compile Include="Controller\MovementPlayerController.cs" />
     <Compile Include="Controller\OscController.cs" />
     <Compile Include="Controller\PackageExportController.cs" />

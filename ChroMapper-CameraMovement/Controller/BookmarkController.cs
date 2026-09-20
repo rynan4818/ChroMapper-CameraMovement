@@ -1,6 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Linq;
+using Beatmap.Base;
+using Beatmap.Base.Customs;
 using System.IO;
 using System.Text;
 using UnityEngine;
@@ -56,7 +59,9 @@ namespace ChroMapper_CameraMovement.Controller
         {
             if (bookmarkContainers.Count > 0)
             {
-                var lastBookmark = bookmarkContainers.FindLast(x => x.Data.SongBpmTime <= atsc.CurrentSongBpmTime);
+                var lastBookmark = UI._bookmarkMenuUI.UpdateMove() ?? bookmarkContainers.FindLast(x => x.Data.SongBpmTime <= atsc.CurrentSongBpmTime);
+                bookmarkLinesController?.SetEditTarget(Options.Instance.cameraMovementEnable && Options.Instance.bookmarkEdit &&
+                    UI._bookmarkMenuUI._cameraMovementBookmarkMenu.activeInHierarchy ? lastBookmark : null);
                 if (bookmarkContainers.IndexOf(lastBookmark) == -1)
                 {
                     UI._bookmarkMenuUI.CurrentBookmarkUpdate("", 0, 0);
@@ -68,6 +73,8 @@ namespace ChroMapper_CameraMovement.Controller
             }
             else
             {
+                UI._bookmarkMenuUI.CancelMove();
+                bookmarkLinesController?.SetEditTarget(null);
                 UI._bookmarkMenuUI.CurrentBookmarkUpdate("", 0, 0);
             }
         }
@@ -154,6 +161,31 @@ namespace ChroMapper_CameraMovement.Controller
                 }
             }
         }
+        public BookmarkContainer GetBookmark(int bookmarkNo)
+        {
+            BookmarkContainerGet();
+            return bookmarkNo > 0 && bookmarkNo <= bookmarkContainers.Count ? bookmarkContainers[bookmarkNo - 1] : null;
+        }
+
+        public bool MoveBookmark(BookmarkContainer target, float beat, out string error)
+        {
+            error = null;
+            BookmarkContainerGet();
+            if (target == null || !bookmarkContainers.Contains(target))
+                error = "This bookmark no longer exists. Reopen Move.";
+            else if (float.IsNaN(beat) || float.IsInfinity(beat) || beat < 0)
+                error = "Beat must be a finite number greater than or equal to 0.";
+            // The host's network protocol only supports its built-in action types.
+            else if ((typeof(BeatmapActionContainer).GetField("ActionCreatedEvent", BindingFlags.Static | BindingFlags.NonPublic)
+                ?.GetValue(null) as Delegate)?.GetInvocationList().Any(x => x.Target is MultiNetListener) == true)
+                error = "Move is available in local editing only (United Mapping is active).";
+            if (error != null) return false;
+            if (target.Data.JsonTime == beat) return true;
+            BeatmapActionContainer.AddAction(new BookmarkMoveAction(bookmarkManager, bookmarkRenderingController,
+                BeatSaberSongContainer.Instance.Map, target.Data, target.Data.JsonTime, beat), true);
+            return true;
+        }
+
         public void BookmarkChange(int bookmarkNo)
         {
             var bookmarkContainer = bookmarkContainers[bookmarkNo - 1];

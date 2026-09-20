@@ -4,7 +4,6 @@ using UnityEngine.UI;
 using ChroMapper_CameraMovement.Component;
 using ChroMapper_CameraMovement.Configuration;
 using ChroMapper_CameraMovement.Controller;
-using System.Text.RegularExpressions;
 
 namespace ChroMapper_CameraMovement.UserInterface
 {
@@ -23,6 +22,80 @@ namespace ChroMapper_CameraMovement.UserInterface
         public UIButton quickCommand5Button;
         private SplineEditor activeEditorInstance;
         private UIButton splineEditButton;
+
+        public GameObject _bookmarkMoveMenu;
+        private BookmarkContainer moveTarget;
+        private Beatmap.Base.BaseDifficulty moveMap;
+
+        public void CancelMove()
+        {
+            moveTarget = null;
+            moveMap = null;
+            movementController?._bookmarkController?.bookmarkLinesController?.SetMovePreview(null, 0);
+            if (_bookmarkMoveMenu != null)
+            {
+                UI.ClearCurrentInputSelection(_bookmarkMoveMenu);
+                _bookmarkMoveMenu.SetActive(false);
+            }
+        }
+
+        private void OpenMove()
+        {
+            if (moveTarget != null) { CancelMove(); return; }
+            var controller = movementController._bookmarkController;
+            var target = controller.GetBookmark(currentBookmarkNo);
+            if (target == null) return;
+            // Clear text focus without putting a modal input lock over the playback wheel.
+            UI.ClearCurrentInputSelection();
+            if (controller.atsc.IsPlaying) controller.atsc.TogglePlaying();
+            moveTarget = target;
+            moveMap = BeatSaberSongContainer.Instance.Map;
+            _bookmarkMoveMenu.SetActive(true);
+            UpdateMove();
+        }
+
+        public BookmarkContainer UpdateMove()
+        {
+            if (moveTarget == null)
+            {
+                if (_bookmarkMoveMenu != null && _bookmarkMoveMenu.activeSelf) CancelMove();
+                return null;
+            }
+            var controller = movementController._bookmarkController;
+            if (!Options.Instance.cameraMovementEnable || !_cameraMovementBookmarkMenu.activeInHierarchy ||
+                BeatSaberSongContainer.Instance.Map != moveMap || controller.atsc.IsPlaying ||
+                !controller.bookmarkContainers.Contains(moveTarget))
+            {
+                CancelMove();
+                return null;
+            }
+            controller.bookmarkLinesController.SetMovePreview(moveTarget, controller.atsc.CurrentSongBpmTime);
+            return moveTarget;
+        }
+
+        private void ApplyMove()
+        {
+            var target = UpdateMove();
+            if (target == null) return;
+            var controller = movementController._bookmarkController;
+            var beat = controller.atsc.CurrentJsonTime;
+            CancelMove();
+            if (!controller.MoveBookmark(target, beat, out var error))
+                PersistentUI.Instance.ShowDialogBox(error, null, PersistentUI.DialogBoxPresetType.Ok);
+        }
+
+        private void AddMoveControls(CanvasGroup topBarCanvas)
+        {
+            var button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Move", "Move", OpenMove);
+            UI.MoveTransform(button.transform, 55, 20, 0.1f, 1, 640, -35);
+            _bookmarkMoveMenu = UI.SetMenu(new GameObject("Bookmark Move"), topBarCanvas, () => { },
+                170, 42, 0, 0, 0.5f, 0.5f, 0.5f, 0.5f);
+            var apply = UI.AddButton(_bookmarkMoveMenu.transform, "Apply", "Apply", ApplyMove);
+            UI.MoveTransform(apply.transform, 70, 24, 0.5f, 0.5f, -40, 0);
+            var cancel = UI.AddButton(_bookmarkMoveMenu.transform, "Cancel", "Cancel", CancelMove);
+            UI.MoveTransform(cancel.transform, 70, 24, 0.5f, 0.5f, 40, 0);
+            _bookmarkMoveMenu.SetActive(false);
+        }
 
         public int currentBookmarkNo = 0;
         public bool commandSet = false;
@@ -121,14 +194,6 @@ namespace ChroMapper_CameraMovement.UserInterface
                     movementController._bookmarkController.BookmarkDelete(currentBookmarkNo);
             });
             UI.MoveTransform(bookmarkMenuDeleteButton.transform, 40, 20, 0.1f, 1, 590, -35);
-
-            var regexKey = new Regex(@"<\w+>/");
-            var scriptMapperRunButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Script Mapper Run", $"Script Mapper Run [{regexKey.Replace(Options.Instance.scriptMapperKeyBinding, "").ToUpper()}]", () =>
-            {
-                ScriptMapperController.Instance.ScriptMapperRun();
-            });
-            scriptMapperRunButton.Text.fontSize = 9;
-            UI.MoveTransform(scriptMapperRunButton.transform, 55, 20, 0.1f, 1, 640, -35);
 
             quickCommand1Button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Command1", Options.Instance.quickCommand1, () =>
             {
@@ -229,6 +294,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             splineEditButton.Text.fontSize = 10;
             UI.MoveTransform(splineEditButton.transform, 50, 20, 0.1f, 1, 640, -15);
 
+            AddMoveControls(topBarCanvas);
             _cameraMovementBookmarkMenu.SetActive(Options.Instance.cameraMovementEnable && Options.Instance.bookmarkEdit);
         }
 
@@ -309,6 +375,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         /// </summary>
         public void ForceStopSplineEdit()
         {
+            CancelMove();
             var editor = activeEditorInstance;
             activeEditorInstance = null;
 

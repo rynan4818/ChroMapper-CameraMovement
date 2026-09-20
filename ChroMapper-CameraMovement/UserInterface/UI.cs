@@ -201,6 +201,8 @@ namespace ChroMapper_CameraMovement.UserInterface
                 if (_settingMenuUI?._scriptMapperMenu != null) yield return _settingMenuUI._scriptMapperMenu;
                 if (_bookmarkMenuUI?._cameraMovementBookmarkMenu != null)
                     yield return _bookmarkMenuUI._cameraMovementBookmarkMenu;
+                if (_bookmarkMenuUI?._bookmarkMoveMenu != null)
+                    yield return _bookmarkMenuUI._bookmarkMoveMenu;
                 if (_cameraControlMenuUI?._cameraControlMenu != null)
                     yield return _cameraControlMenuUI._cameraControlMenu;
                 if (_multiDisplayUI?._cameraMovementMultiDisplay != null)
@@ -379,6 +381,8 @@ namespace ChroMapper_CameraMovement.UserInterface
             if (menu == null)
                 return;
 
+            if (menu == _bookmarkMenuUI?._bookmarkMoveMenu)
+                _bookmarkMenuUI.CancelMove();
             if (menu == _bookmarkMenuUI?._cameraMovementBookmarkMenu)
                 _bookmarkMenuUI?.ForceStopSplineEdit();
 

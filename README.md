@@ -1,3 +1,5 @@
+C#版を標準としたScriptMapper統合については [利用・ビルド手順](docs/ScriptMapper統合.md) を参照してください。
+
 # ChroMapper-CameraMovement
 BeatSaberでカメラワークを作成するための、[ChroMapper](https://github.com/Caeden117/ChroMapper)用のプラグインです。
 

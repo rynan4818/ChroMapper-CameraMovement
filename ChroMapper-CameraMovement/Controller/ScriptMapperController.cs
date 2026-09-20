@@ -1,149 +1,233 @@
-﻿using System.IO;
 using System;
-using System.Diagnostics;
-using System.Threading.Tasks;
-using System.Text.RegularExpressions;
 using System.Collections;
-using UnityEngine;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using ChroMapper_CameraMovement.CameraPlus;
 using ChroMapper_CameraMovement.Component;
 using ChroMapper_CameraMovement.Configuration;
 using ChroMapper_CameraMovement.Util;
+using ScriptMapper.Core;
+using UnityEngine;
 
 namespace ChroMapper_CameraMovement.Controller
 {
-    public class ScriptMapperController
+    public sealed class ScriptMapperController
     {
-        private static ScriptMapperController instance;
-        public bool _scriptMapperAlive = false;
+        private static readonly ScriptMapperController instance = new ScriptMapperController();
+        public static ScriptMapperController Instance => instance;
+        public bool _scriptMapperAlive => manual || running != null;
         public Coroutine _scriptMapperCoroutine;
         public Process _scriptMapperProcess;
         public event Action ScriptMapperFinished;
-        public static ScriptMapperController Instance
+        public string Status { get; private set; } = "Ready";
+        public string LastLog { get; private set; } = "";
+        public double? ErrorGrid { get; private set; }
+        public string ErrorBookmarkCommand { get; private set; }
+        public int ErrorVersion { get; private set; }
+        public bool HasError { get; private set; }
+        public string ErrorSummary { get; private set; } = "";
+        public string ErrorDetails { get; private set; } = "";
+        public bool HasWarnings { get; private set; }
+        public int WarningVersion { get; private set; }
+        public string WarningSummary { get; private set; } = "";
+        public string WarningDetails { get; private set; } = "";
+        public double? WarningGrid { get; private set; }
+        public string WarningCommand { get; private set; }
+        public bool ShowWarningNotification => !HasError && HasWarnings && Options.Instance.scriptMapperShowWarnings;
+        public double? DiagnosticGrid => HasError?ErrorGrid:(HasWarnings?WarningGrid:null);
+        private string warningKey;
+        private void ClearWarnings(){HasWarnings=false;warningKey=null;WarningGrid=null;WarningCommand=null;}
+        private void PublishWarnings(Job job)
         {
-            get
-            {
-                if (instance is null)
-                    instance = new ScriptMapperController();
-                return instance;
-            }
+            var logger=job.Logger;
+            if(logger.WarningCount==0){ClearWarnings();return;}
+            HasWarnings=true;WarningGrid=logger.WarningGrid;WarningCommand=logger.WarningCommand;
+            WarningSummary="Generated with Warnings ("+logger.WarningCount+")\n"+logger.LastWarning;
+            string list=string.Join("\n",logger.Warnings);
+            WarningDetails=WarningSummary+"\nBeatmap: "+job.Input.MapPath+"\n\nWarning Messages (up to 2000)\n"+list+"\n\nGeneration Log (last 2000 lines)\n"+logger.Text;
+            string key=job.Input.MapPath+"\n"+logger.WarningCount+"\n"+list;
+            if(key!=warningKey){warningKey=key;WarningVersion++;}
+            LastLog=WarningDetails;Status+=" / "+WarningSummary;
         }
+        private string errorKey;
+        private void ClearError() { HasError=false;errorKey=null;ErrorGrid=null;ErrorBookmarkCommand=null; }
+        private void ReportError(Exception error,string phase)
+        {
+            if(error is OperationCanceledException)return;
+            var log=error.Data["ScriptMapperLog"] as string ?? "";
+            var reason=error.Data["ScriptMapperReason"] as string;
+            ErrorGrid=error.Data["ScriptMapperGrid"] as double?;
+            ErrorSummary=phase+": "+(string.IsNullOrWhiteSpace(reason)?error.Message:reason+" / "+error.Message);
+            var command=error.Data["ScriptMapperCommand"] as string;
+            ErrorBookmarkCommand=command;
+            var map=error.Data["ScriptMapperMap"] as string;
+            if(map==null){try{map=CameraMovementController.MapGet();}catch{map="Unavailable";}}
+            string key=map+"\n"+ErrorSummary+"\n"+ErrorGrid+"\n"+command;
+            ErrorDetails="Time: "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"\n"+ErrorSummary+
+                "\nBeatmap: "+map+"\nBookmark Beat: "+(ErrorGrid.HasValue?ErrorGrid.Value.ToString(System.Globalization.CultureInfo.InvariantCulture):"Unavailable")+
+                "\nCommand: "+(command??"Unavailable")+"\nOutput: "+(error.Data["ScriptMapperOutput"] as string ?? "Not written / Not applicable")+"\n\nException Details (including referenced paths when available)\n"+error+
+                "\n\nGeneration Log (last 2000 lines)\n"+log;
+            ClearWarnings();LastLog=ErrorDetails;Status=ErrorSummary;HasError=true;
+            if(key!=errorKey){errorKey=key;ErrorVersion++;}
+        }
+        private long revision, runningRevision;
+        private string context, lastFingerprint;
+        private bool dirty, manual, subscribed;
+        private float due, pollAt;
+        private CancellationTokenSource cts;
+        private Task<Job> running;
+        private Job deferred;
+        private sealed class Job {
+            internal long Revision; internal string Context, Fingerprint, Json;
+            internal ScriptMapperService Mapper; internal ScriptMapperLogger Logger;
+            internal ScriptMapperInput Input;
+            internal bool Write, Unchanged; internal double Milliseconds;
+        }
+        public void InvalidatePreview() { lastFingerprint=null;NotifyChanged(); }
+        public void NotifyChanged()
+        {
+            revision++;dirty=true;deferred=null;cts?.Cancel();
+            due=Time.realtimeSinceStartup+Mathf.Clamp(Options.Instance.scriptMapperDebounceMs,100,1500)/1000f;
+        }
+        private void OnAction(BeatmapAction action) => NotifyChanged();
+        public void Shutdown()
+        {
+            ClearError();ClearWarnings();revision++;dirty=false;deferred=null;cts?.Cancel();context=null;lastFingerprint=null;manual=false;
+            if(running!=null)running.ContinueWith(t=>{var ignored=t.Exception;},TaskContinuationOptions.OnlyOnFaulted);
+            DisposeProcess(_scriptMapperProcess);_scriptMapperProcess=null;
+            if(subscribed){BeatmapActionContainer.ActionCreatedEvent-=OnAction;BeatmapActionContainer.ActionUndoEvent-=OnAction;BeatmapActionContainer.ActionRedoEvent-=OnAction;subscribed=false;}
+        }
+        public void Tick()
+        {
+            string phase="Input or Preview Failed";
+            try {
+                bool enabled=Options.Instance.cameraMovementEnable;
+                var key=enabled ? CameraMovementController.MapGet()+"|"+Options.Instance.scriptMapperCSharp : null;
+                if(key!=context){Shutdown();context=key;if(enabled)NotifyChanged();}
+                if(enabled&&!subscribed){BeatmapActionContainer.ActionCreatedEvent+=OnAction;BeatmapActionContainer.ActionUndoEvent+=OnAction;BeatmapActionContainer.ActionRedoEvent+=OnAction;subscribed=true;}
+                if(running!=null&&running.IsCompleted) {
+                    var task=running;running=null;cts?.Dispose();cts=null;
+                    if(task.IsFaulted) {if(runningRevision==revision){var error=task.Exception.GetBaseException();ReportError(error,"Generation Failed");}else{var ignored=task.Exception;}}
+                    else if(!task.IsCanceled) {
+                        var job=task.Result;
+                        if(job.Revision==revision&&job.Context==context&&(enabled||job.Write)&&!job.Unchanged &&
+                            (ScriptMapperInput.Capture().EditorSignature!=job.Input.EditorSignature||job.Input.DependencyStamp()!=job.Input.FrozenStamp)) {NotifyChanged();}
+                        if(job.Revision==revision&&job.Context==context&&(enabled||job.Write)&&!job.Unchanged) {
+                            LastLog=job.Logger.Text;
+                            if(job.Write) {
+                                // Main-thread gate and commit are indivisible with respect to editor events.
+                                var candidate=ReadCandidate(job.Json);
+                                phase="Write Failed";
+                                try {job.Mapper.CreateFile(Path.GetDirectoryName(CameraMovementController.MapGet()));}
+                                catch(Exception e){e.Data["ScriptMapperLog"]=job.Logger.Text;e.Data["ScriptMapperOutput"]=Path.Combine(job.Input.Directory,"SongScript.json");throw;}
+                                ClearError();
+                                SaveLog(job.Logger.Text);if(enabled)Plugin.movement.ApplyGeneratedCamera(candidate);Status="Saved Successfully";PublishWarnings(job);lastFingerprint=job.Fingerprint;ScriptMapperFinished?.Invoke();
+                            } else if(CameraMovementController.atsc.IsPlaying&&!Options.Instance.scriptMapperApplyWhilePlaying) {deferred=job;ClearError();Status="Generated: Apply on Stop";PublishWarnings(job);}
+                            else Accept(job);
 
-        public void ScriptMapperRun()
-        {
-            var path = CameraMovementController.MapGet();
-            if (!File.Exists(path))
-            {
-                UnityEngine.Debug.LogError("No map data!");
-                return;
-            }
-            var scriptmapper = Path.Combine(Environment.CurrentDirectory, Options.Instance.scriptMapperExe);
-            if (!File.Exists(scriptmapper))
-            {
-                UnityEngine.Debug.LogError("ScriptMapper is not installed!");
-                return;
-            }
-            if (_scriptMapperAlive)
-                return;
-            _scriptMapperCoroutine = CoroutineStarter.Instance.StartCoroutine(ScriptMapperCoroutine(path, scriptmapper));
-        }
-        public IEnumerator ScriptMapperCoroutine(string path, string scriptmapper)
-        {
-            _scriptMapperAlive = true;
-            CameraMovementController.autoSave.Save();
-            yield return new WaitWhile(() => CameraMovementController.autoSave.IsSaving);
-            var si = new ProcessStartInfo
-            {
-                FileName = scriptmapper,
-                Arguments = $@"""{path}""",
-                RedirectStandardError = false,
-                RedirectStandardOutput = false,
-                UseShellExecute = true
-            };
-            using (_scriptMapperProcess = new Process())
-            {
-                _scriptMapperProcess.EnableRaisingEvents = false;
-                _scriptMapperProcess.PriorityBoostEnabled = true;
-                _scriptMapperProcess.StartInfo = si;
-                Task.Run(() =>
-                {
-                    _scriptMapperProcess.Start();
-                    _scriptMapperProcess.WaitForExit();
-                    _scriptMapperProcess.Close();
-                });
-                var startProcessTimeout = new TimeoutTimer(10);
-                yield return new WaitUntil(() => IsProcessRunning(_scriptMapperProcess) || startProcessTimeout.HasTimedOut);
-                startProcessTimeout.Stop();
-                var timeout = new TimeoutTimer(45);
-                yield return new WaitUntil(() => !IsProcessRunning(_scriptMapperProcess) || timeout.HasTimedOut);
-                timeout.Stop();
-                ScriptMapperFinished?.Invoke();
-                DisposeProcess(_scriptMapperProcess);
-            }
-            _scriptMapperProcess = null;
-            var err = false;
-            var logfile = Path.Combine(BeatSaberSongContainer.Instance.Info.Directory, Options.Instance.scriptMapperLog).Replace("/", "\\");
-            if (File.Exists(logfile))
-            {
-                using (StreamReader results = File.OpenText(logfile))
-                {
-                    string text = "";
-                    while ((text = results.ReadLine()) != null)
-                    {
-                        if (Regex.IsMatch(text, @"^!.+!$"))
-                        {
-                            UnityEngine.Debug.LogError($"ScriptMapperWarning:{text}");
-                            err = true;
                         }
                     }
-                    results.Close();
                 }
-            }
-            else
-            {
-                UnityEngine.Debug.LogError("ScriptMapper No Logfile");
-                yield break;
-            }
-            if (err)
-                PersistentUI.Instance.DisplayMessage("ScriptMapper ERROR!", PersistentUI.DisplayMessageType.Center);
-            Plugin.movement.Reload();
-            _scriptMapperAlive = false;
+                if(!enabled)return;
+                if(deferred!=null&&!CameraMovementController.atsc.IsPlaying){var job=deferred;deferred=null;if(job.Revision==revision&&job.Context==context){if(ScriptMapperInput.Capture().EditorSignature==job.Input.EditorSignature&&job.Input.DependencyStamp()==job.Input.FrozenStamp)Accept(job);else NotifyChanged();}}
+                if(!Options.Instance.scriptMapperCSharp||!Options.Instance.scriptMapperAutoPreview||manual)return;
+                if(Time.realtimeSinceStartup>=pollAt&&!dirty&&running==null){dirty=true;due=Time.realtimeSinceStartup;pollAt=Time.realtimeSinceStartup+1f;}
+                if(dirty&&running==null&&Time.realtimeSinceStartup>=due){dirty=false;StartJob(ScriptMapperInput.Capture(),false);}
+            }catch(Exception e){ReportError(e,phase);}
         }
-
-        public static void DisposeProcess(Process process)
+        private void StartJob(ScriptMapperInput input,bool write)
         {
-            if (process == null)
-            {
-                return;
-            }
-            int processId;
-            try
-            {
-                processId = process.Id;
-            }
-            catch (Exception)
-            {
-                return;
-            }
-            UnityEngine.Debug.Log($"[{processId}] Cleaning up process");
-            if (!process.HasExited)
-                process.Kill();
-            process.Dispose();
+            cts=new CancellationTokenSource();var token=cts.Token;
+            long version=revision;runningRevision=version;string requestContext=context;string previous=deferred?.Fingerprint??lastFingerprint;
+            if(write)Status="Generating...";
+            running=Task.Run(async()=>{
+                token.ThrowIfCancellationRequested();var snapshot=input.Freeze(out var fingerprint);
+                var job=new Job{Revision=version,Context=requestContext,Fingerprint=fingerprint,Write=write,Input=input};
+                if(!write&&fingerprint==previous){job.Unchanged=true;return job;}
+                var logger=new ScriptMapperLogger();var mapper=new ScriptMapperService(logger);logger.Mapper=mapper;var timer=Stopwatch.StartNew();
+                ScriptMapper.Core.Models.SongScriptData data;
+                try {data=await mapper.MapSnapshotAsync(snapshot,token).ConfigureAwait(false);
+                    if(data.Movements.Count==0)throw new InvalidDataException("Output is empty. Keeping the previous preview.");}
+                catch(Exception e){
+                    if(mapper.CurrentBookmarkGrid.HasValue)e.Data["ScriptMapperGrid"]=mapper.CurrentBookmarkGrid.Value;
+                    e.Data["ScriptMapperCommand"]=mapper.CurrentBookmarkCommand;e.Data["ScriptMapperMap"]=input.MapPath;
+                    e.Data["ScriptMapperLog"]=logger.Text;e.Data["ScriptMapperReason"]=logger.LastError;throw;}
+                token.ThrowIfCancellationRequested();
+                job.Json=JsonConvert.SerializeObject(data);job.Mapper=mapper;job.Logger=logger;job.Milliseconds=timer.Elapsed.TotalMilliseconds;return job;
+            },token);
         }
-        public static bool IsProcessRunning(Process process)
+        private static CameraMovement ReadCandidate(string json)
         {
-            try
-            {
-                if (!process.HasExited)
-                    return true;
-            }
-            catch (Exception e)
-            {
-                if (!(e is InvalidOperationException))
-                {
-                    UnityEngine.Debug.LogWarning(e);
+            var candidate=new CameraMovement();
+            if(!candidate.data.LoadFromJson(json)||candidate.data.Movements.Count==0)throw new InvalidDataException("Could not load the generated camera script.");
+            candidate.dataLoaded=true;return candidate;
+        }
+        private void Accept(Job job)
+        {
+            lastFingerprint=job.Fingerprint;
+            Plugin.movement.ApplyGeneratedCamera(ReadCandidate(job.Json));ClearError();
+            Status=$"Preview Updated / Not Saved ({job.Milliseconds:F0} ms)";
+            PublishWarnings(job);
+        }
+        public void ScriptMapperRun()
+        {
+            if(manual)return;
+            Tick();NotifyChanged();dirty=false;manual=true;
+            _scriptMapperCoroutine=CoroutineStarter.Instance.StartCoroutine(SaveAndRun());
+        }
+        private IEnumerator SaveAndRun()
+        {
+            long request=revision;string key=context;
+            try {
+                float deadline=Time.realtimeSinceStartup+45;
+                while(CameraMovementController.autoSave.IsSaving){if(request!=revision||key!=context||Time.realtimeSinceStartup>deadline)yield break;yield return null;}
+                Status="Saving beatmap...";try {CameraMovementController.autoSave.Save();}catch(Exception e){ReportError(e,"Beatmap Save Failed");yield break;}yield return null;
+                while(CameraMovementController.autoSave.IsSaving||running!=null) {
+                    if(Time.realtimeSinceStartup>deadline){ReportError(new TimeoutException("Timed out waiting for saving or generation."),"Save Wait Failed");yield break;}
+                    if(request!=revision||key!=context){Status="Write canceled because the beatmap changed.";yield break;}
+                    yield return null;
                 }
-            }
-            return false;
+                if(request!=revision||key!=context)yield break;
+                ScriptMapperInput input;
+                try {input=ScriptMapperInput.Capture();if(!input.MatchesSavedMap())throw new IOException("The saved beatmap differs from the editor. Save and try again.");}
+                catch(Exception e){ReportError(e,"Save Verification Failed");yield break;}
+                if(Options.Instance.scriptMapperCSharp) {StartJob(input,true);while(running!=null)yield return null;}
+                else yield return RunPython(input,request,key);
+            } finally {manual=false;_scriptMapperCoroutine=null;}
         }
+        private IEnumerator RunPython(ScriptMapperInput input,long request,string key)
+        {
+            string executable=Path.GetFullPath(Path.Combine(Environment.CurrentDirectory,Options.Instance.scriptMapperExe));
+            if(!File.Exists(executable)){Status="Python ScriptMapper not found: "+executable;yield break;}
+            string output=Path.Combine(input.Directory,"SongScript.json");
+            DateTime before=File.Exists(output)?File.GetLastWriteTimeUtc(output):DateTime.MinValue;
+            var process=new Process{StartInfo=new ProcessStartInfo{FileName=executable,Arguments="\""+input.MapPath+"\"",UseShellExecute=true,WorkingDirectory=Environment.CurrentDirectory}};
+            _scriptMapperProcess=process;
+            try {
+                try{process.Start();Status="Generating with Python...";}catch(Exception e){Status="Launch Failed: "+e.Message;yield break;}
+                float deadline=Time.realtimeSinceStartup+45;
+                while(IsProcessRunning(process)) {
+                    if(request!=revision||key!=context||Time.realtimeSinceStartup>deadline){Status="Python generation canceled.";yield break;}
+                    yield return null;
+                }
+                if(request!=revision||key!=context)yield break;
+                try {
+                    if(process.ExitCode!=0||!File.Exists(output)||File.GetLastWriteTimeUtc(output)==before)throw new IOException("Python did not produce valid new output.");
+                    Plugin.movement.ApplyGeneratedCamera(ReadCandidate(File.ReadAllText(output)));
+                    var log=Path.Combine(input.Directory,Options.Instance.scriptMapperLog);LastLog=File.Exists(log)?File.ReadAllText(log):"Log file not found.";
+                    Status="Python Output Saved";ScriptMapperFinished?.Invoke();
+                }catch(Exception e){Status=e.Message;LastLog=e.ToString();}
+            }finally{DisposeProcess(process);_scriptMapperProcess=null;}
+        }
+        private void SaveLog(string text)
+        {
+            try {string dir=Path.GetDirectoryName(CameraMovementController.MapGet());File.WriteAllText(Path.Combine(dir,"log_latest.txt"),text);Directory.CreateDirectory(Path.Combine(dir,"logs"));File.WriteAllText(Path.Combine(dir,"logs","log_"+DateTime.Now.ToString("yyyy-MM-dd HH_mm_ss_fff")+".txt"),text);}
+            catch(Exception e){LastLog+="\nLog Save Failed: "+e.Message;}
+        }
+        public static bool IsProcessRunning(Process process) {try{return process!=null&&!process.HasExited;}catch(InvalidOperationException){return false;}}
+        public static void DisposeProcess(Process process) {if(process==null)return;try{if(!process.HasExited)process.Kill();}catch(InvalidOperationException){}finally{process.Dispose();}}
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Reflection;
 using System.IO;
@@ -184,8 +184,19 @@ namespace ChroMapper_CameraMovement.Component
             Reload();
         }
 
+        public void ApplyGeneratedCamera(CameraMovement candidate)
+        {
+            candidate.NowFOV = _cameraMovement.NowFOV;
+            candidate.beforeAvatarLayer = _cameraMovement.beforeAvatarLayer;
+            candidate.CameraUpdate(atsc.CurrentSeconds, cm_MapEditorCamera, subCamera, AvatarPositionGet());
+            _cameraMovement = candidate;
+            beforeSeconds = atsc.CurrentSeconds;
+            _reload = false;
+        }
+
         public void Reload()
         {
+            ScriptMapperController.Instance.InvalidatePreview();
             UI.KeyDisableCheck();
             StartCoroutine(this.VRMAvatarLoadAsync());
             StartCoroutine(this.CustomAvatarLoad());
@@ -675,6 +686,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void ShutdownPluginRuntimeState(bool disposeActions)
         {
+            ScriptMapperController.Instance.Shutdown();
             ExitPreviewMode(false);
             UI._bookmarkMenuUI?.ForceStopSplineEdit();
             dragWindowKeyEnable = false;
@@ -1067,6 +1079,8 @@ namespace ChroMapper_CameraMovement.Component
         }
         private void Update()
         {
+            ScriptMapperController.Instance.Tick();
+            UI._settingMenuUI?.UpdateScriptMapperStatus();
             UI.QueuedActionMaps();
             if (!Options.Instance.cameraMovementEnable) return;
             if (_reload || beforeSeconds != atsc.CurrentSeconds)

@@ -23,6 +23,11 @@ namespace ChroMapper_CameraMovement.Configuration
         public float avatarHeadSize = 0.26f;
         public float avatarArmSize = 1.17f;
         public string scriptFileName = "SongScript.json";
+        public bool scriptMapperCSharp = true;
+        public bool scriptMapperAutoPreview = true;
+        public bool scriptMapperShowWarnings = true;
+        public bool scriptMapperApplyWhilePlaying = false;
+        public int scriptMapperDebounceMs = 300;
         public string scriptMapperExe = "scriptmapper.exe";
         public string scriptMapperLog = "log_latest.txt";
         public int bookmarkWidth = 10;
@@ -180,7 +185,7 @@ namespace ChroMapper_CameraMovement.Configuration
                     catch (Exception e)
                     {
                         Debug.LogError($"Optiong {member.Name} member to load ERROR!.\n{e}");
-                        options = new Options();
+                        // Keep other valid settings when one field is invalid.
                     }
                 }
             }

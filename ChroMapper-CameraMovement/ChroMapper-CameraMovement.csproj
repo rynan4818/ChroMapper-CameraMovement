@@ -12,6 +12,7 @@
     <AssemblyName>ChroMapper-CameraMovement</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
+    <DeployToChroMapper Condition="'$(DeployToChroMapper)' == ''">true</DeployToChroMapper>
     <Deterministic>true</Deterministic>
     <TargetFrameworkProfile />
     <NuGetPackageImportStamp>
@@ -191,6 +192,8 @@
     <Compile Include="UserInterface\UI.cs" />
     <Compile Include="Util\AddVRMShaders.cs" />
     <Compile Include="Controller\ScriptMapperController.cs" />
+    <Compile Include="UserInterface\ScriptMapperMenuUI.cs" /><Compile Include="Util\ScriptMapperInput.cs" />
+    <Compile Include="Util\ScriptMapperLogger.cs" />
     <Compile Include="Util\DebugTimer.cs" />
     <Compile Include="Controller\VRMAvatarController.cs" />
     <Compile Include="Util\TimeoutTimer.cs" />
@@ -208,21 +211,26 @@
   <ItemGroup>
     <None Include="packages.config" />
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\ScriptMapperCSharp\ScriptMapper.Core\ScriptMapper.Core.csproj"><Name>ScriptMapper.Core</Name></ProjectReference></ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <PropertyGroup>
-    <PostBuildEvent>if exist "$(TargetName)_org.dll" del "$(TargetName)_org.dll"
+    <PostBuildEvent Condition="'$(DeployToChroMapper)' == 'true'">if exist "$(TargetName)_org.dll" del "$(TargetName)_org.dll"
 if exist "$(TargetDir)$(TargetName)_org.pdb" del "$(TargetDir)$(TargetName)_org.pdb"
 if $(ConfigurationName)==Release (
-  "$(ILRepack)" /ndebug /targetplatform:v4 /wildcards /lib:"$(ChroMapperDir)\ChroMapper_Data\Managed" /out:"$(TargetDir)$(TargetName)_all.dll" "$(TargetPath)" "$(ProjectDir)DLL\*.dll" /log:"$(TargetDir)$(AssemblyName).ILRepack.log
+  "$(ILRepack)" /ndebug /targetplatform:v4 /wildcards /lib:"$(ChroMapperDir)\ChroMapper_Data\Managed" /out:"$(TargetDir)$(TargetName)_all.dll" "$(TargetPath)" "$(TargetDir)ScriptMapper.Core.dll" "$(ProjectDir)DLL\*.dll" /log:"$(TargetDir)$(AssemblyName).ILRepack.log"
+  if errorlevel 1 exit /b 1
 )
 if $(ConfigurationName)==Debug (
-  "$(ILRepack)" /targetplatform:v4 /wildcards /lib:"$(ChroMapperDir)\ChroMapper_Data\Managed" /out:"$(TargetDir)$(TargetName)_all.dll" "$(TargetPath)" "$(ProjectDir)DLL\*.dll" /log:"$(TargetDir)$(AssemblyName).ILRepack.log
+  "$(ILRepack)" /targetplatform:v4 /wildcards /lib:"$(ChroMapperDir)\ChroMapper_Data\Managed" /out:"$(TargetDir)$(TargetName)_all.dll" "$(TargetPath)" "$(TargetDir)ScriptMapper.Core.dll" "$(ProjectDir)DLL\*.dll" /log:"$(TargetDir)$(AssemblyName).ILRepack.log"
+  if errorlevel 1 exit /b 1
 )
 if exist "$(TargetDir)$(TargetName).pdb" ren "$(TargetDir)$(TargetName).pdb" "$(TargetName)_org.pdb"
 ren "$(TargetPath)" "$(TargetName)_org.dll"
 if exist "$(TargetDir)$(TargetName)_all.pdb" ren "$(TargetDir)$(TargetName)_all.pdb" "$(TargetName).pdb"
 ren "$(TargetDir)$(TargetName)_all.dll" "$(TargetName).dll"
-copy /Y "$(TargetFileName)" "$(ChroMapperDir)\Plugins"
+if not exist "$(ChroMapperDir)\Plugins" mkdir "$(ChroMapperDir)\Plugins"
+copy /Y "$(TargetPath)" "$(ChroMapperDir)\Plugins"
+if errorlevel 1 exit /b 1
 if exist "$(TargetDir)$(TargetName).pdb" copy /Y "$(TargetDir)$(TargetName).pdb" "$(ChroMapperDir)\Plugins"
 if $(ConfigurationName)==Release (
   if not exist "$(ProjectDir)ReleasesArchives\Release\Plugins" mkdir "$(ProjectDir)ReleasesArchives\Release\Plugins"
@@ -235,6 +243,6 @@ if $(ConfigurationName)==Release (
     <PropertyGroup>
       <ErrorText>このプロジェクトは、このコンピューター上にない NuGet パッケージを参照しています。それらのパッケージをダウンロードするには、[NuGet パッケージの復元] を使用します。詳細については、http://go.microsoft.com/fwlink/?LinkID=322105 を参照してください。見つからないファイルは {0} です。</ErrorText>
     </PropertyGroup>
-    <Error Condition="!Exists('..\packages\ILRepack.2.0.34\build\ILRepack.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\ILRepack.2.0.34\build\ILRepack.props'))" />
+    <Error Condition="'$(DeployToChroMapper)' == 'true' And !Exists('..\packages\ILRepack.2.0.34\build\ILRepack.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\ILRepack.2.0.34\build\ILRepack.props'))" />
   </Target>
 </Project>

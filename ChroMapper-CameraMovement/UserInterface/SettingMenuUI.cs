@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using UnityEngine;
 using ChroMapper_CameraMovement.Component;
 using ChroMapper_CameraMovement.Configuration;
@@ -7,7 +7,7 @@ using ChroMapper_CameraMovement.Controller;
 
 namespace ChroMapper_CameraMovement.UserInterface
 {
-    public class SettingMenuUI
+    public partial class SettingMenuUI
     {
         public GameObject _cameraMovementSettingMenu;
         public CameraMovementController movementController;
@@ -36,7 +36,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             movementController = Plugin.movement;
             //More Settings Menu
-            _cameraMovementSettingMenu = UI.SetMenu(new GameObject("CameraMovement Setting Menu"), topBarCanvas, AnchoredPosSave, 500, 240, Options.Instance.settingMenuUIAnchoredPosX, Options.Instance.settingMenuUIAnchoredPosY);
+            _cameraMovementSettingMenu = UI.SetMenu(new GameObject("CameraMovement Setting Menu"), topBarCanvas, AnchoredPosSave, 500, 280, Options.Instance.settingMenuUIAnchoredPosX, Options.Instance.settingMenuUIAnchoredPosY);
 
             UI.AddLabel(_cameraMovementSettingMenu.transform, "More Settings", "More Settings", new Vector2(0, -15));
 
@@ -380,6 +380,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             });
             UI.MoveTransform(closeButton.transform, 50, 25, 0, 1, 440, -220);
 
+            AddScriptMapperMenu(topBarCanvas);
             _cameraMovementSettingMenu.SetActive(false);
         }
     }

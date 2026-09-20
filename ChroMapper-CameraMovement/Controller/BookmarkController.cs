@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.IO;
@@ -46,6 +46,7 @@ namespace ChroMapper_CameraMovement.Controller
         public void BookMarkChangeUpdate()
         {
             if (!Options.Instance.cameraMovementEnable) return;
+            ScriptMapperController.Instance.NotifyChanged();
             BookmarkContainerGet();
             BookmarkWidthChange();
             BookmarkTrackSet();

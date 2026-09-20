@@ -196,6 +196,9 @@ namespace ChroMapper_CameraMovement.UserInterface
                     yield return _mainMenuUI._cameraMovementMainMenu;
                 if (_settingMenuUI?._cameraMovementSettingMenu != null)
                     yield return _settingMenuUI._cameraMovementSettingMenu;
+                if (_settingMenuUI?._scriptMapperDiagnostics != null) yield return _settingMenuUI._scriptMapperDiagnostics;
+                if (_settingMenuUI?._scriptMapperErrorNotice != null) yield return _settingMenuUI._scriptMapperErrorNotice;
+                if (_settingMenuUI?._scriptMapperMenu != null) yield return _settingMenuUI._scriptMapperMenu;
                 if (_bookmarkMenuUI?._cameraMovementBookmarkMenu != null)
                     yield return _bookmarkMenuUI._cameraMovementBookmarkMenu;
                 if (_cameraControlMenuUI?._cameraControlMenu != null)
@@ -388,7 +391,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static void KeyDisableCheck()
         {
-            if (Options.Instance.cameraMovementEnable && Options.Instance.mappingDisable && (_settingMenuUI._cameraMovementSettingMenu.activeSelf || _bookmarkMenuUI._cameraMovementBookmarkMenu.activeSelf ||
+            if (Options.Instance.cameraMovementEnable && Options.Instance.mappingDisable && ((_settingMenuUI._scriptMapperDiagnostics != null && _settingMenuUI._scriptMapperDiagnostics.activeSelf) || (_settingMenuUI._scriptMapperMenu != null && _settingMenuUI._scriptMapperMenu.activeSelf) || _settingMenuUI._cameraMovementSettingMenu.activeSelf || _bookmarkMenuUI._cameraMovementBookmarkMenu.activeSelf ||
                 _cameraControlMenuUI._cameraControlMenu.activeSelf || _multiDisplayUI._cameraMovementMultiDisplay.activeSelf || _movementPlayerUI._movementPlayerMenu.activeSelf || Options.Instance.subCamera ||
                 (_packageExportMenuUI._cameraMovementPackageExportMenu != null && _packageExportMenuUI._cameraMovementPackageExportMenu.activeSelf) || Options.Instance.movement || Options.Instance.uIhidden || Options.Instance.bookmarkLines))
             {

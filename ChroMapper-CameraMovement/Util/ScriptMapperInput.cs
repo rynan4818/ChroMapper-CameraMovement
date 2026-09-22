@@ -62,25 +62,84 @@ namespace ChroMapper_CameraMovement.Util
             o is Beatmap.Base.Customs.BaseBookmark || o is Beatmap.Base.BaseBpmEvent || o is Beatmap.Base.BaseNote ||
             o is Beatmap.Base.BaseEvent);
 
-        internal static ScriptMapperInput Capture()
+        internal static ScriptMapperInput CaptureDraft(int targetIndex, float beat, string command, out int outputIndex)
+        {
+            var source = BeatSaberSongContainer.Instance.Map;
+            // Host Clone() calls SaveCustom() on some source objects. Copy model fields
+            // directly so neither cloning nor serialization can edit the live map.
+            var map = (Beatmap.Base.BaseDifficulty)CopyForSerialization(source);
+            Beatmap.Base.Customs.BaseBookmark candidate;
+            if (targetIndex >= 0) {
+                if (targetIndex >= map.Bookmarks.Count) throw new InvalidOperationException("The selected bookmark no longer exists.");
+                candidate = map.Bookmarks[targetIndex]; candidate.Name = command;
+            } else {
+                // Match BookmarkManager.AddBookmark: append, then stable sort by JsonTime.
+                candidate = new Beatmap.Base.Customs.BaseBookmark { JsonTime = beat, Name = command };
+                map.Bookmarks.Add(candidate);
+                map.Bookmarks = map.Bookmarks.OrderBy(x => x.JsonTime).ToList();
+            }
+            outputIndex = map.Bookmarks.IndexOf(candidate);
+            return Capture(map, (Beatmap.Info.BaseInfo)CopyForSerialization(BeatSaberSongContainer.Instance.Info));
+        }
+
+        private sealed class IdentityComparer : IEqualityComparer<object>
+        {
+            public new bool Equals(object a, object b) => ReferenceEquals(a, b);
+            public int GetHashCode(object value) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(value);
+        }
+        private static object CopyForSerialization(object value, Dictionary<object, object> seen = null)
+        {
+            if (value == null) return null;
+            if (value is SimpleJSON.JSONNode json) return json.Clone();
+            if (seen == null) seen = new Dictionary<object, object>(new IdentityComparer());
+            if (seen.TryGetValue(value, out var existing)) return existing;
+            var type = value.GetType();
+            if (value is System.Collections.IDictionary dictionary) {
+                var copy = (System.Collections.IDictionary)Activator.CreateInstance(type);
+                seen[value] = copy;
+                foreach (System.Collections.DictionaryEntry entry in dictionary) copy.Add(entry.Key, CopyForSerialization(entry.Value, seen));
+                return copy;
+            }
+            if (value is System.Collections.IList list) {
+                var copy = type.IsArray ? (System.Collections.IList)Array.CreateInstance(type.GetElementType(), list.Count) :
+                    (System.Collections.IList)Activator.CreateInstance(type);
+                seen[value] = copy;
+                for (int i = 0; i < list.Count; i++) {
+                    var item = CopyForSerialization(list[i], seen);
+                    if (type.IsArray) copy[i] = item; else copy.Add(item);
+                }
+                return copy;
+            }
+            if (!(value is Beatmap.Base.BaseItem)) return value;
+            var result = typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(value, null);
+            seen[value] = result;
+            for (var current = type; current != typeof(object); current = current.BaseType)
+                foreach (var field in current.GetFields(System.Reflection.BindingFlags.DeclaredOnly | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+                    field.SetValue(result, CopyForSerialization(field.GetValue(value), seen));
+            return result;
+        }
+
+        internal static ScriptMapperInput Capture(Beatmap.Base.BaseDifficulty draftMap = null, Beatmap.Info.BaseInfo draftInfo = null)
         {
             var song = BeatSaberSongContainer.Instance;
+            var map = draftMap ?? song.Map;
+            var infoModel = draftInfo ?? song.Info;
             var path = Path.GetFullPath(Path.Combine(song.Info.Directory, song.MapDifficultyInfo.BeatmapFileName));
-            var info = JObject.Parse((song.Info.MajorVersion == 4 ? Beatmap.Info.V4Info.GetOutputJson(song.Info) : Beatmap.Info.V2Info.GetOutputJson(song.Info)).ToString());
+            var info = JObject.Parse((infoModel.MajorVersion == 4 ? Beatmap.Info.V4Info.GetOutputJson(infoModel) : Beatmap.Info.V2Info.GetOutputJson(infoModel)).ToString());
             var version = Settings.Instance.MapVersion;
             // Keep the host's exact save serializers as the generation input.
-            var mapJson = version == 2 ? Beatmap.V2.V2Difficulty.GetOutputJson(song.Map) :
-                version == 3 ? Beatmap.V3.V3Difficulty.GetOutputJson(song.Map) :
-                version == 4 ? Beatmap.V4.V4Difficulty.GetOutputJson(song.Map) : throw new NotSupportedException("Unsupported beatmap save format.");
+            var mapJson = version == 2 ? Beatmap.V2.V2Difficulty.GetOutputJson(map) :
+                version == 3 ? Beatmap.V3.V3Difficulty.GetOutputJson(map) :
+                version == 4 ? Beatmap.V4.V4Difficulty.GetOutputJson(map) : throw new NotSupportedException("Unsupported beatmap save format.");
             var input = new ScriptMapperInput { MapPath = path, MapJson = mapJson.ToString(), InfoJson = info.ToString(Newtonsoft.Json.Formatting.None) };
             if (version >= 4) {
                 input.BookmarkPath = Path.Combine(song.Info.Directory, "Bookmarks", "ChroMapper." + song.MapDifficultyInfo.Characteristic + song.MapDifficultyInfo.Difficulty + ".bookmarks.dat");
-                input.BookmarkJson = typeof(Beatmap.Base.BaseDifficulty).GetMethod("GetOfficialBookmarkOutputJson", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(song.Map, new object[] { song.MapDifficultyInfo.Characteristic, song.MapDifficultyInfo.Difficulty }).ToString();
+                input.BookmarkJson = typeof(Beatmap.Base.BaseDifficulty).GetMethod("GetOfficialBookmarkOutputJson", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(map, new object[] { song.MapDifficultyInfo.Characteristic, song.MapDifficultyInfo.Difficulty }).ToString();
             }
             if (song.Info.MajorVersion == 4) {
                 var bpmInfo = new Beatmap.Info.BaseBpmInfo().InitWithSongContainerInstance();
-                if (bpmInfo.AudioSamples > 0 && !(bool)typeof(Beatmap.Base.BaseDifficulty).GetMethod("IsEmpty", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(song.Map, null)) {
-                    bpmInfo.BpmRegions = Beatmap.Info.BaseBpmInfo.GetBpmInfoRegions(song.Map.BpmEvents,song.Info.BeatsPerMinute,bpmInfo.AudioSamples,bpmInfo.AudioFrequency);
+                if (bpmInfo.AudioSamples > 0 && !(bool)typeof(Beatmap.Base.BaseDifficulty).GetMethod("IsEmpty", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(map, null)) {
+                    bpmInfo.BpmRegions = Beatmap.Info.BaseBpmInfo.GetBpmInfoRegions(map.BpmEvents,song.Info.BeatsPerMinute,bpmInfo.AudioSamples,bpmInfo.AudioFrequency);
                     input.AudioPath = Path.Combine(song.Info.Directory,Beatmap.Info.BaseBpmInfo.GetOutputFileName(song.Info.MajorVersion,song.Info));
                     input.AudioJson = Beatmap.Info.V4AudioData.GetOutputJson(bpmInfo).ToString();
                 }

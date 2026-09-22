@@ -185,6 +185,9 @@
     <Compile Include="Plugin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="UserInterface\BookmarkMenuUI.cs" />
+    <Compile Include="UserInterface\BookmarkCommandEditor.cs" />
+    <Compile Include="Component\CommandMiniPreview.cs" />
+    <Compile Include="Util\ScriptMapperCommandCheck.cs" />
     <Compile Include="UserInterface\CameraControlMenuUI.cs" />
     <Compile Include="UserInterface\MainMenuUI.cs" />
     <Compile Include="UserInterface\MovementPlayerUI.cs" />
@@ -212,9 +215,11 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Resources\vrmavatar.shaders" />
+    <EmbeddedResource Include="Resources\commandpreview.shaders" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+    <None Include="ShaderSources\CommandPreviewOpaque.shader" />
   </ItemGroup>
   <ItemGroup><ProjectReference Include="..\..\ScriptMapperCSharp\ScriptMapper.Core\ScriptMapper.Core.csproj"><Name>ScriptMapper.Core</Name></ProjectReference></ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

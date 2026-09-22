@@ -22,6 +22,7 @@ namespace ChroMapper_CameraMovement.Controller
         public Coroutine _scriptMapperCoroutine;
         public Process _scriptMapperProcess;
         public event Action ScriptMapperFinished;
+        public event Action InputChanged;
         public string Status { get; private set; } = "Ready";
         public string LastLog { get; private set; } = "";
         public double? ErrorGrid { get; private set; }
@@ -101,6 +102,7 @@ namespace ChroMapper_CameraMovement.Controller
                 var signature=ScriptMapperInput.ReadEditorSignature();
                 if(signature==observedEditorSignature)return;
                 observedEditorSignature=signature;
+                InputChanged?.Invoke();
                 QueueGeneration();
             } catch(Exception e) { ReportError(e,"Input Failed"); }
         }

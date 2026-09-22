@@ -1082,6 +1082,7 @@ namespace ChroMapper_CameraMovement.Component
         private void Update()
         {
             ScriptMapperController.Instance.Tick();
+            UI._bookmarkMenuUI?.CommandEditor?.Tick();
             UI._settingMenuUI?.UpdateScriptMapperStatus();
             UI.QueuedActionMaps();
             if (!Options.Instance.cameraMovementEnable) return;

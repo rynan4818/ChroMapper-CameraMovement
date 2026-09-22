@@ -59,7 +59,7 @@ namespace ChroMapper_CameraMovement.Controller
         {
             if (bookmarkContainers.Count > 0)
             {
-                var lastBookmark = UI._bookmarkMenuUI.UpdateMove() ?? bookmarkContainers.FindLast(x => x.Data.SongBpmTime <= atsc.CurrentSongBpmTime);
+                var lastBookmark = UI._bookmarkMenuUI.CommandEditor?.EditTarget ?? UI._bookmarkMenuUI.UpdateMove() ?? bookmarkContainers.FindLast(x => x.Data.SongBpmTime <= atsc.CurrentSongBpmTime);
                 bookmarkLinesController?.SetEditTarget(Options.Instance.cameraMovementEnable && Options.Instance.bookmarkEdit &&
                     UI._bookmarkMenuUI._cameraMovementBookmarkMenu.activeInHierarchy ? lastBookmark : null);
                 if (bookmarkContainers.IndexOf(lastBookmark) == -1)
@@ -188,7 +188,12 @@ namespace ChroMapper_CameraMovement.Controller
 
         public void BookmarkChange(int bookmarkNo)
         {
-            var bookmarkContainer = bookmarkContainers[bookmarkNo - 1];
+            var bookmarkContainer = GetBookmark(bookmarkNo);
+            if (bookmarkContainer == null) return;
+            if (Options.Instance.cameraMovementEnable && UI._bookmarkMenuUI?.CommandEditor != null) {
+                UI._bookmarkMenuUI.OpenCommandEditor(bookmarkContainer);
+                return;
+            }
             PersistentUI.Instance.ShowInputBox("Mapper", "bookmark.update.dialog", (res) =>
             {
                 if (string.IsNullOrEmpty(res) || string.IsNullOrWhiteSpace(res)) return;

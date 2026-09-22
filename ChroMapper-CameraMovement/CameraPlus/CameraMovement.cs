@@ -66,7 +66,9 @@ namespace ChroMapper_CameraMovement.CameraPlus
             public float TotalDurationError = 0;
             public bool durationErrorWarning = false;
 
-            public bool LoadFromJson(string jsonString)
+            public bool LoadFromJson(string jsonString) => LoadFromJson(jsonString, true);
+
+            public bool LoadFromJson(string jsonString, bool showNotifications)
             {
                 durationErrorWarning = false;
                 float duration_sum = 0;
@@ -180,12 +182,12 @@ namespace ChroMapper_CameraMovement.CameraPlus
                     if (MaxDurationError > Options.Instance.durationErrorWarning)
                     {
                         durationErrorWarning = true;
-                        PersistentUI.Instance.DisplayMessage($"Duration max error: {Math.Round(MaxDurationError, 4, MidpointRounding.AwayFromZero) * 1000f}ms", PersistentUI.DisplayMessageType.Bottom);
+                        if (showNotifications) PersistentUI.Instance.DisplayMessage($"Duration max error: {Math.Round(MaxDurationError, 4, MidpointRounding.AwayFromZero) * 1000f}ms", PersistentUI.DisplayMessageType.Bottom);
                     }
                     if (-MinDurationError > Options.Instance.durationErrorWarning)
                     {
                         durationErrorWarning = true;
-                        PersistentUI.Instance.DisplayMessage($"Duration min error: {Math.Round(MinDurationError, 4, MidpointRounding.AwayFromZero) * 1000f}ms", PersistentUI.DisplayMessageType.Bottom);
+                        if (showNotifications) PersistentUI.Instance.DisplayMessage($"Duration min error: {Math.Round(MinDurationError, 4, MidpointRounding.AwayFromZero) * 1000f}ms", PersistentUI.DisplayMessageType.Bottom);
                     }
                     return true;
                 }
@@ -194,6 +196,9 @@ namespace ChroMapper_CameraMovement.CameraPlus
         }
 
         public void CameraUpdate(float currentSeconds, GameObject cm_MapEditorCamera, Camera sub_camera, Vector3 turnToTarget)
+            => CameraUpdate(currentSeconds, cm_MapEditorCamera, sub_camera, turnToTarget, true);
+
+        public void CameraUpdate(float currentSeconds, GameObject cm_MapEditorCamera, Camera sub_camera, Vector3 turnToTarget, bool updateMainCamera)
         {
             if (!dataLoaded) return;
 
@@ -201,7 +206,11 @@ namespace ChroMapper_CameraMovement.CameraPlus
                 currentSeconds += data.MaxDurationError;
 
             while (movementNextStartTime <= currentSeconds)
+            {
+                // Independent preview seeks may skip many segments. Carry the completed FOV.
+                if (!updateMainCamera && eventID > 0) NowFOV = EndFOV;
                 UpdatePosAndRot();
+            }
 
             float difference = movementEndTime - movementStartTime;
             float current = currentSeconds - movementStartTime;
@@ -227,20 +236,20 @@ namespace ChroMapper_CameraMovement.CameraPlus
                     cameraRot = new Vector3(cameraRot.x, lookRotation.eulerAngles.y, cameraRot.z);
                 else
                 {
-                    if (Options.Instance.movement)
+                    if (updateMainCamera && Options.Instance.movement)
                         cm_MapEditorCamera.transform.SetPositionAndRotation(cameraPosSet, lookRotation);
                     sub_camera.transform.SetPositionAndRotation(cameraPosSet, lookRotation);
                 }
             }
             if (!(turnToHead && turnToHeadHorizontal))
             {
-                if (Options.Instance.movement)
+                if (updateMainCamera && Options.Instance.movement)
                     cm_MapEditorCamera.transform.SetPositionAndRotation(cameraPosSet, Quaternion.Euler(cameraRot));
                 sub_camera.transform.SetPositionAndRotation(cameraPosSet, Quaternion.Euler(cameraRot));
             }
 
             NowFOV = Mathf.Lerp(StartFOV, EndFOV, Ease(movePerc));
-            if (Options.Instance.movement)
+            if (updateMainCamera && Options.Instance.movement)
                 Settings.Instance.CameraFOV = NowFOV;
             sub_camera.fieldOfView = NowFOV;
             if (beforeAvatarLayer != avatarLayer)
@@ -248,13 +257,13 @@ namespace ChroMapper_CameraMovement.CameraPlus
                 beforeAvatarLayer = avatarLayer;
                 if (avatarLayer)
                 {
-                    if (Options.Instance.movement)
+                    if (updateMainCamera && Options.Instance.movement)
                         cm_MapEditorCamera.GetComponent<Camera>().cullingMask |= 1 << CameraMovementController.avatarLayer;
                     sub_camera.cullingMask |= 1 << CameraMovementController.avatarLayer;
                 }
                 else
                 {
-                    if (Options.Instance.movement)
+                    if (updateMainCamera && Options.Instance.movement)
                         cm_MapEditorCamera.GetComponent<Camera>().cullingMask &= ~(1 << CameraMovementController.avatarLayer);
                     sub_camera.cullingMask &= ~(1 << CameraMovementController.avatarLayer);
                 }

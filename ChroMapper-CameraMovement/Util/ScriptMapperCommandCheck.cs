@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using ScriptMapper.Core;
+using ScriptMapper.Core.Abstractions;
+
+namespace ChroMapper_CameraMovement.Util
+{
+    internal sealed class CommandDraft
+    {
+        internal ScriptMapperInput Input;
+        internal Bookmark[] Bookmarks;
+        internal int TargetIndex;
+        internal sealed class Bookmark { internal double Beat; internal string Command; }
+        internal Bookmark Target => Bookmarks[TargetIndex];
+        internal double? EndBeat => TargetIndex + 1 < Bookmarks.Length ? (double?)Bookmarks[TargetIndex + 1].Beat : null;
+        internal static double EffectiveBeat(double beat) => beat <= 1 ? 0 : beat;
+
+        internal static CommandDraft Capture(int targetIndex, float beat, string text)
+        {
+            var input = ScriptMapperInput.CaptureDraft(targetIndex, beat, text, out var index);
+            return FromInput(input, index);
+        }
+        internal static CommandDraft FromInput(ScriptMapperInput input, int index)
+        {
+            var map = JObject.Parse(input.MapJson);
+            var bookmarks = map["_customData"]?["_bookmarks"] as JArray ?? map["customData"]?["bookmarks"] as JArray ?? map["_bookmarks"] as JArray;
+            if ((bookmarks == null || bookmarks.Count == 0) && input.BookmarkJson != null)
+                bookmarks = JObject.Parse(input.BookmarkJson)["bookmarks"] as JArray;
+            if (bookmarks == null || index < 0 || index >= bookmarks.Count)
+                throw new InvalidOperationException("The draft bookmark could not be found in the generation input.");
+            return new CommandDraft { Input = input, TargetIndex = index, Bookmarks = bookmarks.Select(b => new Bookmark {
+                Beat = (double)(b["_time"] ?? b["b"] ?? b["beat"]),
+                Command = (string)(b["_name"] ?? b["n"] ?? b["text"])
+            }).ToArray() };
+        }
+        internal string Location(double? beat, string command)
+        {
+            if (!beat.HasValue) return "Input / generation context";
+            var matches = Enumerable.Range(0, Bookmarks.Length).Where(i =>
+                (Bookmarks[i].Beat == beat.Value || EffectiveBeat(Bookmarks[i].Beat) == beat.Value) && Bookmarks[i].Command == command).ToArray();
+            string number = matches.Length == 1 ? "#" + (matches[0] + 1) : "(expanded command)";
+            return "Bookmark " + number + " · BEAT " + beat.Value.ToString("0.####", CultureInfo.InvariantCulture);
+        }
+        internal bool IsOther(double? beat, string command) => beat.HasValue &&
+            (EffectiveBeat(Target.Beat) != EffectiveBeat(beat.Value) || Target.Command != command);
+    }
+
+    internal sealed class CommandCheckResult
+    {
+        internal string Status, Details, Json;
+        internal double Start, End;
+        internal bool Valid, Warning;
+        internal CommandDraft Draft;
+    }
+
+    internal static class ScriptMapperCommandCheck
+    {
+        private sealed class CheckLogger : ILogger
+        {
+            internal ScriptMapperService Mapper;
+            internal readonly List<string> Issues = new List<string>();
+            internal CommandDraft Draft;
+            internal bool Other;
+            private void Issue(string message) {
+                Other |= Draft.IsOther(Mapper.CurrentBookmarkGrid, Mapper.CurrentBookmarkCommand);
+                if (Issues.Count < 200) Issues.Add(Draft.Location(Mapper.CurrentBookmarkGrid, Mapper.CurrentBookmarkCommand) +
+                    "\n" + message + "\nCommand: " + Mapper.CurrentBookmarkCommand);
+            }
+            public void Log(string message) { }
+            public void LogDebug(string message) { }
+            public void LogWarning(string message) => Issue(message);
+            public void LogError(string message) => Issue(message);
+        }
+        internal static async Task<CommandCheckResult> Run(CommandDraft draft, CancellationToken token)
+        {
+            var result = new CommandCheckResult { Draft = draft };
+            var logger = new CheckLogger { Draft = draft };
+            var mapper = new ScriptMapperService(logger); logger.Mapper = mapper;
+            ScriptMapperSnapshot snapshot = null;
+            try {
+                token.ThrowIfCancellationRequested();
+                if (string.IsNullOrWhiteSpace(draft.Target.Command)) throw new ArgumentException("Enter a command. An empty bookmark cannot be applied.");
+                snapshot = draft.Input.Freeze(out _);
+                var output = await mapper.MapSnapshotAsync(snapshot, token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                if (output.Movements.Count == 0) throw new InvalidOperationException("No camera movements were generated.");
+                result.Json = JsonConvert.SerializeObject(output);
+                result.Start = mapper.GetOutputTimeAtGrid(CommandDraft.EffectiveBeat(draft.Target.Beat));
+                result.End = draft.EndBeat.HasValue ? mapper.GetOutputTimeAtGrid(CommandDraft.EffectiveBeat(draft.EndBeat.Value)) : output.Movements.Sum(m => m.Duration);
+                result.Warning = logger.Issues.Count > 0;
+                result.Valid = !result.Warning;
+                result.Status = result.Warning ? (logger.Other ? "Warning · see other bookmarks" : "Warning") : "Valid";
+                result.Details = result.Warning ? string.Join("\n\n", logger.Issues) : "C# generation succeeded without warnings.\n" +
+                    draft.Location(draft.Target.Beat, draft.Target.Command) + "\n" + draft.Target.Command;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e) {
+                result.Status = draft.IsOther(mapper.CurrentBookmarkGrid, mapper.CurrentBookmarkCommand)
+                    ? "Blocked by " + draft.Location(mapper.CurrentBookmarkGrid, mapper.CurrentBookmarkCommand) : "Error";
+                result.Details = draft.Location(mapper.CurrentBookmarkGrid, mapper.CurrentBookmarkCommand) + "\n" +
+                    e.GetType().Name + ": " + e.Message + "\nCommand: " + mapper.CurrentBookmarkCommand +
+                    (logger.Issues.Count > 0 ? "\n\n" + string.Join("\n\n", logger.Issues) : "");
+            }
+            finally { if (snapshot != null) draft.Input.RecordReads(snapshot); }
+            return result;
+        }
+    }
+
+    // One worker at a time; input capture and delivery happen on the Unity main thread.
+    internal sealed class CommandCheckSession : IDisposable
+    {
+        private readonly Func<CommandDraft> capture;
+        private readonly Func<CommandDraft, CancellationToken, Task<CommandCheckResult>> generate;
+        private Task<CommandCheckResult> running;
+        private CancellationTokenSource cancel;
+        private long revision, runningRevision;
+        private int queuedFrame;
+        private bool dirty, disposed;
+        internal CommandCheckResult Result { get; private set; }
+        internal string[] ReadPaths { get; private set; }
+        internal event Action Changed;
+        internal CommandCheckSession(Func<CommandDraft> capture, Func<CommandDraft, CancellationToken, Task<CommandCheckResult>> generate = null)
+        { this.capture = capture; this.generate = generate ?? ScriptMapperCommandCheck.Run; }
+        internal void Invalidate(int frame)
+        {
+            if (disposed) return;
+            if (!dirty) queuedFrame = frame;
+            dirty = true; revision++; Result = null; cancel?.Cancel(); Changed?.Invoke();
+        }
+        internal void Tick(int frame)
+        {
+            if (disposed) return;
+            if (running != null && running.IsCompleted) {
+                var task = running; running = null; cancel.Dispose(); cancel = null;
+                if (task.IsFaulted) {
+                    var error = task.Exception.GetBaseException();
+                    if (runningRevision == revision) PublishError(error);
+                } else if (!task.IsCanceled && runningRevision == revision) {
+                    var result = task.Result;
+                    ReadPaths = result.Draft?.Input.ReadPaths;
+                    if (ReadPaths != null && result.Draft.Input.DependencyStamp() != result.Draft.Input.FrozenStamp) Invalidate(frame);
+                    else { Result = result; Changed?.Invoke(); }
+                }
+            }
+            if (!dirty || running != null || frame == queuedFrame) return;
+            dirty = false; runningRevision = revision;
+            try {
+                var draft = capture();
+                cancel = new CancellationTokenSource(); var token = cancel.Token;
+                running = Task.Run(() => generate(draft, token), token);
+            } catch (Exception e) { cancel?.Dispose(); cancel = null; PublishError(e); }
+        }
+        private void PublishError(Exception e) {
+            Result = new CommandCheckResult { Status = "Error", Details = e.GetType().Name + ": " + e.Message };
+            Changed?.Invoke();
+        }
+        public void Dispose()
+        {
+            disposed = true; dirty = false; revision++; cancel?.Cancel();
+            if (running != null) {
+                var source = cancel;
+                running.ContinueWith(t => { var ignored = t.Exception; source?.Dispose(); }, TaskScheduler.Default);
+            } else cancel?.Dispose();
+            cancel = null; running = null; Changed = null;
+        }
+    }
+}

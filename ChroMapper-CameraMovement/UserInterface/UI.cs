@@ -201,6 +201,8 @@ namespace ChroMapper_CameraMovement.UserInterface
                 if (_settingMenuUI?._scriptMapperMenu != null) yield return _settingMenuUI._scriptMapperMenu;
                 if (_bookmarkMenuUI?._cameraMovementBookmarkMenu != null)
                     yield return _bookmarkMenuUI._cameraMovementBookmarkMenu;
+                if (_bookmarkMenuUI?.CommandEditor?.Root != null)
+                    yield return _bookmarkMenuUI.CommandEditor.Root;
                 if (_bookmarkMenuUI?._bookmarkMoveMenu != null)
                     yield return _bookmarkMenuUI._bookmarkMoveMenu;
                 if (_cameraControlMenuUI?._cameraControlMenu != null)

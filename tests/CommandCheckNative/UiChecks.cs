@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using ChroMapper_CameraMovement;
+using ChroMapper_CameraMovement.Component;
+using ChroMapper_CameraMovement.Controller;
+using ChroMapper_CameraMovement.Configuration;
+using ChroMapper_CameraMovement.UserInterface;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+static class UiChecks
+{
+    const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    static object Field(object obj, string name) => obj.GetType().GetField(name, Flags).GetValue(obj);
+    static void Set(object obj, string name, object value) => obj.GetType().GetField(name, Flags).SetValue(obj, value);
+    static object Call(object obj, string name, params object[] args) => obj.GetType().GetMethod(name, Flags).Invoke(obj, args);
+    static T Inactive<T>(string name) where T : UnityEngine.Component { var obj = new GameObject(name, typeof(RectTransform)); obj.SetActive(false); return obj.AddComponent<T>(); }
+    public static void Run(Action<bool, string> check)
+    {
+        var tmpSettings = ScriptableObject.CreateInstance<TMP_Settings>();
+        typeof(TMP_Settings).GetField("s_Instance", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, tmpSettings);
+        int loggedErrors = 0;
+        Application.LogCallback onLog = (message, stack, type) => { if (type == LogType.Exception || type == LogType.Error) loggedErrors++; };
+        Application.logMessageReceived += onLog;
+        var persistent = Inactive<PersistentUI>("Persistent test UI");
+        typeof(PersistentUI).GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, persistent);
+        persistent.Sprites = Inactive<Sprites>("Sprites");
+        var button = Inactive<UIButton>("Button prefab");
+        button.Transform = (RectTransform)button.transform; button.Button = button.gameObject.AddComponent<Button>();
+        button.gameObject.AddComponent<Image>();
+        button.Text = Inactive<TextMeshProUGUI>("Button text"); button.Text.transform.SetParent(button.transform, false);
+        button.Image = Inactive<Image>("Button icon"); button.Image.transform.SetParent(button.transform, false);
+        button.gameObject.SetActive(true); persistent.ButtonPrefab = button;
+        var input = Inactive<UITextInput>("Input prefab"); input.Transform = (RectTransform)input.transform;
+        input.gameObject.AddComponent<Image>(); input.InputField = input.gameObject.AddComponent<TMP_InputField>();
+        var inputText = Inactive<TextMeshProUGUI>("Input text"); inputText.transform.SetParent(input.transform, false);
+        input.InputField.textComponent = inputText; input.InputField.textViewport = (RectTransform)inputText.transform;
+        input.gameObject.SetActive(true); persistent.TextInputPrefab = input;
+        var toggle = new GameObject("Strobe Generator", typeof(RectTransform), typeof(Image), typeof(Toggle));
+        var canvas = new GameObject("Test canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
+        var movement = Inactive<CameraMovementController>("Movement"); ChroMapper_CameraMovement.Plugin.movement = movement;
+        var menu = new BookmarkMenuUI(); UI._bookmarkMenuUI = menu;
+        Options.Instance.cameraMovementEnable = true; Options.Instance.bookmarkEdit = true; Options.Instance.mappingDisable = false;
+        UI.ResetTransientStateForShutdown(true);
+        menu.AddMenu(canvas.GetComponent<CanvasGroup>());
+        var manager = Inactive<BookmarkManager>("Bookmark manager");
+        var containers = new List<BookmarkContainer>();
+        foreach (var data in BeatSaberSongContainer.Instance.Map.Bookmarks) {
+            var c = Inactive<BookmarkContainer>("Bookmark"); c.gameObject.AddComponent<Image>(); c.gameObject.AddComponent<Tooltip>(); c.Init(manager, data); containers.Add(c);
+        }
+        Set(manager, "bookmarkContainers", containers); int updates = 0; manager.BookmarksUpdated += () => updates++;
+        var time = Inactive<AudioTimeSyncController>("Time"); time.MapInfo = BeatSaberSongContainer.Instance.Info;
+        CameraMovementController.atsc = time;
+        movement._bookmarkController = new BookmarkController { bookmarkManager = manager, bookmarkContainers = containers, atsc = time };
+        var editor = Field(menu, "CommandEditor");
+        var root = (GameObject)editor.GetType().GetProperty("Root", Flags).GetValue(editor);
+        check(root != null && !root.activeSelf, "UI constructor left screen open");
+        var lower = new[] {"Check", "New", "Change", "Delete", "Move"}.Select(name => menu._cameraMovementBookmarkMenu.transform.Find(name).GetComponent<UIButton>()).ToArray();
+        check(string.Join("/", lower.Select(b => b.Text.text)) == "Check/New/Chg/Del/Move", "button captions");
+        for (int i = 1; i < lower.Length; i++) {
+            var left = (RectTransform)lower[i - 1].transform; var right = (RectTransform)lower[i].transform;
+            check(left.anchoredPosition.x + left.sizeDelta.x / 2 <= right.anchoredPosition.x - right.sizeDelta.x / 2, "buttons overlap: " + lower[i].name);
+        }
+        check(lower[2].GetComponent<Tooltip>().TooltipOverride == "Change Bookmark", "Chg tooltip");
+        if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) {
+            Call(editor, "Open", containers[0]);
+            var session = Field(editor, "session"); Call(session, "Invalidate", -1); Call(session, "Tick", 0);
+            int frame = 1; var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (session.GetType().GetProperty("Result", Flags).GetValue(session) == null && DateTime.UtcNow < deadline) {
+                Call(session, "Tick", frame++); System.Threading.Thread.Sleep(1);
+            }
+            var preview = Field(editor, "preview"); var cam = (Camera)Field(preview, "camera");
+            check(cam != null && cam.targetTexture != null && cam.targetTexture.IsCreated(), "green result did not create preview texture");
+            Call(preview, "Tick", Vector3.up);
+            cam.backgroundColor = Color.magenta; cam.Render();
+            var saved = RenderTexture.active; RenderTexture.active = cam.targetTexture;
+            var pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); pixel.Apply();
+            check(pixel.GetPixel(0, 0).r > .8f && pixel.GetPixel(0, 0).b > .8f, "mini camera did not render into its texture");
+            UnityEngine.Object.DestroyImmediate(pixel); RenderTexture.active = saved;
+            var display = (Material)Field(preview, "displayMaterial");
+            check(display != null && ((RawImage)Field(preview, "image")).material == display, "preview display material not assigned");
+            PreviewRenderingChecks.Run(check, display);
+            ((UITextInput)Field(editor, "command")).InputField.text = "invalid pending input";
+            check(Field(preview, "camera") == null && ((UIButton)Field(editor, "status")).Text.text == "Checking...", "editing left an obsolete green preview running");
+            check(display == null && Field(preview, "displayMaterial") == null, "editing leaked the old display material");
+            Call(editor, "Close"); check(Field(preview, "camera") == null && Field(preview, "texture") == null, "Close leaked preview resources");
+        }
+        menu.bookmarkMenuInputText.InputField.text = "original draft";
+        Call(editor, "Open", new object[] { null });
+        var field = (UITextInput)Field(editor, "command"); field.InputField.text = "side3";
+        Call(editor, "Close"); check(menu.bookmarkMenuInputText.InputField.text == "original draft" && updates == 0, "draft Cancel applied changes");
+        Call(editor, "Open", new object[] { null }); field.InputField.text = "side3"; Call(editor, "Apply");
+        check(menu.bookmarkMenuInputText.InputField.text == "side3" && updates == 0 && containers.Count == 2, "Use Draft created bookmark");
+        string original = containers[0].Data.Name;
+        Call(editor, "Open", containers[0]); field.InputField.text = "center4"; Call(editor, "Close");
+        check(containers[0].Data.Name == original && updates == 0, "Change Cancel applied edit");
+        Call(editor, "Open", containers[0]); field.InputField.text = "center4"; menu.currentBookmarkNo = 2; Call(editor, "Apply");
+        check(containers[0].Data.Name == "center4" && containers[1].Data.Name == "stop" && updates == 1, "Change edited a different target");
+        Call(editor, "Open", containers[0]); field.InputField.text = "side5"; containers[0].Data.Name = "external"; Call(editor, "Apply");
+        check(containers[0].Data.Name == "external" && !((UIButton)Field(editor, "apply")).Button.interactable && updates == 1, "external edit overwritten");
+        Call(editor, "Close"); containers[0].Data.Name = original;
+        Call(editor, "Open", containers[0]); UnityEngine.Object.DestroyImmediate(containers[0].gameObject); Call(editor, "OnInputChanged");
+        check(!((UIButton)Field(editor, "apply")).Button.interactable, "destroyed target treated as new draft"); Call(editor, "Close");
+        check(!root.activeSelf, "editor did not close");
+        Application.logMessageReceived -= onLog;
+        check(loggedErrors == 0, "UI logged errors: " + loggedErrors);
+        // Prevent scene teardown from invoking the real plugin's uninitialized runtime cleanup.
+        ChroMapper_CameraMovement.Plugin.movement = null; UI._bookmarkMenuUI = null;
+    }
+}

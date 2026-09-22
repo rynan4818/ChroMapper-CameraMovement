@@ -75,8 +75,15 @@ namespace ChroMapper_CameraMovement.Controller
         }
         private long revision, runningRevision;
         private string context, lastFingerprint;
-        private bool dirty, manual, subscribed;
-        private float due, pollAt;
+        private bool dirty, manual, subscribed, appliedPreview;
+        public bool HasCurrentPreview => appliedPreview && Options.Instance.cameraMovementEnable && Options.Instance.scriptMapperCSharp && Options.Instance.scriptMapperAutoPreview &&
+            context==CameraMovementController.MapGet()+"|"+Options.Instance.scriptMapperCSharp && ReferenceEquals(editorContext,ScriptMapperInput.EditorContext);
+        private object editorContext;
+        private string observedEditorSignature;
+        private string[] readPaths, watchPaths;
+        private ScriptMapperFileWatcher inputWatcher;
+        private bool externalChangePending;
+        private int pendingFrame;
         private CancellationTokenSource cts;
         private Task<Job> running;
         private Job deferred;
@@ -86,18 +93,30 @@ namespace ChroMapper_CameraMovement.Controller
             internal ScriptMapperInput Input;
             internal bool Write, Unchanged; internal double Milliseconds;
         }
-        public void InvalidatePreview() { lastFingerprint=null;NotifyChanged(); }
+        public void InvalidatePreview() { lastFingerprint=null;observedEditorSignature=null;NotifyChanged(); }
+        public void NotifyHostInputChanged() { if(context!=null)NotifyChanged(); }
         public void NotifyChanged()
         {
-            revision++;dirty=true;deferred=null;cts?.Cancel();
-            due=Time.realtimeSinceStartup+Mathf.Clamp(Options.Instance.scriptMapperDebounceMs,100,1500)/1000f;
+            try {
+                var signature=ScriptMapperInput.ReadEditorSignature();
+                if(signature==observedEditorSignature)return;
+                observedEditorSignature=signature;
+                QueueGeneration();
+            } catch(Exception e) { ReportError(e,"Input Failed"); }
         }
-        private void OnAction(BeatmapAction action) => NotifyChanged();
+        private void QueueGeneration()
+        {
+            if(!dirty)pendingFrame=Time.frameCount;
+            revision++;dirty=true;cts?.Cancel();
+        }
+        private void OnAction(BeatmapAction action) { if(ScriptMapperInput.MayAffectInput(action))NotifyChanged(); }
+        private void ObserveInput(ScriptMapperInput input) { readPaths=input.ReadPaths;watchPaths=readPaths; }
         public void Shutdown()
         {
-            ClearError();ClearWarnings();revision++;dirty=false;deferred=null;cts?.Cancel();context=null;lastFingerprint=null;manual=false;
+            ClearError();ClearWarnings();appliedPreview=false;revision++;dirty=false;deferred=null;cts?.Cancel();context=null;lastFingerprint=null;manual=false;
             if(running!=null)running.ContinueWith(t=>{var ignored=t.Exception;},TaskContinuationOptions.OnlyOnFaulted);
             DisposeProcess(_scriptMapperProcess);_scriptMapperProcess=null;
+            inputWatcher?.Dispose();inputWatcher=null;editorContext=null;observedEditorSignature=null;readPaths=null;watchPaths=null;externalChangePending=false;
             if(subscribed){BeatmapActionContainer.ActionCreatedEvent-=OnAction;BeatmapActionContainer.ActionUndoEvent-=OnAction;BeatmapActionContainer.ActionRedoEvent-=OnAction;subscribed=false;}
         }
         public void Tick()
@@ -106,15 +125,32 @@ namespace ChroMapper_CameraMovement.Controller
             try {
                 bool enabled=Options.Instance.cameraMovementEnable;
                 var key=enabled ? CameraMovementController.MapGet()+"|"+Options.Instance.scriptMapperCSharp : null;
-                if(key!=context){Shutdown();context=key;if(enabled)NotifyChanged();}
+                var currentEditor=enabled?ScriptMapperInput.EditorContext:null;
+                if(key!=context||!ReferenceEquals(currentEditor,editorContext)) {
+                    Shutdown();context=key;editorContext=currentEditor;
+                    if(enabled) {
+                        var map=CameraMovementController.MapGet();var directory=Path.GetDirectoryName(map);
+                        watchPaths=new[]{map,Path.Combine(directory,"info.dat"),Path.Combine(directory,"input.csv"),Path.Combine(directory,"script")+Path.DirectorySeparatorChar};
+                        inputWatcher=new ScriptMapperFileWatcher(directory);
+                        NotifyChanged();
+                    }
+                }
+                if(inputWatcher!=null&&inputWatcher.Consume(watchPaths))externalChangePending=true;
+                if(externalChangePending&&!manual){externalChangePending=false;QueueGeneration();}
                 if(enabled&&!subscribed){BeatmapActionContainer.ActionCreatedEvent+=OnAction;BeatmapActionContainer.ActionUndoEvent+=OnAction;BeatmapActionContainer.ActionRedoEvent+=OnAction;subscribed=true;}
                 if(running!=null&&running.IsCompleted) {
                     var task=running;running=null;cts?.Dispose();cts=null;
-                    if(task.IsFaulted) {if(runningRevision==revision){var error=task.Exception.GetBaseException();ReportError(error,"Generation Failed");}else{var ignored=task.Exception;}}
+                    if(task.IsFaulted) {if(runningRevision==revision){var error=task.Exception.GetBaseException();if(error.Data["ScriptMapperReadPaths"] is string[] failedReads){readPaths=failedReads;watchPaths=failedReads;}ReportError(error,"Generation Failed");}else{var ignored=task.Exception;}}
                     else if(!task.IsCanceled) {
                         var job=task.Result;
-                        if(job.Revision==revision&&job.Context==context&&(enabled||job.Write)&&!job.Unchanged &&
-                            (ScriptMapperInput.Capture().EditorSignature!=job.Input.EditorSignature||job.Input.DependencyStamp()!=job.Input.FrozenStamp)) {NotifyChanged();}
+                        if(job.Revision==revision&&job.Context==context) {
+                            ObserveInput(job.Input);
+                            if(job.Unchanged&&deferred!=null&&deferred.Fingerprint==job.Fingerprint) {
+                                deferred.Revision=revision;deferred.Input=job.Input;
+                            }
+                        }
+                        if(job.Revision==revision&&job.Context==context&&(enabled||job.Write) &&
+                            (ScriptMapperInput.ReadEditorSignature()!=job.Input.EditorSignature||job.Input.DependencyStamp()!=job.Input.FrozenStamp)) {QueueGeneration();}
                         if(job.Revision==revision&&job.Context==context&&(enabled||job.Write)&&!job.Unchanged) {
                             LastLog=job.Logger.Text;
                             if(job.Write) {
@@ -124,7 +160,7 @@ namespace ChroMapper_CameraMovement.Controller
                                 try {job.Mapper.CreateFile(Path.GetDirectoryName(CameraMovementController.MapGet()));}
                                 catch(Exception e){e.Data["ScriptMapperLog"]=job.Logger.Text;e.Data["ScriptMapperOutput"]=Path.Combine(job.Input.Directory,"SongScript.json");throw;}
                                 ClearError();
-                                SaveLog(job.Logger.Text);if(enabled)Plugin.movement.ApplyGeneratedCamera(candidate);Status="Saved Successfully";PublishWarnings(job);lastFingerprint=job.Fingerprint;ScriptMapperFinished?.Invoke();
+                                SaveLog(job.Logger.Text);if(enabled){Plugin.movement.ApplyGeneratedCamera(candidate);appliedPreview=true;}Status="Saved Successfully";PublishWarnings(job);lastFingerprint=job.Fingerprint;ScriptMapperFinished?.Invoke();
                             } else if(CameraMovementController.atsc.IsPlaying&&!Options.Instance.scriptMapperApplyWhilePlaying) {deferred=job;ClearError();Status="Generated: Apply on Stop";PublishWarnings(job);}
                             else Accept(job);
 
@@ -132,19 +168,20 @@ namespace ChroMapper_CameraMovement.Controller
                     }
                 }
                 if(!enabled)return;
-                if(deferred!=null&&!CameraMovementController.atsc.IsPlaying){var job=deferred;deferred=null;if(job.Revision==revision&&job.Context==context){if(ScriptMapperInput.Capture().EditorSignature==job.Input.EditorSignature&&job.Input.DependencyStamp()==job.Input.FrozenStamp)Accept(job);else NotifyChanged();}}
+                if(deferred!=null&&(!CameraMovementController.atsc.IsPlaying||Options.Instance.scriptMapperApplyWhilePlaying)){var job=deferred;deferred=null;if(job.Revision==revision&&job.Context==context){if(ScriptMapperInput.ReadEditorSignature()==job.Input.EditorSignature&&job.Input.DependencyStamp()==job.Input.FrozenStamp)Accept(job);else QueueGeneration();}}
                 if(!Options.Instance.scriptMapperCSharp||!Options.Instance.scriptMapperAutoPreview||manual)return;
-                if(Time.realtimeSinceStartup>=pollAt&&!dirty&&running==null){dirty=true;due=Time.realtimeSinceStartup;pollAt=Time.realtimeSinceStartup+1f;}
-                if(dirty&&running==null&&Time.realtimeSinceStartup>=due){dirty=false;StartJob(ScriptMapperInput.Capture(),false);}
+                if(dirty&&running==null&&pendingFrame!=Time.frameCount){dirty=false;StartJob(ScriptMapperInput.Capture(),false);}
             }catch(Exception e){ReportError(e,phase);}
         }
         private void StartJob(ScriptMapperInput input,bool write)
         {
+            observedEditorSignature=input.EditorSignature;
+            var previousReads=readPaths;
             cts=new CancellationTokenSource();var token=cts.Token;
             long version=revision;runningRevision=version;string requestContext=context;string previous=deferred?.Fingerprint??lastFingerprint;
             if(write)Status="Generating...";
             running=Task.Run(async()=>{
-                token.ThrowIfCancellationRequested();var snapshot=input.Freeze(out var fingerprint);
+                token.ThrowIfCancellationRequested();var snapshot=input.Freeze(out var fingerprint,previousReads);
                 var job=new Job{Revision=version,Context=requestContext,Fingerprint=fingerprint,Write=write,Input=input};
                 if(!write&&fingerprint==previous){job.Unchanged=true;return job;}
                 var logger=new ScriptMapperLogger();var mapper=new ScriptMapperService(logger);logger.Mapper=mapper;var timer=Stopwatch.StartNew();
@@ -152,10 +189,12 @@ namespace ChroMapper_CameraMovement.Controller
                 try {data=await mapper.MapSnapshotAsync(snapshot,token).ConfigureAwait(false);
                     if(data.Movements.Count==0)throw new InvalidDataException("Output is empty. Keeping the previous preview.");}
                 catch(Exception e){
+                    input.RecordReads(snapshot);e.Data["ScriptMapperReadPaths"]=input.ReadPaths;
                     if(mapper.CurrentBookmarkGrid.HasValue)e.Data["ScriptMapperGrid"]=mapper.CurrentBookmarkGrid.Value;
                     e.Data["ScriptMapperCommand"]=mapper.CurrentBookmarkCommand;e.Data["ScriptMapperMap"]=input.MapPath;
                     e.Data["ScriptMapperLog"]=logger.Text;e.Data["ScriptMapperReason"]=logger.LastError;throw;}
                 token.ThrowIfCancellationRequested();
+                input.RecordReads(snapshot);job.Fingerprint=input.Fingerprint();
                 job.Json=JsonConvert.SerializeObject(data);job.Mapper=mapper;job.Logger=logger;job.Milliseconds=timer.Elapsed.TotalMilliseconds;return job;
             },token);
         }
@@ -168,14 +207,14 @@ namespace ChroMapper_CameraMovement.Controller
         private void Accept(Job job)
         {
             lastFingerprint=job.Fingerprint;
-            Plugin.movement.ApplyGeneratedCamera(ReadCandidate(job.Json));ClearError();
+            Plugin.movement.ApplyGeneratedCamera(ReadCandidate(job.Json));appliedPreview=true;ClearError();
             Status=$"Preview Updated / Not Saved ({job.Milliseconds:F0} ms)";
             PublishWarnings(job);
         }
         public void ScriptMapperRun()
         {
             if(manual)return;
-            Tick();NotifyChanged();dirty=false;manual=true;
+            Tick();QueueGeneration();dirty=false;manual=true;
             _scriptMapperCoroutine=CoroutineStarter.Instance.StartCoroutine(SaveAndRun());
         }
         private IEnumerator SaveAndRun()

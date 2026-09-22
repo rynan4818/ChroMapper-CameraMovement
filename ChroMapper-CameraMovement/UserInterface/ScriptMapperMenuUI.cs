@@ -17,29 +17,27 @@ namespace ChroMapper_CameraMovement.UserInterface
         }
         private void AddScriptMapperMenu(CanvasGroup canvas)
         {
-            _scriptMapperMenu=UI.SetMenu(new GameObject("ScriptMapper Settings"),canvas,()=>{},540,340,-55,-20);
+            _scriptMapperMenu=UI.SetMenu(new GameObject("ScriptMapper Settings"),canvas,()=>{},540,312,-55,-20);
             UI.AddLabel(_scriptMapperMenu.transform,"Title","ScriptMapper",new Vector2(0,-16),500);
             var engine=UI.AddCheckbox(_scriptMapperMenu.transform,"CSharp","Use C# (Off: Python)",Options.Instance.scriptMapperCSharp,v=>{Options.Instance.scriptMapperCSharp=v;ScriptMapperController.Instance.InvalidatePreview();Options.Instance.SettingSave();});
             UI.MoveTransform(engine.Item3.transform,25,20,0,1,20,-48,0,0.5f);UI.MoveTransform(engine.Item1,420,20,0,1,55,-48,0,0.5f);
-            var auto=UI.AddCheckbox(_scriptMapperMenu.transform,"Auto Preview","Auto Preview on Edit (C# only)",Options.Instance.scriptMapperAutoPreview,v=>{Options.Instance.scriptMapperAutoPreview=v;ScriptMapperController.Instance.InvalidatePreview();Options.Instance.SettingSave();});
+            var auto=UI.AddCheckbox(_scriptMapperMenu.transform,"Auto Preview","Auto Preview on Input Change",Options.Instance.scriptMapperAutoPreview,v=>{Options.Instance.scriptMapperAutoPreview=v;ScriptMapperController.Instance.InvalidatePreview();Options.Instance.SettingSave();});
             UI.MoveTransform(auto.Item3.transform,25,20,0,1,20,-75,0,0.5f);UI.MoveTransform(auto.Item1,420,20,0,1,55,-75,0,0.5f);
             var playing=UI.AddCheckbox(_scriptMapperMenu.transform,"While Playing","Apply During Playback (Off: Apply on Stop)",Options.Instance.scriptMapperApplyWhilePlaying,v=>{Options.Instance.scriptMapperApplyWhilePlaying=v;ScriptMapperController.Instance.NotifyChanged();Options.Instance.SettingSave();});
             UI.MoveTransform(playing.Item3.transform,25,20,0,1,20,-102,0,0.5f);UI.MoveTransform(playing.Item1,460,20,0,1,55,-102,0,0.5f);
             var warnings=UI.AddCheckbox(_scriptMapperMenu.transform,"Warning Notifications","Show Warning Notifications",Options.Instance.scriptMapperShowWarnings,v=>{Options.Instance.scriptMapperShowWarnings=v;Options.Instance.SettingSave();});
             UI.MoveTransform(warnings.Item3.transform,25,20,0,1,20,-130,0,0.5f);UI.MoveTransform(warnings.Item1,420,20,0,1,55,-130,0,0.5f);
-            var delay=UI.AddTextInput(_scriptMapperMenu.transform,"Delay","Preview Delay (ms)",Options.Instance.scriptMapperDebounceMs.ToString(),v=>{if(int.TryParse(v,out int ms)){Options.Instance.scriptMapperDebounceMs=Mathf.Clamp(ms,100,1500);Options.Instance.SettingSave();}});
-            UI.MoveTransform(delay.Item1,130,22,0,1,20,-160,0,0.5f);UI.MoveTransform(delay.Item3.transform,80,22,0,1,165,-160,0,0.5f);
             var python=UI.AddTextInput(_scriptMapperMenu.transform,"Python executable","Python EXE",Options.Instance.scriptMapperExe,v=>{if(!string.IsNullOrWhiteSpace(v)){Options.Instance.scriptMapperExe=v;Options.Instance.SettingSave();}});
-            UI.MoveTransform(python.Item1,110,22,0,1,20,-188,0,0.5f);UI.MoveTransform(python.Item3.transform,340,22,0,1,140,-188,0,0.5f);
-            scriptMapperStatus=UI.AddLabel(_scriptMapperMenu.transform,"Status","Ready",new Vector2(0,-222),500,40).Item2;
-            scriptMapperDetails=UI.AddLabel(_scriptMapperMenu.transform,"Details","Auto Preview does not save files. Press F3 to save and generate.",new Vector2(0,-265),500,44).Item2;
+            UI.MoveTransform(python.Item1,110,22,0,1,20,-160,0,0.5f);UI.MoveTransform(python.Item3.transform,340,22,0,1,140,-160,0,0.5f);
+            scriptMapperStatus=UI.AddLabel(_scriptMapperMenu.transform,"Status","Ready",new Vector2(0,-194),500,40).Item2;
+            scriptMapperDetails=UI.AddLabel(_scriptMapperMenu.transform,"Details","Auto Preview does not save files. Press F3 to save and generate.",new Vector2(0,-237),500,44).Item2;
             scriptMapperDetails.fontSize=12;
             scriptMapperDetails.overflowMode=TMPro.TextOverflowModes.Ellipsis;
             scriptMapperStatus.overflowMode=TMPro.TextOverflowModes.Ellipsis;
-            var run=UI.AddButton(_scriptMapperMenu.transform,"Generate","Generate & Save",()=>ScriptMapperController.Instance.ScriptMapperRun());UI.MoveTransform(run.transform,130,25,0,1,20,-308,0,0.5f);
-            var log=UI.AddButton(_scriptMapperMenu.transform,"Diagnostics","Log",()=>{ShowDiagnostics();});UI.MoveTransform(log.transform,70,25,0,1,160,-308,0,0.5f);
-            var jump=UI.AddButton(_scriptMapperMenu.transform,"Error Location","Go to Issue",()=>{var grid=ScriptMapperController.Instance.DiagnosticGrid;if(grid.HasValue)ChroMapper_CameraMovement.Component.CameraMovementController.atsc.MoveToJsonTime((float)grid.Value);});UI.MoveTransform(jump.transform,100,25,0,1,240,-308,0,0.5f);
-            var close=UI.AddButton(_scriptMapperMenu.transform,"Close","Close",()=>UI.HideMenu(_scriptMapperMenu));UI.MoveTransform(close.transform,80,25,0,1,440,-308,0,0.5f);
+            var run=UI.AddButton(_scriptMapperMenu.transform,"Generate","Generate & Save",()=>ScriptMapperController.Instance.ScriptMapperRun());UI.MoveTransform(run.transform,130,25,0,1,20,-280,0,0.5f);
+            var log=UI.AddButton(_scriptMapperMenu.transform,"Diagnostics","Log",()=>{ShowDiagnostics();});UI.MoveTransform(log.transform,70,25,0,1,160,-280,0,0.5f);
+            var jump=UI.AddButton(_scriptMapperMenu.transform,"Error Location","Go to Issue",()=>{var grid=ScriptMapperController.Instance.DiagnosticGrid;if(grid.HasValue)ChroMapper_CameraMovement.Component.CameraMovementController.atsc.MoveToJsonTime((float)grid.Value);});UI.MoveTransform(jump.transform,100,25,0,1,240,-280,0,0.5f);
+            var close=UI.AddButton(_scriptMapperMenu.transform,"Close","Close",()=>UI.HideMenu(_scriptMapperMenu));UI.MoveTransform(close.transform,80,25,0,1,440,-280,0,0.5f);
             var open=UI.AddButton(_cameraMovementSettingMenu.transform,"ScriptMapper Settings","ScriptMapper Settings",()=>{UI.HideMenu(_cameraMovementSettingMenu,false);_scriptMapperMenu.SetActive(true);UI.KeyDisableCheck();});UI.MoveTransform(open.transform,180,25,0,1,190,-250);
             _scriptMapperMenu.SetActive(false);
             CreateDiagnostics(canvas);

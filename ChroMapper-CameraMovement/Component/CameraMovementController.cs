@@ -196,7 +196,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void Reload()
         {
-            ScriptMapperController.Instance.InvalidatePreview();
+            ScriptMapperController.Instance.NotifyChanged();
             UI.KeyDisableCheck();
             StartCoroutine(this.VRMAvatarLoadAsync());
             StartCoroutine(this.CustomAvatarLoad());
@@ -271,7 +271,9 @@ namespace ChroMapper_CameraMovement.Component
             OnPlayToggle(atsc.IsPlaying);
             beforeSeconds = 0;
             _reload = true;
-            _cameraMovement.LoadCameraData(ScriptGet());
+            // Display-only reloads must retain the current unsaved C# preview.
+            if (!ScriptMapperController.Instance.HasCurrentPreview)
+                _cameraMovement.LoadCameraData(ScriptGet());
             _cameraMovement.MovementPositionReset();
             _bookmarkController?.BookmarkContainerGet();
             _bookmarkController?.BookmarkWidthChange();

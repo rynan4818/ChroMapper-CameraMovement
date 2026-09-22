@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -9,21 +9,66 @@ using ScriptMapper.Core;
 
 namespace ChroMapper_CameraMovement.Util
 {
-    /// <summary>Capture Unity-owned map data on the main thread; freeze disk dependencies on a worker.</summary>
     internal sealed class ScriptMapperInput
     {
         internal string MapPath, MapJson, InfoJson, BookmarkPath, BookmarkJson, AudioPath, AudioJson;
-        internal string FrozenStamp;
-        internal string EditorSignature => MapPath + "\n" + MapJson + "\n" + InfoJson + "\n" + BookmarkJson + "\n" + AudioJson;
+        internal string FrozenStamp, EditorSignature;
+        internal string[] ReadPaths;
+        private Dictionary<string, string> files, stamps;
+        private List<string> dirs;
         internal string Directory => Path.GetDirectoryName(MapPath);
+        internal static object EditorContext => BeatSaberSongContainer.Instance.Map;
+
+        // Called on editing notifications, not from an idle timer. No full-map
+        // serializer here: note direction/geometry, lights, colors and map.Time
+        // cannot change the script. Preserve bookmark/BPM array order.
+        internal static string ReadEditorSignature()
+        {
+            var song = BeatSaberSongContainer.Instance;
+            var map = song.Map;
+            int version = Settings.Instance.MapVersion;
+            var lastNote = version == 2 ? map.Notes.LastOrDefault() :
+                map.Notes.LastOrDefault(n => version == 3 ? (n.Type == 0 || n.Type == 1) && !n.CustomFake : n.Type != 3);
+            var state = new JObject {
+                ["path"] = Path.Combine(song.Info.Directory, song.MapDifficultyInfo.BeatmapFileName),
+                ["version"] = version, ["infoVersion"] = song.Info.MajorVersion,
+                ["bpm"] = song.Info.BeatsPerMinute,
+                ["bookmarks"] = new JArray(map.Bookmarks.Select(b => new JArray(b.JsonTime, b.Name))),
+                ["bpmEvents"] = new JArray(map.BpmEvents.Select(b => new JArray(b.JsonTime, b.Bpm))),
+                ["lastNote"] = lastNote == null ? JValue.CreateNull() : new JValue(lastNote.JsonTime),
+                ["defaults"] = Settings.Instance.SaveWithoutDefaultValues,
+                ["precision"] = Settings.Instance.TimeValueDecimalPrecision,
+                ["bpmPrecision"] = Settings.Instance.BpmTimeValueDecimalPrecision
+            };
+            if (version == 2) state["legacyBpm"] = new JArray(map.Events.Where(e => e.Type == 100)
+                .Select(e => new JArray(e.JsonTime, e.FloatValue)));
+            // The host can preserve old custom input if the live list is empty.
+            foreach (string name in new[] { "_BPMChanges", "_bookmarks", "bookmarks" })
+                if (map.CustomData != null && map.CustomData.HasKey(name)) state[name] = JToken.Parse(map.CustomData[name].ToString());
+            if (version == 4 || song.Info.MajorVersion == 4) {
+                state["characteristic"] = song.MapDifficultyInfo.Characteristic;
+                state["difficulty"] = song.MapDifficultyInfo.Difficulty;
+                state["audioFile"] = song.Info.AudioDataFilename;
+                state["frequency"] = song.LoadedSongFrequency;
+                state["samples"] = song.LoadedSongSamples;
+                state["empty"] = (bool)typeof(Beatmap.Base.BaseDifficulty).GetMethod("IsEmpty", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(map, null);
+            }
+            return state.ToString(Newtonsoft.Json.Formatting.None);
+        }
+
+        // Include light-event edits here: a legacy BPM event can be changed into a light event.
+        // The small input key then rejects ordinary light edits without capturing the map.
+        internal static bool MayAffectInput(BeatmapAction action) => action?.Data == null || action.Data.Any(o =>
+            o is Beatmap.Base.Customs.BaseBookmark || o is Beatmap.Base.BaseBpmEvent || o is Beatmap.Base.BaseNote ||
+            o is Beatmap.Base.BaseEvent);
+
         internal static ScriptMapperInput Capture()
         {
             var song = BeatSaberSongContainer.Instance;
             var path = Path.GetFullPath(Path.Combine(song.Info.Directory, song.MapDifficultyInfo.BeatmapFileName));
             var info = JObject.Parse((song.Info.MajorVersion == 4 ? Beatmap.Info.V4Info.GetOutputJson(song.Info) : Beatmap.Info.V2Info.GetOutputJson(song.Info)).ToString());
-            // BaseDifficulty.ToJson is deliberately unimplemented in this host.
-            // Use the exact serializers selected by BaseDifficulty.Save.
             var version = Settings.Instance.MapVersion;
+            // Keep the host's exact save serializers as the generation input.
             var mapJson = version == 2 ? Beatmap.V2.V2Difficulty.GetOutputJson(song.Map) :
                 version == 3 ? Beatmap.V3.V3Difficulty.GetOutputJson(song.Map) :
                 version == 4 ? Beatmap.V4.V4Difficulty.GetOutputJson(song.Map) : throw new NotSupportedException("Unsupported beatmap save format.");
@@ -40,20 +85,21 @@ namespace ChroMapper_CameraMovement.Util
                     input.AudioJson = Beatmap.Info.V4AudioData.GetOutputJson(bpmInfo).ToString();
                 }
             }
+            input.EditorSignature = ReadEditorSignature();
             return input;
         }
-        internal ScriptMapperSnapshot Freeze(out string fingerprint)
+
+        internal ScriptMapperSnapshot Freeze(out string fingerprint, string[] previousReads = null)
         {
-            string beforeAll = DependencyStamp();
-            var files = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-            var dirs = new List<string>();
-            foreach (var path in DependencyPaths()) {
-                var before = new FileInfo(path);
-                var stamp = before.LastWriteTimeUtc; var length = before.Length;
-                var text = File.ReadAllText(path);
-                var after = new FileInfo(path);
-                if (stamp != after.LastWriteTimeUtc || length != after.Length) throw new IOException("Input files are being updated. Please generate again.");
-                files[Path.GetFullPath(path)] = text;
+            var paths = DependencyPaths().ToArray();
+            files = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            stamps = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            dirs = new List<string>();
+            foreach (var path in paths) {
+                var before = Stamp(path);
+                if (File.Exists(path)) files[path] = File.ReadAllText(path);
+                if (before != Stamp(path)) throw new IOException("Input files are being updated. Please generate again.");
+                stamps[path] = before;
             }
             var scriptDir = Path.Combine(Directory,"script");
             if (System.IO.Directory.Exists(scriptDir)) dirs.Add(scriptDir);
@@ -61,37 +107,72 @@ namespace ChroMapper_CameraMovement.Util
             files[Path.Combine(Directory,"info.dat")] = InfoJson;
             if (BookmarkPath != null) files[BookmarkPath] = BookmarkJson;
             if (AudioPath != null) files[AudioPath] = AudioJson;
-            FrozenStamp = DependencyStamp();
-            if (beforeAll != FrozenStamp) throw new IOException("Input files are being updated. Please generate again.");
-            fingerprint = Hash(string.Join("\n", files.OrderBy(x=>x.Key,StringComparer.OrdinalIgnoreCase).Select(x=>x.Key+"\n"+x.Value)) + "\n" + string.Join("\n",dirs));
-            return new ScriptMapperSnapshot(MapPath,files,dirs);
+            ReadPaths = previousReads ?? files.Keys.Concat(paths).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            SetFrozenStamp();
+            fingerprint = Fingerprint();
+            return new ScriptMapperSnapshot(MapPath, files, dirs);
         }
-        internal string DependencyStamp() => string.Join("\n", DependencyPaths().OrderBy(x=>x,StringComparer.OrdinalIgnoreCase).Select(x=>{var f=new FileInfo(x);return x+":"+f.Length+":"+f.LastWriteTimeUtc.Ticks;}));
+        internal void RecordReads(ScriptMapperSnapshot snapshot)
+        {
+            ReadPaths = snapshot.AccessedPaths;
+            SetFrozenStamp();
+        }
+        internal string Fingerprint()
+        {
+            var inputs = new JObject {
+                ["path"] = MapPath,
+                ["map"] = ScriptMapperInputProjection.Map(MapJson),
+                ["info"] = ScriptMapperInputProjection.Info(InfoJson, MapPath)
+            };
+            foreach (var path in ReadPaths.OrderBy(p => p, StringComparer.OrdinalIgnoreCase)) {
+                if (Same(path, MapPath) || Same(path, Path.Combine(Directory,"info.dat"))) continue;
+                if (path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)) { inputs[path] = dirs.Contains(path.TrimEnd(Path.DirectorySeparatorChar), StringComparer.OrdinalIgnoreCase); continue; }
+                if (!files.TryGetValue(path, out var text)) { inputs[path] = JValue.CreateNull(); continue; }
+                if (Same(path, BookmarkPath) || path.EndsWith(".bookmarks.dat", StringComparison.OrdinalIgnoreCase))
+                    inputs[path] = ScriptMapperInputProjection.Bookmarks(JObject.Parse(text)["bookmarks"]);
+                else if (Same(path, AudioPath) || Same(path, AudioFilePath())) inputs[path] = ScriptMapperInputProjection.Audio(text);
+                else if (path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) {
+                    // Keep malformed referenced JSON in the key so fixing it retries generation.
+                    try { inputs[path] = JToken.Parse(text); } catch (Newtonsoft.Json.JsonException) { inputs[path] = text; }
+                } else inputs[path] = text;
+            }
+            return Hash(ScriptMapperInputProjection.Canonical(inputs));
+        }
+        private bool IsLive(string path) => Same(path, MapPath) || Same(path, Path.Combine(Directory,"info.dat")) || Same(path, BookmarkPath) || Same(path, AudioPath);
+        private IEnumerable<string> ExternalReads => ReadPaths.Where(p => !IsLive(p));
+        private void SetFrozenStamp() => FrozenStamp = string.Join("\n", ExternalReads.OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .Select(p => p + ":" + (stamps.TryGetValue(p, out var stamp) ? stamp : "missing")));
+        internal string DependencyStamp() => string.Join("\n", ExternalReads.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).Select(p => p + ":" + Stamp(p)));
+        private static string Stamp(string path) { if (path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)) return System.IO.Directory.Exists(path) ? "directory" : "missing"; var f = new FileInfo(path); return f.Exists ? f.Length + ":" + f.LastWriteTimeUtc.Ticks : "missing"; }
+        private string AudioFilePath()
+        {
+            var name = (string)JObject.Parse(InfoJson)["audio"]?["audioDataFilename"];
+            return string.IsNullOrEmpty(name) ? null : Path.GetFullPath(Path.Combine(Directory, name));
+        }
         private IEnumerable<string> DependencyPaths()
         {
-            var paths = new List<string>();
-            var csv = Path.Combine(Directory,"input.csv"); if (File.Exists(csv)) paths.Add(csv);
-            var audioName = (string)JObject.Parse(InfoJson)["audio"]?["audioDataFilename"];
-            if (!string.IsNullOrEmpty(audioName)) {var path=Path.Combine(Directory,audioName);if(File.Exists(path)) paths.Add(path);}
+            var paths = new List<string> { Path.Combine(Directory,"input.csv"), Path.Combine(Directory,"script") + Path.DirectorySeparatorChar };
+            var audio = AudioFilePath(); if (audio != null) paths.Add(audio);
             var scripts = Path.Combine(Directory,"script");
             if (System.IO.Directory.Exists(scripts)) paths.AddRange(System.IO.Directory.GetFiles(scripts,"*.json",SearchOption.AllDirectories));
-            // Include saved V4 bookmark metadata if present; live data overrides the selected difficulty.
             var bookmarks = Path.Combine(Directory,"Bookmarks");
             if (System.IO.Directory.Exists(bookmarks)) paths.AddRange(System.IO.Directory.GetFiles(bookmarks,"*.dat"));
-            return paths.Distinct(StringComparer.OrdinalIgnoreCase);
+            return paths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase);
         }
+        private static bool Same(string a, string b) => b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
         internal static string Hash(string value)
         { using(var sha=SHA256.Create()) return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(value))); }
+
         internal bool MatchesSavedMap()
         {
-            bool equal = Canonical(File.ReadAllText(MapPath)) == Canonical(MapJson);
-            if (BookmarkPath != null) equal &= File.Exists(BookmarkPath) && Canonical(File.ReadAllText(BookmarkPath)) == Canonical(BookmarkJson);
-            if (AudioPath != null) equal &= File.Exists(AudioPath) && Canonical(File.ReadAllText(AudioPath)) == Canonical(AudioJson);
-            var savedInfo = JObject.Parse(File.ReadAllText(Path.Combine(Directory,"info.dat")));
-            var expectedInfo = JObject.Parse(InfoJson);
-            equal &= Canonical((savedInfo["_beatsPerMinute"] ?? savedInfo["audio"]?["bpm"]).ToString()) == Canonical((expectedInfo["_beatsPerMinute"] ?? expectedInfo["audio"]?["bpm"]).ToString());
+            bool equal = ScriptMapperInputProjection.Canonical(ScriptMapperInputProjection.Map(File.ReadAllText(MapPath))) ==
+                ScriptMapperInputProjection.Canonical(ScriptMapperInputProjection.Map(MapJson));
+            if (BookmarkPath != null) equal &= File.Exists(BookmarkPath) && ScriptMapperInputProjection.Canonical(ScriptMapperInputProjection.Bookmarks(JObject.Parse(File.ReadAllText(BookmarkPath))["bookmarks"])) ==
+                ScriptMapperInputProjection.Canonical(ScriptMapperInputProjection.Bookmarks(JObject.Parse(BookmarkJson)["bookmarks"]));
+            if (AudioPath != null) equal &= File.Exists(AudioPath) && ScriptMapperInputProjection.Canonical(ScriptMapperInputProjection.Audio(File.ReadAllText(AudioPath))) == ScriptMapperInputProjection.Canonical(ScriptMapperInputProjection.Audio(AudioJson));
+            equal &= ScriptMapperInputProjection.Canonical(ScriptMapperInputProjection.Info(File.ReadAllText(Path.Combine(Directory,"info.dat")),MapPath)) ==
+                ScriptMapperInputProjection.Canonical(ScriptMapperInputProjection.Info(InfoJson,MapPath));
             return equal;
         }
-        private static string Canonical(string text) => JToken.Parse(text).ToString(Newtonsoft.Json.Formatting.None);
     }
 }

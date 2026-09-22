@@ -196,6 +196,9 @@
     <Compile Include="Controller\ScriptMapperController.cs" />
     <Compile Include="UserInterface\ScriptMapperMenuUI.cs" /><Compile Include="Util\ScriptMapperInput.cs" />
     <Compile Include="Util\ScriptMapperLogger.cs" />
+    <Compile Include="Util\ScriptMapperInputProjection.cs" />
+    <Compile Include="Util\ScriptMapperFileWatcher.cs" />
+    <Compile Include="HarmonyPatches\ScriptMapperInputChangedPatch.cs" />
     <Compile Include="Util\DebugTimer.cs" />
     <Compile Include="Controller\VRMAvatarController.cs" />
     <Compile Include="Util\TimeoutTimer.cs" />

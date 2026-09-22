@@ -27,7 +27,6 @@ namespace ChroMapper_CameraMovement.Configuration
         public bool scriptMapperAutoPreview = true;
         public bool scriptMapperShowWarnings = true;
         public bool scriptMapperApplyWhilePlaying = false;
-        public int scriptMapperDebounceMs = 300;
         public string scriptMapperExe = "scriptmapper.exe";
         public string scriptMapperLog = "log_latest.txt";
         public int bookmarkWidth = 10;

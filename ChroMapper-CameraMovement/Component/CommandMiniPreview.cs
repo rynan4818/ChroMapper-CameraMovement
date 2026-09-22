@@ -15,9 +15,13 @@ namespace ChroMapper_CameraMovement.Component
         private static Shader displayShader;
         private CameraMovement movement;
         private float start, end, clock, previous, initialFov;
+        private bool hasTimeline;
+        private double timelineFrom, timelineTo;
         internal CommandMiniPreview(RawImage image) { this.image = image; }
         internal void Load(string json, double from, double to)
         {
+            bool resume = hasTimeline && from == timelineFrom && to == timelineTo;
+            float resumeClock = clock, resumeFov = initialFov;
             Dispose();
             movement = new CameraMovement();
             if (!movement.data.LoadFromJson(json, false) || movement.data.Movements.Count == 0)
@@ -44,8 +48,10 @@ namespace ChroMapper_CameraMovement.Component
             texture = new RenderTexture(656, 369, 24) { name = "Command Mini Preview", antiAliasing = 1 };
             texture.Create(); camera.targetTexture = texture; camera.aspect = 16f / 9f;
             image.texture = texture; image.enabled = true;
-            initialFov = Settings.Instance.CameraFOV;
-            movement.dataLoaded = true; previous = float.PositiveInfinity; clock = Time.realtimeSinceStartup;
+            initialFov = resume ? resumeFov : Settings.Instance.CameraFOV;
+            movement.dataLoaded = true; previous = float.PositiveInfinity;
+            clock = resume ? resumeClock : Time.realtimeSinceStartup;
+            timelineFrom = from; timelineTo = to; hasTimeline = true;
         }
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
         private static bool Finite(Vector3 value) => Finite(value.x) && Finite(value.y) && Finite(value.z);
@@ -79,6 +85,13 @@ namespace ChroMapper_CameraMovement.Component
             movement.CameraUpdate(time, null, camera, head, false);
         }
         public void Dispose()
+        {
+            ReleaseResources();
+            hasTimeline = false;
+        }
+        // Replacing the draft must release the old image without restarting the same loop.
+        internal void PauseForRefresh() => ReleaseResources();
+        private void ReleaseResources()
         {
             if (image != null) {
                 image.texture = null; image.enabled = false;

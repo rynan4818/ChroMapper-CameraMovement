@@ -14,14 +14,24 @@ namespace ChroMapper_CameraMovement.Component
         private readonly float[] samples = new float[97];
         private float minimum, maximum = 1, hoverStart;
         private bool hovered;
+        internal bool HasValidPlot { get; private set; }
         internal void Initialize(EasingChoice value)
         {
             choice = value; minimum = 0; maximum = 1;
-            for (int i = 0; i < samples.Length; i++) {
-                samples[i] = (float)value.Function((double)i / (samples.Length - 1));
+            HasValidPlot = choice?.Function != null;
+            for (int i = 0; HasValidPlot && i < samples.Length; i++) {
+                if (!TrySample((double)i / (samples.Length - 1), out samples[i])) { HasValidPlot = false; break; }
                 minimum = Mathf.Min(minimum, samples[i]); maximum = Mathf.Max(maximum, samples[i]);
             }
+            if (!Finite(maximum - minimum)) HasValidPlot = false;
             SetVerticesDirty();
+        }
+        private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+        private bool TrySample(double time, out float value)
+        {
+            value = 0;
+            try { value = (float)choice.Function(time); return Finite(value); }
+            catch (ArithmeticException) { return false; }
         }
         public void OnPointerEnter(PointerEventData eventData) { hovered = true; hoverStart = Time.realtimeSinceStartup; SetVerticesDirty(); }
         public void OnPointerExit(PointerEventData eventData) { hovered = false; SetVerticesDirty(); }
@@ -35,7 +45,7 @@ namespace ChroMapper_CameraMovement.Component
         }
         protected override void OnPopulateMesh(VertexHelper vh)
         {
-            vh.Clear(); if (choice == null) return;
+            vh.Clear(); if (!HasValidPlot) return;
             var axis = new Color(.48f, .55f, .61f, .65f);
             Line(vh, Point(0, 0), Point(1, 0), axis, .6f);
             Line(vh, Point(0, 1), Point(1, 1), axis, .6f);
@@ -47,7 +57,8 @@ namespace ChroMapper_CameraMovement.Component
             }
             if (hovered) {
                 float t = (Time.realtimeSinceStartup - hoverStart) % 1.6f / 1.6f;
-                Vector2 p = Point(t, (float)choice.Function(t));
+                if (!TrySample(t, out float value)) { HasValidPlot = false; vh.Clear(); return; }
+                Vector2 p = Point(t, value);
                 for (int i = 0; i < 12; i++) {
                     int index = vh.currentVertCount;
                     vh.AddVert(p, Color.white, Vector2.zero);

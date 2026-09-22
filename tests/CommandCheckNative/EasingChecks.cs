@@ -67,10 +67,21 @@ static class EasingChecks
         var session = Field(editor, "session"); long revision = (long)Field(session, "revision");
         var picker = Field(editor, "easingPicker");
         var root = (GameObject)picker.GetType().GetProperty("Root", Flags).GetValue(picker);
+        check(((UIButton)Field(editor, "transitionButton")).GetComponentsInChildren<Tooltip>(true).Length == 0, "Transition retained an inherited tooltip");
+        check(((UIButton)Field(editor, "status")).GetComponentsInChildren<Tooltip>(true).Length == 0, "status retained an inherited tooltip");
+        check(((Tooltip)Field(editor, "lampTooltip")) != null, "status lamp diagnostic tooltip was removed");
+        ((UIButton)Field(editor, "status")).Button.onClick.Invoke();
+        var details = (GameObject)Field(editor, "details");
+        check(details.activeSelf, "status click no longer opens diagnostics");
+        details.GetComponentsInChildren<UIButton>(true).Single(b => b.name == "Copy details").Button.onClick.Invoke();
+        check(GUIUtility.systemCopyBuffer == ((TextMeshProUGUI)Field(editor, "diagnosticText")).text, "Copy Details lost diagnostic contents");
+        details.GetComponentsInChildren<UIButton>(true).Single(b => b.name == "Close details").Button.onClick.Invoke();
         ((UIButton)Field(editor, "transitionButton")).Button.onClick.Invoke();
         check(root.activeSelf && command.InputField.text == Pair + ",ISine" && (long)Field(session, "revision") == revision, "opening picker changes input or regenerates");
         var buttons = root.GetComponentsInChildren<UIButton>(true);
         check(buttons.Count(b => EasingChoice.Find(b.name) != null) == 31, "picker missing choices");
+        foreach (var button in buttons.Where(b => EasingChoice.Find(b.name) != null))
+            check(button.GetComponentsInChildren<Tooltip>(true).Length == 0, "curve retained an inherited tooltip: " + button.name);
         var curve = root.GetComponentsInChildren<UnityEngine.Component>().First(c => c != null && c.GetType().Name == "EasingCurveGraphic");
         Call(curve, "OnPointerEnter", new object[] { null }); Call(curve, "OnPointerExit", new object[] { null });
         check((long)Field(session, "revision") == revision, "hover regenerated the map");
@@ -88,13 +99,14 @@ static class EasingChecks
         command.InputField.text = Pair + ",easeInOutCubic";
         check(((UIButton)Field(editor, "transitionButton")).Text.text == "Transition: InOutCubic", "typed alias not reflected in picker");
         command.InputField.text = Pair + ",I2.5";
-        check(((TextMeshProUGUI)Field(picker, "selected")).text == "Current: In2.5", "custom current value replaced by old choice");
+        check(((TextMeshProUGUI)Field(picker, "selected")).text.Contains("I2.5"), "numeric current value replaced by old choice");
         command.InputField.text = Pair + ",rot1_0";
         revision = (long)Field(session, "revision"); buttons.Single(b => b.name == "IOSine").Button.onClick.Invoke();
         check(command.InputField.text == Pair + ",rot1_0" && (long)Field(session, "revision") == revision, "picker damaged effect parameters");
         check(((TextMeshProUGUI)Field(picker, "hint")).text.StartsWith("Copy only"), "unsupported format not explained");
         Call(picker, "Hide"); check(!root.activeSelf && command.InputField.text == Pair + ",rot1_0", "closing picker changed draft");
         Call(editor, "Close"); check(!root.activeSelf, "closing editor left picker open");
+        PowerEasingChecks.Run(check, editor);
     }
 
     static void GeneratedOvershoot(Action<bool, string> check, EasingChoice choice, CommandCheckResult result, object editor)

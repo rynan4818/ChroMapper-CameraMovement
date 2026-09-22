@@ -21,7 +21,6 @@ namespace ChroMapper_CameraMovement.UserInterface
         private readonly UIButton status, apply, transitionButton;
         private readonly EasingPicker easingPicker;
         private readonly Image lamp;
-        private readonly Tooltip tooltip;
         private readonly GameObject details;
         private readonly ScrollRect detailScroll;
         private readonly CommandMiniPreview preview;
@@ -46,19 +45,19 @@ namespace ChroMapper_CameraMovement.UserInterface
             command.InputField.textComponent.enableWordWrapping = true;
             transitionButton = UI.AddButton(Root.transform, "Transition", "Transition: Linear", 11, () => easingPicker.Toggle());
             UI.MoveTransform(transitionButton.transform, 328, 22, 0.5f, 1, 0, -111);
-            transitionButton.gameObject.AddComponent<Tooltip>().TooltipOverride = "Choose an easing curve for this transition";
+            RemoveTooltips(transitionButton.gameObject);
             status = UI.AddButton(Root.transform, "Command status", "Checking...", 12, () => ShowDetails(!details.activeSelf));
             UI.MoveTransform(status.transform, 298, 25, 0.5f, 1, 15, -139);
             status.Text.richText = false;
             status.Text.overflowMode = TextOverflowModes.Ellipsis;
-            tooltip = status.GetComponent<Tooltip>() ?? status.gameObject.AddComponent<Tooltip>();
+            RemoveTooltips(status.gameObject);
             var lampObject = new GameObject("Status lamp", typeof(RectTransform), typeof(Image));
             lampObject.transform.SetParent(Root.transform, false);
             UI.MoveTransform(lampObject.transform, 18, 18, 0.5f, 1, -153, -139);
             lamp = lampObject.GetComponent<Image>();
             lamp.sprite = PersistentUI.Instance.Sprites.Background; lamp.type = Image.Type.Sliced;
             var lampTip = lampObject.AddComponent<Tooltip>();
-            // Both the lamp and text expose the same current diagnostic.
+            // Keep hover diagnostics on the lamp; the status button opens full details on click.
             lampTooltip = lampTip;
             var imageObject = new GameObject("Mini preview", typeof(RectTransform), typeof(RawImage));
             imageObject.transform.SetParent(Root.transform, false);
@@ -95,6 +94,14 @@ namespace ChroMapper_CameraMovement.UserInterface
             details.SetActive(false); Root.SetActive(false);
         }
         private readonly Tooltip lampTooltip;
+        private static void RemoveTooltips(GameObject button)
+        {
+            foreach (var tip in button.GetComponentsInChildren<Tooltip>(true)) {
+                tip.enabled = false;
+                if (Application.isPlaying) UnityEngine.Object.Destroy(tip);
+                else UnityEngine.Object.DestroyImmediate(tip);
+            }
+        }
         private TextMeshProUGUI Label(string name, string value, int size, float x, float y, float w, float h)
         {
             var pair = UI.AddLabel(Root.transform, name, value, TextAlignmentOptions.Center, size);
@@ -144,8 +151,6 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             var input = TransitionInput.Read(command.InputField.text);
             transitionButton.SetText("Transition: " + input.CurrentName);
-            transitionButton.GetComponent<Tooltip>().TooltipOverride = input.CanInsert ?
-                "Choose an easing curve. Only the transition is changed." : input.Reason;
             easingPicker.Refresh(input, active && !conflict);
         }
         private void SelectTransition(string code)
@@ -185,17 +190,17 @@ namespace ChroMapper_CameraMovement.UserInterface
         }
         private void RefreshResult()
         {
-            preview.Dispose(); details.SetActive(false); overlay.gameObject.SetActive(true);
+            details.SetActive(false); overlay.gameObject.SetActive(true);
             var result = session?.Result;
-            if (result == null) { SetStatus("Checking...", Color.gray, "Checking the latest draft in the complete map context."); overlay.text = "Checking..."; interval.text = ""; return; }
+            if (result == null) { preview.PauseForRefresh(); SetStatus("Checking...", Color.gray, "Checking the latest draft in the complete map context."); overlay.text = "Checking..."; interval.text = ""; return; }
             SetStatus(result.Status, result.Valid ? new Color(0.3f, 1, 0.5f) : result.Warning ? new Color(1, 0.82f, 0.15f) : new Color(1, 0.35f, 0.35f), result.Details);
             if (result.Draft != null) {
                 var end = result.Draft.EndBeat;
                 interval.text = $"BEAT {result.Draft.Target.Beat:0.####} → " + (end.HasValue ? end.Value.ToString("0.####") : "End") +
                     (result.Valid ? $" · {Math.Max(0, result.End - result.Start):0.###} s · Loop" : "");
             }
-            if (!result.Valid) { overlay.text = result.Warning ? "Preview paused: Warning\nHover or click the status for details." : "Preview unavailable\nHover or click the status for details."; return; }
-            if (result.End <= result.Start || (float)result.End <= (float)result.Start) { overlay.text = "No preview interval"; return; }
+            if (!result.Valid) { preview.Dispose(); overlay.text = result.Warning ? "Preview paused: Warning\nClick the status for details." : "Preview unavailable\nClick the status for details."; return; }
+            if (result.End <= result.Start || (float)result.End <= (float)result.Start) { preview.Dispose(); overlay.text = "No preview interval"; return; }
             try { preview.Load(result.Json, result.Start, result.End); overlay.gameObject.SetActive(false); }
             catch (Exception e) { preview.Dispose(); SetStatus("Error", Color.red, result.Details + "\n\n" + e.Message); overlay.text = "Preview unavailable"; }
         }
@@ -205,7 +210,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             diagnosticText.text = detail ?? "";
             string hint = detail ?? "";
             if (hint.Length > 700) hint = hint.Substring(0, 700) + "…";
-            tooltip.TooltipOverride = lampTooltip.TooltipOverride = hint + "\n\nClick the status for full details.";
+            lampTooltip.TooltipOverride = hint + "\n\nClick the status for full details.";
         }
         private void ShowDetails(bool show) { details.SetActive(show); if (show) detailScroll.verticalNormalizedPosition = 1; }
         private void Apply()

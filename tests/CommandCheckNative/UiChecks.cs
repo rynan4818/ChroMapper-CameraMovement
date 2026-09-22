@@ -13,6 +13,8 @@ using UnityEngine.UI;
 
 static class UiChecks
 {
+    // Set by the Unity runner when a default TMP font is not installed.
+    internal static Font FontSource = null;
     const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
     static object Field(object obj, string name) => obj.GetType().GetField(name, Flags).GetValue(obj);
     static void Set(object obj, string name, object value) => obj.GetType().GetField(name, Flags).SetValue(obj, value);
@@ -25,6 +27,12 @@ static class UiChecks
         int loggedErrors = 0;
         Application.LogCallback onLog = (message, stack, type) => { if (type == LogType.Exception || type == LogType.Error) loggedErrors++; };
         Application.logMessageReceived += onLog;
+        // Opening diagnostic details forces ContentSizeFitter to measure TMP
+        // text. Give the synthetic prefabs a real font/material, like the host,
+        // rather than bypassing layout or suppressing its errors.
+        var font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault(f => f != null && f.material != null);
+        if (font == null) font = TMP_FontAsset.CreateFontAsset(FontSource ?? Resources.GetBuiltinResource<Font>("Arial.ttf"));
+        check(font != null && font.material != null, "native UI fixture has no usable TMP font");
         var persistent = Inactive<PersistentUI>("Persistent test UI");
         typeof(PersistentUI).GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, persistent);
         persistent.Sprites = Inactive<Sprites>("Sprites");
@@ -32,11 +40,17 @@ static class UiChecks
         button.Transform = (RectTransform)button.transform; button.Button = button.gameObject.AddComponent<Button>();
         button.gameObject.AddComponent<Image>();
         button.Text = Inactive<TextMeshProUGUI>("Button text"); button.Text.transform.SetParent(button.transform, false);
+        button.Text.font = font;
         button.Image = Inactive<Image>("Button icon"); button.Image.transform.SetParent(button.transform, false);
+        // Exercise tooltip removal on components inherited from real UI prefabs,
+        // including inactive descendants rather than only explicitly added tips.
+        button.gameObject.AddComponent<Tooltip>().TooltipOverride = "Inherited button tooltip";
+        button.Image.gameObject.AddComponent<Tooltip>().TooltipOverride = "Inherited child tooltip";
         button.gameObject.SetActive(true); persistent.ButtonPrefab = button;
         var input = Inactive<UITextInput>("Input prefab"); input.Transform = (RectTransform)input.transform;
         input.gameObject.AddComponent<Image>(); input.InputField = input.gameObject.AddComponent<TMP_InputField>();
         var inputText = Inactive<TextMeshProUGUI>("Input text"); inputText.transform.SetParent(input.transform, false);
+        inputText.font = font;
         input.InputField.textComponent = inputText; input.InputField.textViewport = (RectTransform)inputText.transform;
         input.gameObject.SetActive(true); persistent.TextInputPrefab = input;
         var toggle = new GameObject("Strobe Generator", typeof(RectTransform), typeof(Image), typeof(Toggle));
@@ -66,7 +80,7 @@ static class UiChecks
             var left = (RectTransform)lower[i - 1].transform; var right = (RectTransform)lower[i].transform;
             check(left.anchoredPosition.x + left.sizeDelta.x / 2 <= right.anchoredPosition.x - right.sizeDelta.x / 2, "buttons overlap: " + lower[i].name);
         }
-        check(lower[2].GetComponent<Tooltip>().TooltipOverride == "Change Bookmark", "Chg tooltip");
+        check(lower[2].GetComponents<Tooltip>().Any(t => t.TooltipOverride == "Change Bookmark"), "Chg tooltip");
         if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) {
             Call(editor, "Open", containers[0]);
             var session = Field(editor, "session"); Call(session, "Invalidate", -1); Call(session, "Tick", 0);
@@ -85,6 +99,8 @@ static class UiChecks
             var display = (Material)Field(preview, "displayMaterial");
             check(display != null && ((RawImage)Field(preview, "image")).material == display, "preview display material not assigned");
             PreviewRenderingChecks.Run(check, display);
+            PreviewContinuity(check, preview, session.GetType().GetProperty("Result", Flags).GetValue(session));
+            display = (Material)Field(preview, "displayMaterial");
             ((UITextInput)Field(editor, "command")).InputField.text = "invalid pending input";
             check(Field(preview, "camera") == null && ((UIButton)Field(editor, "status")).Text.text == "Checking...", "editing left an obsolete green preview running");
             check(display == null && Field(preview, "displayMaterial") == null, "editing leaked the old display material");
@@ -112,5 +128,30 @@ static class UiChecks
         check(loggedErrors == 0, "UI logged errors: " + loggedErrors);
         // Prevent scene teardown from invoking the real plugin's uninitialized runtime cleanup.
         ChroMapper_CameraMovement.Plugin.movement = null; UI._bookmarkMenuUI = null;
+    }
+
+    static void PreviewContinuity(Action<bool, string> check, object preview, object result)
+    {
+        string json = (string)Field(result, "Json");
+        double start = (double)Field(result, "Start"), end = (double)Field(result, "End");
+        float clock = Time.realtimeSinceStartup - .73f;
+        Set(preview, "clock", clock);
+        float initialFov = (float)Field(preview, "initialFov");
+        Call(preview, "PauseForRefresh"); Call(preview, "PauseForRefresh");
+        check(Field(preview, "camera") == null && Field(preview, "texture") == null && Field(preview, "displayMaterial") == null,
+            "PauseForRefresh retained old camera resources");
+        check((float)Field(preview, "clock") == clock, "PauseForRefresh reset the loop phase");
+        Call(preview, "Load", json, start, end);
+        check((float)Field(preview, "clock") == clock && (float)Field(preview, "initialFov") == initialFov,
+            "same-interval refresh reset phase or initial FOV");
+        check(Field(preview, "camera") != null, "same-interval refresh failed to replace camera resources");
+        Call(preview, "Load", json, start, end);
+        check((float)Field(preview, "clock") == clock, "direct same-interval reload reset phase");
+        Call(preview, "PauseForRefresh");
+        Call(preview, "Load", json, start, end + .0000000001);
+        check((float)Field(preview, "clock") != clock, "changed double interval reused previous phase");
+        Set(preview, "clock", clock);
+        Call(preview, "Dispose"); Call(preview, "Load", json, start, end);
+        check((float)Field(preview, "clock") != clock, "Dispose followed by reopening reused previous phase");
     }
 }

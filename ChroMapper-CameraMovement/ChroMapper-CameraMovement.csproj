@@ -187,6 +187,9 @@
     <Compile Include="UserInterface\BookmarkMenuUI.cs" />
     <Compile Include="UserInterface\BookmarkCommandEditor.cs" />
     <Compile Include="Component\CommandMiniPreview.cs" />
+    <Compile Include="Component\EasingCurveGraphic.cs" />
+    <Compile Include="UserInterface\EasingPicker.cs" />
+    <Compile Include="Util\TransitionInput.cs" />
     <Compile Include="Util\ScriptMapperCommandCheck.cs" />
     <Compile Include="UserInterface\CameraControlMenuUI.cs" />
     <Compile Include="UserInterface\MainMenuUI.cs" />

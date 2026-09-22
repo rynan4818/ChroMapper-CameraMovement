@@ -18,7 +18,8 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal BookmarkContainer EditTarget => active && !conflict ? target : null;
         private readonly UITextInput command;
         private readonly TextMeshProUGUI title, engine, interval, overlay, diagnosticText;
-        private readonly UIButton status, apply;
+        private readonly UIButton status, apply, transitionButton;
+        private readonly EasingPicker easingPicker;
         private readonly Image lamp;
         private readonly Tooltip tooltip;
         private readonly GameObject details;
@@ -35,7 +36,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal BookmarkCommandEditor(BookmarkMenuUI owner, CanvasGroup canvas)
         {
             this.owner = owner;
-            Root = UI.SetMenu(new GameObject("Bookmark Command Check"), canvas, () => { }, 360, 378, 18, -85, 0, 1, 0, 1);
+            Root = UI.SetMenu(new GameObject("Bookmark Command Check"), canvas, () => { }, 360, 402, 18, -85, 0, 1, 0, 1);
             title = Label("Title", "", 12, 0, -18, 328, 24);
             engine = Label("Engine", "C# Check · Current scene / camera motion only", 10, 0, -39, 328, 18);
             command = UI.AddTextInput(Root.transform, "Command draft", "", TextAlignmentOptions.TopLeft, 12, _ => Invalidate());
@@ -43,14 +44,17 @@ namespace ChroMapper_CameraMovement.UserInterface
             command.InputField.lineType = TMP_InputField.LineType.MultiLineNewline;
             command.InputField.textComponent.richText = false;
             command.InputField.textComponent.enableWordWrapping = true;
+            transitionButton = UI.AddButton(Root.transform, "Transition", "Transition: Linear", 11, () => easingPicker.Toggle());
+            UI.MoveTransform(transitionButton.transform, 328, 22, 0.5f, 1, 0, -111);
+            transitionButton.gameObject.AddComponent<Tooltip>().TooltipOverride = "Choose an easing curve for this transition";
             status = UI.AddButton(Root.transform, "Command status", "Checking...", 12, () => ShowDetails(!details.activeSelf));
-            UI.MoveTransform(status.transform, 298, 25, 0.5f, 1, 15, -115);
+            UI.MoveTransform(status.transform, 298, 25, 0.5f, 1, 15, -139);
             status.Text.richText = false;
             status.Text.overflowMode = TextOverflowModes.Ellipsis;
             tooltip = status.GetComponent<Tooltip>() ?? status.gameObject.AddComponent<Tooltip>();
             var lampObject = new GameObject("Status lamp", typeof(RectTransform), typeof(Image));
             lampObject.transform.SetParent(Root.transform, false);
-            UI.MoveTransform(lampObject.transform, 18, 18, 0.5f, 1, -153, -115);
+            UI.MoveTransform(lampObject.transform, 18, 18, 0.5f, 1, -153, -139);
             lamp = lampObject.GetComponent<Image>();
             lamp.sprite = PersistentUI.Instance.Sprites.Background; lamp.type = Image.Type.Sliced;
             var lampTip = lampObject.AddComponent<Tooltip>();
@@ -58,19 +62,19 @@ namespace ChroMapper_CameraMovement.UserInterface
             lampTooltip = lampTip;
             var imageObject = new GameObject("Mini preview", typeof(RectTransform), typeof(RawImage));
             imageObject.transform.SetParent(Root.transform, false);
-            UI.MoveTransform(imageObject.transform, 328, 184.5f, 0.5f, 1, 0, -225.25f);
+            UI.MoveTransform(imageObject.transform, 328, 184.5f, 0.5f, 1, 0, -249.25f);
             var image = imageObject.GetComponent<RawImage>(); image.raycastTarget = false;
             preview = new CommandMiniPreview(image);
-            overlay = Label("Preview status", "Checking...", 13, 0, -225, 312, 90);
+            overlay = Label("Preview status", "Checking...", 13, 0, -249, 312, 90);
             overlay.richText = false;
-            interval = Label("Interval", "", 10, 0, -331, 328, 18);
+            interval = Label("Interval", "", 10, 0, -355, 328, 18);
             apply = UI.AddButton(Root.transform, "Apply draft", "Apply", Apply);
-            UI.MoveTransform(apply.transform, 112, 26, 0.5f, 1, -62, -358);
+            UI.MoveTransform(apply.transform, 112, 26, 0.5f, 1, -62, -382);
             var cancel = UI.AddButton(Root.transform, "Cancel", "Cancel", Close);
-            UI.MoveTransform(cancel.transform, 100, 26, 0.5f, 1, 62, -358);
+            UI.MoveTransform(cancel.transform, 100, 26, 0.5f, 1, 62, -382);
 
             details = new GameObject("Command details", typeof(RectTransform)); details.transform.SetParent(Root.transform, false);
-            UI.MoveTransform(details.transform, 328, 194, 0.5f, 1, 0, -230);
+            UI.MoveTransform(details.transform, 328, 194, 0.5f, 1, 0, -254);
             UI.AttachImage(details, new Color(0.12f, 0.12f, 0.12f, 1));
             var viewport = new GameObject("Details viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             viewport.transform.SetParent(details.transform, false);
@@ -87,6 +91,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             UI.MoveTransform(copy.transform, 120, 24, 0.5f, 1, -67, -178);
             var dismiss = UI.AddButton(details.transform, "Close details", "Close", () => ShowDetails(false));
             UI.MoveTransform(dismiss.transform, 90, 24, 0.5f, 1, 65, -178);
+            easingPicker = new EasingPicker((RectTransform)Root.transform, SelectTransition);
             details.SetActive(false); Root.SetActive(false);
         }
         private readonly Tooltip lampTooltip;
@@ -135,15 +140,32 @@ namespace ChroMapper_CameraMovement.UserInterface
             if (!TargetUnchanged()) { Conflict("This bookmark was changed, moved or deleted. Reopen Chg."); return; }
             Invalidate();
         }
+        private void RefreshTransition()
+        {
+            var input = TransitionInput.Read(command.InputField.text);
+            transitionButton.SetText("Transition: " + input.CurrentName);
+            transitionButton.GetComponent<Tooltip>().TooltipOverride = input.CanInsert ?
+                "Choose an easing curve. Only the transition is changed." : input.Reason;
+            easingPicker.Refresh(input, active && !conflict);
+        }
+        private void SelectTransition(string code)
+        {
+            if (!active || conflict) return;
+            if (TransitionInput.TryReplace(command.InputField.text, code, out var updated, out _))
+                command.InputField.text = updated;
+            RefreshTransition();
+        }
         private void Invalidate()
         {
             if (!active || conflict) return;
+            RefreshTransition();
             apply.Button.interactable = !string.IsNullOrWhiteSpace(command.InputField.text);
             session?.Invalidate(Time.frameCount);
         }
         private void Conflict(string message)
         {
             conflict = true; session?.Dispose(); session = null; preview.Dispose();
+            easingPicker.Hide(); RefreshTransition();
             apply.Button.interactable = false;
             SetStatus("Reopen editor", Color.red, message);
             overlay.gameObject.SetActive(true); overlay.text = message;
@@ -154,6 +176,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             if (!Options.Instance.cameraMovementEnable || Root == null || !Root.activeInHierarchy ||
                 owner._cameraMovementBookmarkMenu == null || !owner._cameraMovementBookmarkMenu.activeInHierarchy || BeatSaberSongContainer.Instance == null ||
                 !ReferenceEquals(map, BeatSaberSongContainer.Instance.Map)) { Close(); return; }
+            easingPicker.TickPlacement();
             engine.text = Options.Instance.scriptMapperCSharp ? "C# Check · Current scene / camera motion only" : "C# Check · Saving still uses Python";
             if (watcher != null && watcher.Consume(session?.ReadPaths)) Invalidate();
             session?.Tick(Time.frameCount);
@@ -204,6 +227,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             ScriptMapperController.Instance.InputChanged -= OnInputChanged;
             session?.Dispose(); session = null; watcher?.Dispose(); watcher = null; preview.Dispose();
             UI.ClearCurrentInputSelection(Root);
+            easingPicker.Hide();
             if (Root != null) Root.SetActive(false);
             if (details != null) details.SetActive(false);
             target = null; map = null;

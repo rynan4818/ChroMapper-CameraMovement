@@ -41,6 +41,8 @@ static class UiChecks
         input.gameObject.SetActive(true); persistent.TextInputPrefab = input;
         var toggle = new GameObject("Strobe Generator", typeof(RectTransform), typeof(Image), typeof(Toggle));
         var canvas = new GameObject("Test canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
+        // Match the host canvas; a default world-space test canvas can appear in the mini camera.
+        canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
         var movement = Inactive<CameraMovementController>("Movement"); ChroMapper_CameraMovement.Plugin.movement = movement;
         var menu = new BookmarkMenuUI(); UI._bookmarkMenuUI = menu;
         Options.Instance.cameraMovementEnable = true; Options.Instance.bookmarkEdit = true; Options.Instance.mappingDisable = false;
@@ -88,6 +90,7 @@ static class UiChecks
             check(display == null && Field(preview, "displayMaterial") == null, "editing leaked the old display material");
             Call(editor, "Close"); check(Field(preview, "camera") == null && Field(preview, "texture") == null, "Close leaked preview resources");
         }
+        EasingChecks.Run(check, editor);
         menu.bookmarkMenuInputText.InputField.text = "original draft";
         Call(editor, "Open", new object[] { null });
         var field = (UITextInput)Field(editor, "command"); field.InputField.text = "side3";

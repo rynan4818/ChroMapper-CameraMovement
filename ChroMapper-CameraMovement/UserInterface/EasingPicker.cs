@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace ChroMapper_CameraMovement.UserInterface
 {
-    internal sealed class EasingPicker
+    internal sealed partial class EasingPicker
     {
         internal GameObject Root { get; }
         private const float Width = 248, Height = 402, Gap = 8;
@@ -49,7 +49,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             title = Label(Root.transform, "Title", "Easing", 14, 8, -18, 232, 22);
             listView = View("Easing list");
             powerView = View("Power details");
-            Label(listView.transform, "Axes", "Time → Progress · Hover to animate", 10, 8, -37, 232, 17);
+            Label(listView.transform, "Axes", "Time (X) / Progress (Y) · Hover to animate", 10, 8, -37, 232, 17);
             Label(listView.transform, "Family heading", "Family", 10, 12, -55, 46, 18);
             for (int i = 0; i < 3; i++) Label(listView.transform, "Direction " + i, new[] { "In", "Out", "InOut" }[i], 11, 62 + 56 * i, -55, 52, 18);
             var viewport = new GameObject("Easing viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
@@ -91,9 +91,11 @@ namespace ChroMapper_CameraMovement.UserInterface
             hint = Label(listView.transform, "Insertion hint", "", 10, 10, -314, 228, 36);
             hint.enableWordWrapping = true;
             var power = UI.AddButton(listView.transform, "Power easing", "Power...", 11, ShowPower);
-            UI.MoveTransform(power.transform, 224, 24, 0, 1, 12, -350, 0, .5f);
+            UI.MoveTransform(power.transform, 108, 24, 0, 1, 12, -350, 0, .5f);
+            var drift = UI.AddButton(listView.transform, "Drift easing", "Drift...", 11, ShowDrift);
+            UI.MoveTransform(drift.transform, 108, 24, 0, 1, 128, -350, 0, .5f);
             powerCurrent = Label(powerView.transform, "Current power curve", "", 12, 10, -45, 228, 26);
-            Label(powerView.transform, "Power axes", "Time → Progress · Hover to animate", 10, 10, -67, 228, 16);
+            Label(powerView.transform, "Power axes", "Time (X) / Progress (Y) · Hover to animate", 10, 10, -67, 228, 16);
             powerCurve = new GameObject("Power curve", typeof(RectTransform), typeof(CanvasRenderer)).AddComponent<EasingCurveGraphic>();
             powerCurve.transform.SetParent(powerView.transform, false);
             UI.MoveTransform(powerCurve.transform, 220, 146, 0, 1, 14, -79, 0, 1);
@@ -141,6 +143,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             powerCode = Label(powerView.transform, "Power code", "", 11, 10, -326, 228, 20);
             powerHint = Label(powerView.transform, "Power hint", "", 10, 10, -352, 228, 28);
             powerHint.enableWordWrapping = true;
+            BuildDriftView();
             linear = UI.AddButton(Root.transform, "False", "Linear", 11, () => SelectChoice("False"));
             UI.MoveTransform(linear.transform, 72, 24, 0, 1, 10, -382, 0, .5f); buttons.Add("False", linear);
             back = UI.AddButton(Root.transform, "Back easing", "Back", 11, ShowList);
@@ -183,6 +186,7 @@ namespace ChroMapper_CameraMovement.UserInterface
                 if (!applyingPower) powerMaximum = 10;
                 RefreshPower();
             }
+            if (driftView.activeSelf) RefreshDrift();
             RefreshSelection();
         }
         private void SelectChoice(string code)
@@ -195,16 +199,17 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal void ShowPower()
         {
             if (powerView.activeSelf) return;
-            savedScroll = listScroll.verticalNormalizedPosition;
+            if (listView.activeSelf) savedScroll = listScroll.verticalNormalizedPosition;
             powerMaximum = 10;
+            driftView.SetActive(false);
             listScroll.StopMovement(); listView.SetActive(false); powerView.SetActive(true);
             linear.gameObject.SetActive(false); back.gameObject.SetActive(true); title.text = "Power easing";
             RefreshPower(); RefreshSelection();
         }
         internal void ShowList()
         {
-            if (!powerView.activeSelf) return;
-            powerView.SetActive(false); listView.SetActive(true);
+            if (!powerView.activeSelf && !driftView.activeSelf) return;
+            powerView.SetActive(false); driftView.SetActive(false); listView.SetActive(true);
             linear.gameObject.SetActive(true); back.gameObject.SetActive(false); title.text = "Easing";
             listScroll.verticalNormalizedPosition = savedScroll;
             RefreshSelection();

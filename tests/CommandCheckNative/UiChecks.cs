@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -75,12 +75,12 @@ static class UiChecks
         var root = (GameObject)editor.GetType().GetProperty("Root", Flags).GetValue(editor);
         check(root != null && !root.activeSelf, "UI constructor left screen open");
         var lower = new[] {"Check", "New", "Change", "Delete", "Move"}.Select(name => menu._cameraMovementBookmarkMenu.transform.Find(name).GetComponent<UIButton>()).ToArray();
-        check(string.Join("/", lower.Select(b => b.Text.text)) == "Check/New/Chg/Del/Move", "button captions");
+        check(string.Join("/", lower.Select(b => b.Text.text)) == "Check/New/Change/Del/Move", "button captions");
         for (int i = 1; i < lower.Length; i++) {
             var left = (RectTransform)lower[i - 1].transform; var right = (RectTransform)lower[i].transform;
             check(left.anchoredPosition.x + left.sizeDelta.x / 2 <= right.anchoredPosition.x - right.sizeDelta.x / 2, "buttons overlap: " + lower[i].name);
         }
-        check(lower[2].GetComponents<Tooltip>().Any(t => t.TooltipOverride == "Change Bookmark"), "Chg tooltip");
+        check(lower[2].GetComponents<Tooltip>().Any(t => t.TooltipOverride == "Change Bookmark"), "Change tooltip");
         if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) {
             Call(editor, "Open", containers[0]);
             var session = Field(editor, "session"); Call(session, "Invalidate", -1); Call(session, "Tick", 0);
@@ -90,7 +90,27 @@ static class UiChecks
             }
             var preview = Field(editor, "preview"); var cam = (Camera)Field(preview, "camera");
             check(cam != null && cam.targetTexture != null && cam.targetTexture.IsCreated(), "green result did not create preview texture");
+            var restart = (UIButton)Field(editor, "restart");
+            check(restart.Button.interactable, "Restart disabled on valid preview");
+            var originalResult = session.GetType().GetProperty("Result", Flags).GetValue(session);
+            var originalMovement = Field(preview, "movement");
+            restart.Button.onClick.Invoke();
+            Vector3 firstPosition = cam.transform.position; Quaternion firstRotation = cam.transform.rotation; float firstFov = cam.fieldOfView;
+            Set(preview, "clock", Time.realtimeSinceStartup - .7f);
             Call(preview, "Tick", Vector3.up);
+            cam.transform.position = new Vector3(999, 999, 999); cam.transform.rotation = Quaternion.Euler(90, 90, 90); cam.fieldOfView = 120;
+            restart.Button.onClick.Invoke();
+            check((float)Field(preview, "previous") == (float)Field(preview, "start"), "Restart did not evaluate exact interval start");
+            check(Vector3.Distance(cam.transform.position, firstPosition) < .0001f && Quaternion.Angle(cam.transform.rotation, firstRotation) < .001f && Math.Abs(cam.fieldOfView - firstFov) < .0001f, "Restart retained stale camera state");
+            check(ReferenceEquals(originalMovement, Field(preview, "movement")) && ReferenceEquals(originalResult, session.GetType().GetProperty("Result", Flags).GetValue(session)), "Restart regenerated or replaced preview data");
+            Call(preview, "Tick", Vector3.up);
+            var playback = (ChroMapper_CameraMovement.CameraPlus.CameraMovement)Field(preview, "movement");
+            playback.movementNextStartTime = 1e20f;
+            bool stalledTimeline = false;
+            try { playback.CameraUpdate(1e20f, null, cam, Vector3.up, false); }
+            catch (InvalidOperationException) { stalledTimeline = true; }
+            check(stalledTimeline, "preview seek failed to reject non-advancing float timeline");
+            restart.Button.onClick.Invoke();
             cam.backgroundColor = Color.magenta; cam.Render();
             var saved = RenderTexture.active; RenderTexture.active = cam.targetTexture;
             var pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); pixel.Apply();
@@ -104,6 +124,7 @@ static class UiChecks
             ((UITextInput)Field(editor, "command")).InputField.text = "invalid pending input";
             check(Field(preview, "camera") == null && ((UIButton)Field(editor, "status")).Text.text == "Checking...", "editing left an obsolete green preview running");
             check(display == null && Field(preview, "displayMaterial") == null, "editing leaked the old display material");
+            check(!restart.Button.interactable, "Restart enabled while checking");
             Call(editor, "Close"); check(Field(preview, "camera") == null && Field(preview, "texture") == null, "Close leaked preview resources");
         }
         EasingChecks.Run(check, editor);

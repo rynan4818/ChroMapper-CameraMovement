@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -36,7 +36,7 @@ static class EasingChecks
         check(readOnly, "catalog can modify the core's registration");
         foreach (var choice in EasingChoice.Standard.Concat(new[] { EasingChoice.Linear })) {
             bool accepted = TransitionInput.TryReplace(Pair + ",ISine", choice.Code, out var actual, out _);
-            check(accepted && actual == Pair + "," + choice.Code, "selection modified q coordinates: " + choice.Name);
+            check(accepted && actual == (choice == EasingChoice.Linear ? Pair : Pair + "," + choice.Code), "selection modified q coordinates: " + choice.Name);
             var draft = CommandDraft.Capture(0, 0, actual);
             var result = ScriptMapperCommandCheck.Run(draft, CancellationToken.None).GetAwaiter().GetResult();
             // Compare short helper output against the independently typed full function name.
@@ -55,6 +55,21 @@ static class EasingChecks
         foreach (var pair in cases) check(TransitionInput.TryReplace(pair.Key, "IOSine", out var changed, out _) && changed == pair.Value, "wrong editable span: " + pair.Key);
         foreach (string text in new[] { "", " ", ",side3", "center2,", "->", "#avatarOFF", "fill4,center2,side3", "copy0", "spline,q_0,q_1", "bspline,q_0,q_1", "rotate3,1", "vibro1", "script,foo", "center2,side3,rot1_0", "center2,side3,vib0.5,ISine", "center2,side3,rvib_THE_CLOSEUP,1,1", "center2,side3,ISine,tail", "center->side" })
             check(!TransitionInput.TryReplace(text, "IOSine", out var unchanged, out var reason) && unchanged == text && reason.Length > 0, "unsafe insertion accepted: " + text);
+        var linearCases = new Dictionary<string, string> {
+            { Pair + ",IOSine", Pair }, { Pair + ",False", Pair }, { Pair + ",", Pair },
+            { Pair + ", Drift_8_2  ", Pair }, { Pair + ",I2.5", Pair },
+            { Pair, Pair }, { Start, Start }, { "  " + Start + "  ", "  " + Start + "  " },
+            { "->" + End + ",IOSine", "->" + End }, { "->" + End, "->" + End },
+            { "center2,stop,False", "center2,stop" }
+        };
+        foreach (var pair in linearCases) {
+            check(TransitionInput.TryReplace(pair.Key, "False", out var changed, out _) && changed == pair.Value,
+                "Linear failed to remove only transition: " + pair.Key);
+            check(TransitionInput.Read(changed).CurrentName == "Linear", "Removed transition not recognized as Linear");
+        }
+        foreach (var text in new[] { "spline,q_0,q_1", "center2,side3,rot1_0", "center2,side3,IOSine,tail" })
+            check(!TransitionInput.TryReplace(text, "False", out var unchanged, out _) && unchanged == text,
+                "Linear removed a special command parameter");
         check(TransitionInput.Read(Pair).CurrentCode == "False" && TransitionInput.Read(Pair + ",False").CurrentCode == "False", "implicit Linear not recognized");
         check(TransitionInput.Read(Pair + ",false").CurrentName == "Custom", "case-sensitive False silently normalized");
         check(TransitionInput.Read(Pair + ",ease").CurrentCode == "IOCubic", "ease alias not recognized");
@@ -90,6 +105,12 @@ static class EasingChecks
         revision = (long)Field(session, "revision");
         buttons.Single(b => b.name == "IOSine").Button.onClick.Invoke();
         check((long)Field(session, "revision") == revision, "same choice caused redundant generation");
+        buttons.Single(b => b.name == "False").Button.onClick.Invoke();
+        check(command.InputField.text == Pair && ((UIButton)Field(editor, "transitionButton")).Text.text == "Transition: Linear",
+            "Linear button did not remove transition / refresh label");
+        revision = (long)Field(session, "revision");
+        buttons.Single(b => b.name == "False").Button.onClick.Invoke();
+        check((long)Field(session, "revision") == revision && command.InputField.text == Pair, "Repeated Linear changed input or regenerated");
         buttons.Single(b => b.name == "OQuad").Button.onClick.Invoke();
         check(command.InputField.text == Pair + ",OQuad", "later choice lost");
         Call(session, "Invalidate", -1);
@@ -107,6 +128,7 @@ static class EasingChecks
         Call(picker, "Hide"); check(!root.activeSelf && command.InputField.text == Pair + ",rot1_0", "closing picker changed draft");
         Call(editor, "Close"); check(!root.activeSelf, "closing editor left picker open");
         PowerEasingChecks.Run(check, editor);
+        DriftEasingChecks.Run(check, editor);
     }
 
     static void GeneratedOvershoot(Action<bool, string> check, EasingChoice choice, CommandCheckResult result, object editor)

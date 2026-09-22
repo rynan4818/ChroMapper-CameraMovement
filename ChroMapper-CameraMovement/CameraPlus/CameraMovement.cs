@@ -205,11 +205,16 @@ namespace ChroMapper_CameraMovement.CameraPlus
             if (!data.durationErrorWarning && Options.Instance.maxDurationErrorOffset && !Options.Instance.movement)
                 currentSeconds += data.MaxDurationError;
 
+            if (!updateMainCamera && (float.IsNaN(currentSeconds) || float.IsInfinity(currentSeconds)))
+                throw new InvalidOperationException("The preview time is not finite.");
             while (movementNextStartTime <= currentSeconds)
             {
                 // Independent preview seeks may skip many segments. Carry the completed FOV.
                 if (!updateMainCamera && eventID > 0) NowFOV = EndFOV;
+                float previousTime = movementNextStartTime;
                 UpdatePosAndRot();
+                if (!updateMainCamera && (!(movementNextStartTime > previousTime) || float.IsInfinity(movementNextStartTime)))
+                    throw new InvalidOperationException("The preview timeline cannot advance. Check the generated durations.");
             }
 
             float difference = movementEndTime - movementStartTime;

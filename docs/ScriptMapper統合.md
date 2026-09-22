@@ -1,4 +1,4 @@
-# ScriptMapper統合（1.15.0）
+# ScriptMapper統合（1.14.1.2 限定プレリリース）
 
 生成エンジンの既定はC#です。More Settings → ScriptMapper SettingsでPythonへ戻せます。既存設定に`scriptMapperCSharp=false`がある場合はPython選択を維持します。Python exeは置換しません。
 

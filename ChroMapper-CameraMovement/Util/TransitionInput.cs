@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -16,8 +16,9 @@ namespace ChroMapper_CameraMovement.Util
         internal EaseUtils.EasingFunc Function { get; }
         internal bool HasOvershoot => Family == "Back" || Family == "Elastic";
         private readonly string powerText;
-        internal EasingChoice(string name, string code, string family, int direction, EaseUtils.EasingFunc function, string powerText = null)
-        { Name = name; Code = code; Family = family; Direction = direction; Function = function; this.powerText = powerText; }
+        private readonly string driftX, driftY;
+        internal EasingChoice(string name, string code, string family, int direction, EaseUtils.EasingFunc function, string powerText = null, string driftX = null, string driftY = null)
+        { Name = name; Code = code; Family = family; Direction = direction; Function = function; this.powerText = powerText; this.driftX = driftX; this.driftY = driftY; }
 
         internal static readonly string[] Families = { "Sine", "Quad", "Cubic", "Quart", "Quint", "Expo", "Circ", "Back", "Elastic", "Bounce" };
         internal static readonly EasingChoice Linear = new EasingChoice("Linear", "False", "Linear", 0, t => t);
@@ -34,6 +35,12 @@ namespace ChroMapper_CameraMovement.Util
             if (code == "False") return Linear;
             var standard = Standard.FirstOrDefault(c => c.Code == code);
             if (standard != null || string.IsNullOrWhiteSpace(code)) return standard;
+            var drift = Regex.Match(code.Trim(), @"^(?:EASE)?DRIFT(?:_([^_]+)_([^_]+))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (drift.Success) {
+                if (!drift.Groups[1].Success)
+                    return new EasingChoice("Drift", "Drift", "Drift", -1, EaseUtils.ParseEasingFunc("Drift", null).func, driftX: "6", driftY: "6");
+                return CreateDrift(drift.Groups[1].Value, drift.Groups[2].Value);
+            }
             var match = Regex.Match(code.Trim(), @"^(?:EASE)?(INOUT|IO|IN|I|OUT|O)([0-9]+(?:\.[0-9]*)?)$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (!match.Success) return null;
@@ -56,6 +63,23 @@ namespace ChroMapper_CameraMovement.Util
             // a precise value to the slider's float precision or step size.
             string name = (direction == 2 ? "InOut" : direction == 1 ? "Out" : "In") + text;
             return new EasingChoice(name, code, "Power", direction, parsed.func, text);
+        }
+
+        internal static EasingChoice CreateDrift(string xText, string yText)
+        {
+            if (xText == null || yText == null) return null;
+            string x = xText.Trim(), y = yText.Trim();
+            // Core uppercases the complete token before parsing both parameters.
+            // Use exactly that numeric convention while retaining handwritten digits.
+            if (!PythonNumeric.TryFloat(x.ToUpperInvariant(), out double dx) || !PythonNumeric.TryFloat(y.ToUpperInvariant(), out double dy) ||
+                double.IsNaN(dx) || double.IsInfinity(dx) || double.IsNaN(dy) || double.IsInfinity(dy)) return null;
+            string code = "Drift_" + x + "_" + y;
+            return new EasingChoice("Drift", code, "Drift", -1, EaseUtils.ParseEasingFunc(code, null).func, driftX: x, driftY: y);
+        }
+        internal bool TryGetDrift(out string x, out string y)
+        {
+            x = driftX; y = driftY;
+            return Family == "Drift";
         }
 
         internal bool TryGetPower(out int direction, out string text)
@@ -148,7 +172,13 @@ namespace ChroMapper_CameraMovement.Util
             var input = Read(text); updated = text; reason = input.Reason;
             if (!input.CanInsert) return false;
             var choice = EasingChoice.Find(code);
-            if (choice == null) { reason = "Choose an easing from the list or a valid power of at least 1."; return false; }
+            if (choice == null) { reason = "Choose an easing from the list, a power of at least 1, or finite Drift parameters."; return false; }
+            // Linear is the default: remove an explicit transition together with its comma.
+            // With no transition, preserve the input (including a single start command).
+            if (choice == EasingChoice.Linear) {
+                updated = input.append == null ? input.source.Substring(0, input.start - 1) : input.source;
+                return true;
+            }
             updated = input.source.Substring(0, input.start) + input.append + choice.Code + input.source.Substring(input.start + input.length);
             return true;
         }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using ChroMapper_CameraMovement.CameraPlus;
 using ChroMapper_CameraMovement.Configuration;
 using UnityEngine;
@@ -77,6 +77,17 @@ namespace ChroMapper_CameraMovement.Component
         {
             if (camera == null || movement == null) return;
             float time = start + (Time.realtimeSinceStartup - clock) % (end - start);
+            UpdateAt(time, head);
+        }
+        internal void Restart(Vector3 head)
+        {
+            if (camera == null || movement == null) return;
+            clock = Time.realtimeSinceStartup;
+            previous = float.PositiveInfinity;
+            UpdateAt(start, head);
+        }
+        private void UpdateAt(float time, Vector3 head)
+        {
             if (time < previous) {
                 movement.MovementPositionReset(); movement.NowFOV = initialFov;
                 movement.SetCullingMask(); movement.beforeAvatarLayer = !movement.avatarLayer;

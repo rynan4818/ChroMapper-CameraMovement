@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -45,7 +45,7 @@ namespace ChroMapper_CameraMovement.Util
             var matches = Enumerable.Range(0, Bookmarks.Length).Where(i =>
                 (Bookmarks[i].Beat == beat.Value || EffectiveBeat(Bookmarks[i].Beat) == beat.Value) && Bookmarks[i].Command == command).ToArray();
             string number = matches.Length == 1 ? "#" + (matches[0] + 1) : "(expanded command)";
-            return "Bookmark " + number + " · BEAT " + beat.Value.ToString("0.####", CultureInfo.InvariantCulture);
+            return "Bookmark " + number + " | BEAT " + beat.Value.ToString("0.####", CultureInfo.InvariantCulture);
         }
         internal bool IsOther(double? beat, string command) => beat.HasValue &&
             (EffectiveBeat(Target.Beat) != EffectiveBeat(beat.Value) || Target.Command != command);

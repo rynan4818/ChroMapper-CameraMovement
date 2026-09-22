@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using ChroMapper_CameraMovement.Configuration;
 using ChroMapper_CameraMovement.Controller;
 
@@ -64,6 +64,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             errorNoticeLocation.text=located?BookmarkErrorLocation(grid.Value,controller.HasError?controller.ErrorBookmarkCommand:controller.WarningCommand):"Bookmark location unknown";
             if(controller.HasError){if(shownErrorVersion==controller.ErrorVersion)return;shownErrorVersion=controller.ErrorVersion;}
             else {if(shownWarningVersion==controller.WarningVersion&&!newlyEnabled)return;shownWarningVersion=controller.WarningVersion;}
+            ScriptMapperLogStyle.Apply(errorNoticeText);
             errorNoticeText.color=controller.HasError?new Color(1,0.65f,0.6f):new Color(1,0.85f,0.3f);
             errorNoticeText.text=controller.HasError?controller.ErrorSummary:controller.WarningSummary;
             noticeDetails.SetText(controller.HasError?"Error Details":"Warning Details");
@@ -89,6 +90,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         private void ShowDiagnostics()
         {
             var controller=ScriptMapperController.Instance;
+            ScriptMapperLogStyle.Apply(diagnosticText);
             diagnosticText.text=controller.HasError?controller.ErrorDetails:(controller.HasWarnings?controller.WarningDetails:controller.LastLog);
             if(string.IsNullOrEmpty(diagnosticText.text))diagnosticText.text="No log available.";
             _scriptMapperDiagnostics.SetActive(true);

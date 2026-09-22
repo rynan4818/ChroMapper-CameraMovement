@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -71,6 +71,10 @@ class Program
     }
     static void Diagnostics()
     {
+        foreach (var rvib in new[] { "rvib_THE_CLOSEUP", "rvib_THE_CLOSEUP,1e-2", "rvib_THE_CLOSEUP,IOSine" }) {
+            var preset = Run(CommandDraft.Capture(0, 0, "center2,side3," + rvib));
+            Check(preset.Valid && !preset.Warning && !string.IsNullOrEmpty(preset.Json), "valid rvib blocked preview: " + preset.Details);
+        }
         var warning = Run(CommandDraft.Capture(0, 0, "not_a_command"));
         Check(warning.Warning && !warning.Valid && warning.Details.Contains("#1") && warning.Details.Contains("BEAT 0"), "unknown command warning location: " + warning.Details);
         var error = Run(CommandDraft.Capture(0, 0, "center0x10"));

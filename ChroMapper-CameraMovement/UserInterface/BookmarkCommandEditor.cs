@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using Beatmap.Base;
 using ChroMapper_CameraMovement.Component;
@@ -18,7 +18,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal BookmarkContainer EditTarget => active && !conflict ? target : null;
         private readonly UITextInput command;
         private readonly TextMeshProUGUI title, engine, interval, overlay, diagnosticText;
-        private readonly UIButton status, apply, transitionButton;
+        private readonly UIButton status, apply, transitionButton, restart;
         private readonly EasingPicker easingPicker;
         private readonly Image lamp;
         private readonly GameObject details;
@@ -35,7 +35,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal BookmarkCommandEditor(BookmarkMenuUI owner, CanvasGroup canvas)
         {
             this.owner = owner;
-            Root = UI.SetMenu(new GameObject("Bookmark Command Check"), canvas, () => { }, 360, 402, 18, -85, 0, 1, 0, 1);
+            Root = UI.SetMenu(new GameObject("Bookmark Command Check"), canvas, () => { }, 360, 374, 18, -85, 0, 1, 0, 1);
             title = Label("Title", "", 12, 0, -18, 328, 24);
             engine = Label("Engine", "C# Check · Current scene / camera motion only", 10, 0, -39, 328, 18);
             command = UI.AddTextInput(Root.transform, "Command draft", "", TextAlignmentOptions.TopLeft, 12, _ => Invalidate());
@@ -44,36 +44,41 @@ namespace ChroMapper_CameraMovement.UserInterface
             command.InputField.textComponent.richText = false;
             command.InputField.textComponent.enableWordWrapping = true;
             transitionButton = UI.AddButton(Root.transform, "Transition", "Transition: Linear", 11, () => easingPicker.Toggle());
-            UI.MoveTransform(transitionButton.transform, 328, 22, 0.5f, 1, 0, -111);
+            UI.MoveTransform(transitionButton.transform, 148, 25, 0.5f, 1, -90, -114);
+            transitionButton.Text.overflowMode = TextOverflowModes.Ellipsis;
             RemoveTooltips(transitionButton.gameObject);
             status = UI.AddButton(Root.transform, "Command status", "Checking...", 12, () => ShowDetails(!details.activeSelf));
-            UI.MoveTransform(status.transform, 298, 25, 0.5f, 1, 15, -139);
+            UI.MoveTransform(status.transform, 78, 25, 0.5f, 1, 51, -114);
             status.Text.richText = false;
             status.Text.overflowMode = TextOverflowModes.Ellipsis;
             RemoveTooltips(status.gameObject);
             var lampObject = new GameObject("Status lamp", typeof(RectTransform), typeof(Image));
             lampObject.transform.SetParent(Root.transform, false);
-            UI.MoveTransform(lampObject.transform, 18, 18, 0.5f, 1, -153, -139);
+            UI.MoveTransform(lampObject.transform, 18, 18, 0.5f, 1, -1, -114);
             lamp = lampObject.GetComponent<Image>();
             lamp.sprite = PersistentUI.Instance.Sprites.Background; lamp.type = Image.Type.Sliced;
             var lampTip = lampObject.AddComponent<Tooltip>();
             // Keep hover diagnostics on the lamp; the status button opens full details on click.
             lampTooltip = lampTip;
+            restart = UI.AddButton(Root.transform, "Restart preview", "Restart", 12, RestartPreview);
+            UI.MoveTransform(restart.transform, 68, 25, 0.5f, 1, 130, -114);
+            restart.Button.interactable = false;
+            RemoveTooltips(restart.gameObject);
             var imageObject = new GameObject("Mini preview", typeof(RectTransform), typeof(RawImage));
             imageObject.transform.SetParent(Root.transform, false);
-            UI.MoveTransform(imageObject.transform, 328, 184.5f, 0.5f, 1, 0, -249.25f);
+            UI.MoveTransform(imageObject.transform, 328, 184.5f, 0.5f, 1, 0, -221.25f);
             var image = imageObject.GetComponent<RawImage>(); image.raycastTarget = false;
             preview = new CommandMiniPreview(image);
-            overlay = Label("Preview status", "Checking...", 13, 0, -249, 312, 90);
+            overlay = Label("Preview status", "Checking...", 13, 0, -221, 312, 90);
             overlay.richText = false;
-            interval = Label("Interval", "", 10, 0, -355, 328, 18);
+            interval = Label("Interval", "", 10, 0, -327, 328, 18);
             apply = UI.AddButton(Root.transform, "Apply draft", "Apply", Apply);
-            UI.MoveTransform(apply.transform, 112, 26, 0.5f, 1, -62, -382);
+            UI.MoveTransform(apply.transform, 112, 26, 0.5f, 1, -62, -354);
             var cancel = UI.AddButton(Root.transform, "Cancel", "Cancel", Close);
-            UI.MoveTransform(cancel.transform, 100, 26, 0.5f, 1, 62, -382);
+            UI.MoveTransform(cancel.transform, 100, 26, 0.5f, 1, 62, -354);
 
             details = new GameObject("Command details", typeof(RectTransform)); details.transform.SetParent(Root.transform, false);
-            UI.MoveTransform(details.transform, 328, 194, 0.5f, 1, 0, -254);
+            UI.MoveTransform(details.transform, 328, 194, 0.5f, 1, 0, -226);
             UI.AttachImage(details, new Color(0.12f, 0.12f, 0.12f, 1));
             var viewport = new GameObject("Details viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             viewport.transform.SetParent(details.transform, false);
@@ -133,7 +138,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         }
         private CommandDraft Capture()
         {
-            if (!TargetUnchanged()) throw new InvalidOperationException("The bookmark changed outside this editor. Reopen Chg.");
+            if (!TargetUnchanged()) throw new InvalidOperationException("The bookmark changed outside this editor. Reopen Change.");
             var index = target != null ? map.Bookmarks.IndexOf(target.Data) : -1;
             return CommandDraft.Capture(index, beat, command.InputField.text);
         }
@@ -144,7 +149,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         private void OnInputChanged()
         {
             if (!active || conflict) return;
-            if (!TargetUnchanged()) { Conflict("This bookmark was changed, moved or deleted. Reopen Chg."); return; }
+            if (!TargetUnchanged()) { Conflict("This bookmark was changed, moved or deleted. Reopen Change."); return; }
             Invalidate();
         }
         private void RefreshTransition()
@@ -164,6 +169,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             if (!active || conflict) return;
             RefreshTransition();
+            restart.Button.interactable = false;
             apply.Button.interactable = !string.IsNullOrWhiteSpace(command.InputField.text);
             session?.Invalidate(Time.frameCount);
         }
@@ -171,6 +177,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             conflict = true; session?.Dispose(); session = null; preview.Dispose();
             easingPicker.Hide(); RefreshTransition();
+            restart.Button.interactable = false;
             apply.Button.interactable = false;
             SetStatus("Reopen editor", Color.red, message);
             overlay.gameObject.SetActive(true); overlay.text = message;
@@ -196,27 +203,34 @@ namespace ChroMapper_CameraMovement.UserInterface
             SetStatus(result.Status, result.Valid ? new Color(0.3f, 1, 0.5f) : result.Warning ? new Color(1, 0.82f, 0.15f) : new Color(1, 0.35f, 0.35f), result.Details);
             if (result.Draft != null) {
                 var end = result.Draft.EndBeat;
-                interval.text = $"BEAT {result.Draft.Target.Beat:0.####} → " + (end.HasValue ? end.Value.ToString("0.####") : "End") +
+                interval.text = $"BEAT {result.Draft.Target.Beat:0.####} to " + (end.HasValue ? end.Value.ToString("0.####") : "End") +
                     (result.Valid ? $" · {Math.Max(0, result.End - result.Start):0.###} s · Loop" : "");
             }
             if (!result.Valid) { preview.Dispose(); overlay.text = result.Warning ? "Preview paused: Warning\nClick the status for details." : "Preview unavailable\nClick the status for details."; return; }
             if (result.End <= result.Start || (float)result.End <= (float)result.Start) { preview.Dispose(); overlay.text = "No preview interval"; return; }
-            try { preview.Load(result.Json, result.Start, result.End); overlay.gameObject.SetActive(false); }
+            try { preview.Load(result.Json, result.Start, result.End); restart.Button.interactable = true; overlay.gameObject.SetActive(false); }
             catch (Exception e) { preview.Dispose(); SetStatus("Error", Color.red, result.Details + "\n\n" + e.Message); overlay.text = "Preview unavailable"; }
+        }
+        private void RestartPreview()
+        {
+            if (!active || conflict || !restart.Button.interactable) return;
+            try { preview.Restart(owner.movementController.AvatarPositionGet()); ShowDetails(false); }
+            catch (Exception e) { preview.Dispose(); SetStatus("Preview unavailable", Color.red, e.ToString()); overlay.gameObject.SetActive(true); overlay.text = "Preview unavailable"; }
         }
         private void SetStatus(string label, Color color, string detail)
         {
+            restart.Button.interactable = false;
             status.SetText(label); lamp.color = color;
             diagnosticText.text = detail ?? "";
             string hint = detail ?? "";
-            if (hint.Length > 700) hint = hint.Substring(0, 700) + "…";
+            if (hint.Length > 700) hint = hint.Substring(0, 700) + "...";
             lampTooltip.TooltipOverride = hint + "\n\nClick the status for full details.";
         }
-        private void ShowDetails(bool show) { details.SetActive(show); if (show) detailScroll.verticalNormalizedPosition = 1; }
+        private void ShowDetails(bool show) { if (show) ScriptMapperLogStyle.Apply(diagnosticText); details.SetActive(show); if (show) detailScroll.verticalNormalizedPosition = 1; }
         private void Apply()
         {
             if (!active || conflict || string.IsNullOrWhiteSpace(command.InputField.text)) return;
-            if (!TargetUnchanged()) { Conflict("This bookmark changed outside this editor. Reopen Chg."); return; }
+            if (!TargetUnchanged()) { Conflict("This bookmark changed outside this editor. Reopen Change."); return; }
             var text = command.InputField.text; var selected = target;
             Close();
             if (selected == null) owner.bookmarkMenuInputText.InputField.text = text;
@@ -228,7 +242,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         }
         internal void Close()
         {
-            bool wasActive = active; active = false;
+            bool wasActive = active; active = false; restart.Button.interactable = false;
             ScriptMapperController.Instance.InputChanged -= OnInputChanged;
             session?.Dispose(); session = null; watcher?.Dispose(); watcher = null; preview.Dispose();
             UI.ClearCurrentInputSelection(Root);

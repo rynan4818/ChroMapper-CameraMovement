@@ -1,4 +1,5 @@
 ﻿using System;
+using ChroMapper_CameraMovement.Util;
 using ChroMapper_CameraMovement.CameraPlus;
 using ChroMapper_CameraMovement.Configuration;
 using UnityEngine;
@@ -20,6 +21,7 @@ namespace ChroMapper_CameraMovement.Component
         internal CommandMiniPreview(RawImage image) { this.image = image; }
         internal void Load(string json, double from, double to)
         {
+            using (ScriptMapperDiagnosticTrace.Stage("preview load jsonChars=" + (json == null ? 0 : json.Length) + " from=" + from + " to=" + to)) {
             bool resume = hasTimeline && from == timelineFrom && to == timelineTo;
             float resumeClock = clock, resumeFov = initialFov;
             Dispose();
@@ -52,6 +54,7 @@ namespace ChroMapper_CameraMovement.Component
             movement.dataLoaded = true; previous = float.PositiveInfinity;
             clock = resume ? resumeClock : Time.realtimeSinceStartup;
             timelineFrom = from; timelineTo = to; hasTimeline = true;
+            }
         }
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
         private static bool Finite(Vector3 value) => Finite(value.x) && Finite(value.y) && Finite(value.z);
@@ -89,6 +92,7 @@ namespace ChroMapper_CameraMovement.Component
         private void UpdateAt(float time, Vector3 head)
         {
             if (time < previous) {
+                ScriptMapperDiagnosticTrace.Write("preview seek seconds=" + time);
                 movement.MovementPositionReset(); movement.NowFOV = initialFov;
                 movement.SetCullingMask(); movement.beforeAvatarLayer = !movement.avatarLayer;
             }
@@ -97,6 +101,7 @@ namespace ChroMapper_CameraMovement.Component
         }
         public void Dispose()
         {
+            ScriptMapperDiagnosticTrace.Write("preview dispose");
             ReleaseResources();
             hasTimeline = false;
         }

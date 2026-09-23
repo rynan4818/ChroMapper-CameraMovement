@@ -86,11 +86,14 @@ namespace ChroMapper_CameraMovement.Util
             try {
                 token.ThrowIfCancellationRequested();
                 if (string.IsNullOrWhiteSpace(draft.Target.Command)) throw new ArgumentException("Enter a command. An empty bookmark cannot be applied.");
-                snapshot = draft.Input.Freeze(out _);
+                using (ScriptMapperDiagnosticTrace.Stage("freeze input")) snapshot = draft.Input.Freeze(out _);
+                var generationTimer = System.Diagnostics.Stopwatch.StartNew();
+                ScriptMapperDiagnosticTrace.Write("BEGIN generate bookmarks=" + draft.Bookmarks.Length);
                 var output = await mapper.MapSnapshotAsync(snapshot, token).ConfigureAwait(false);
+                ScriptMapperDiagnosticTrace.Write("END generate ms=" + generationTimer.ElapsedMilliseconds + " movements=" + output.Movements.Count);
                 token.ThrowIfCancellationRequested();
                 if (output.Movements.Count == 0) throw new InvalidOperationException("No camera movements were generated.");
-                result.Json = JsonConvert.SerializeObject(output);
+                using (ScriptMapperDiagnosticTrace.Stage("serialize output")) result.Json = JsonConvert.SerializeObject(output);
                 result.Start = mapper.GetOutputTimeAtGrid(CommandDraft.EffectiveBeat(draft.Target.Beat));
                 result.End = draft.EndBeat.HasValue ? mapper.GetOutputTimeAtGrid(CommandDraft.EffectiveBeat(draft.EndBeat.Value)) : output.Movements.Sum(m => m.Duration);
                 result.Warning = logger.Issues.Count > 0;
@@ -99,12 +102,13 @@ namespace ChroMapper_CameraMovement.Util
                 result.Details = result.Warning ? string.Join("\n\n", logger.Issues) : "C# generation succeeded without warnings.\n" +
                     draft.Location(draft.Target.Beat, draft.Target.Command) + "\n" + draft.Target.Command;
             }
-            catch (OperationCanceledException) { throw; }
+            catch (OperationCanceledException) { ScriptMapperDiagnosticTrace.Write("generation cancelled"); throw; }
             catch (Exception e) {
+                ScriptMapperDiagnosticTrace.Error("generation failed", e);
                 result.Status = draft.IsOther(mapper.CurrentBookmarkGrid, mapper.CurrentBookmarkCommand)
                     ? "Blocked by " + draft.Location(mapper.CurrentBookmarkGrid, mapper.CurrentBookmarkCommand) : "Error";
                 result.Details = draft.Location(mapper.CurrentBookmarkGrid, mapper.CurrentBookmarkCommand) + "\n" +
-                    e.GetType().Name + ": " + e.Message + "\nCommand: " + mapper.CurrentBookmarkCommand +
+                    e.ToString() + "\nCommand: " + mapper.CurrentBookmarkCommand +
                     (logger.Issues.Count > 0 ? "\n\n" + string.Join("\n\n", logger.Issues) : "");
             }
             finally { if (snapshot != null) draft.Input.RecordReads(snapshot); }
@@ -115,6 +119,7 @@ namespace ChroMapper_CameraMovement.Util
     // One worker at a time; input capture and delivery happen on the Unity main thread.
     internal sealed class CommandCheckSession : IDisposable
     {
+        private readonly long traceSession = ScriptMapperDiagnosticTrace.NewSession();
         private readonly Func<CommandDraft> capture;
         private readonly Func<CommandDraft, CancellationToken, Task<CommandCheckResult>> generate;
         private Task<CommandCheckResult> running;
@@ -126,17 +131,23 @@ namespace ChroMapper_CameraMovement.Util
         internal string[] ReadPaths { get; private set; }
         internal event Action Changed;
         internal CommandCheckSession(Func<CommandDraft> capture, Func<CommandDraft, CancellationToken, Task<CommandCheckResult>> generate = null)
-        { this.capture = capture; this.generate = generate ?? ScriptMapperCommandCheck.Run; }
+        { this.capture = capture; this.generate = generate ?? ScriptMapperCommandCheck.Run;
+            ScriptMapperDiagnosticTrace.Select(traceSession, 0);
+            ScriptMapperDiagnosticTrace.Write("session open diagnostic-build MVID=" + typeof(CommandCheckSession).Assembly.ManifestModule.ModuleVersionId); }
         internal void Invalidate(int frame)
         {
             if (disposed) return;
             if (!dirty) queuedFrame = frame;
+            ScriptMapperDiagnosticTrace.Select(traceSession, revision + 1);
+            ScriptMapperDiagnosticTrace.Write("input invalidated cancelRequested=" + (cancel != null));
             dirty = true; revision++; Result = null; cancel?.Cancel(); Changed?.Invoke();
         }
         internal void Tick(int frame)
         {
             if (disposed) return;
+            ScriptMapperDiagnosticTrace.Select(traceSession, revision);
             if (running != null && running.IsCompleted) {
+                ScriptMapperDiagnosticTrace.Write("task complete taskRevision=" + runningRevision + " currentRevision=" + revision + " status=" + running.Status);
                 var task = running; running = null; cancel.Dispose(); cancel = null;
                 if (task.IsFaulted) {
                     var error = task.Exception.GetBaseException();
@@ -151,17 +162,21 @@ namespace ChroMapper_CameraMovement.Util
             if (!dirty || running != null || frame == queuedFrame) return;
             dirty = false; runningRevision = revision;
             try {
-                var draft = capture();
+                CommandDraft draft;
+                using (ScriptMapperDiagnosticTrace.Stage("capture draft")) draft = capture();
                 cancel = new CancellationTokenSource(); var token = cancel.Token;
                 running = Task.Run(() => generate(draft, token), token);
             } catch (Exception e) { cancel?.Dispose(); cancel = null; PublishError(e); }
         }
         private void PublishError(Exception e) {
-            Result = new CommandCheckResult { Status = "Error", Details = e.GetType().Name + ": " + e.Message };
+            ScriptMapperDiagnosticTrace.Error("session failed", e);
+            Result = new CommandCheckResult { Status = "Error", Details = e.ToString() };
             Changed?.Invoke();
         }
         public void Dispose()
         {
+            ScriptMapperDiagnosticTrace.Select(traceSession, revision);
+            ScriptMapperDiagnosticTrace.Write("session close cancelRequested=" + (cancel != null));
             disposed = true; dirty = false; revision++; cancel?.Cancel();
             if (running != null) {
                 var source = cancel;

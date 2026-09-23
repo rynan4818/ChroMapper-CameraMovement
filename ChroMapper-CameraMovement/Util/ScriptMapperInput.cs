@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -67,7 +67,9 @@ namespace ChroMapper_CameraMovement.Util
             var source = BeatSaberSongContainer.Instance.Map;
             // Host Clone() calls SaveCustom() on some source objects. Copy model fields
             // directly so neither cloning nor serialization can edit the live map.
-            var map = (Beatmap.Base.BaseDifficulty)CopyForSerialization(source);
+            ScriptMapperDiagnosticTrace.Write("copy map bookmarks=" + source.Bookmarks.Count);
+            Beatmap.Base.BaseDifficulty map;
+            using (ScriptMapperDiagnosticTrace.Stage("copy map")) map = (Beatmap.Base.BaseDifficulty)CopyForSerialization(source);
             Beatmap.Base.Customs.BaseBookmark candidate;
             if (targetIndex >= 0) {
                 if (targetIndex >= map.Bookmarks.Count) throw new InvalidOperationException("The selected bookmark no longer exists.");
@@ -79,7 +81,8 @@ namespace ChroMapper_CameraMovement.Util
                 map.Bookmarks = map.Bookmarks.OrderBy(x => x.JsonTime).ToList();
             }
             outputIndex = map.Bookmarks.IndexOf(candidate);
-            return Capture(map, (Beatmap.Info.BaseInfo)CopyForSerialization(BeatSaberSongContainer.Instance.Info));
+            using (ScriptMapperDiagnosticTrace.Stage("serialize captured map"))
+                return Capture(map, (Beatmap.Info.BaseInfo)CopyForSerialization(BeatSaberSongContainer.Instance.Info));
         }
 
         private sealed class IdentityComparer : IEqualityComparer<object>
@@ -87,36 +90,73 @@ namespace ChroMapper_CameraMovement.Util
             public new bool Equals(object a, object b) => ReferenceEquals(a, b);
             public int GetHashCode(object value) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(value);
         }
-        private static object CopyForSerialization(object value, Dictionary<object, object> seen = null)
+        private static object CopyForSerialization(object value, Dictionary<object, object> seen = null, int depth = 0, string path = "map")
         {
-            if (value == null) return null;
-            if (value is SimpleJSON.JSONNode json) return json.Clone();
+            // Allocate shells first, then fill them iteratively. Host event Next/Prev
+            // links can span the entire map and must not consume the call stack.
             if (seen == null) seen = new Dictionary<object, object>(new IdentityComparer());
-            if (seen.TryGetValue(value, out var existing)) return existing;
-            var type = value.GetType();
-            if (value is System.Collections.IDictionary dictionary) {
-                var copy = (System.Collections.IDictionary)Activator.CreateInstance(type);
-                seen[value] = copy;
-                foreach (System.Collections.DictionaryEntry entry in dictionary) copy.Add(entry.Key, CopyForSerialization(entry.Value, seen));
-                return copy;
-            }
-            if (value is System.Collections.IList list) {
-                var copy = type.IsArray ? (System.Collections.IList)Array.CreateInstance(type.GetElementType(), list.Count) :
-                    (System.Collections.IList)Activator.CreateInstance(type);
-                seen[value] = copy;
-                for (int i = 0; i < list.Count; i++) {
-                    var item = CopyForSerialization(list[i], seen);
-                    if (type.IsArray) copy[i] = item; else copy.Add(item);
+            var pending = new Queue<Action>();
+            var cloneMethod = typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            object Allocate(object source, string location)
+            {
+                if (source == null) return null;
+                if (seen.TryGetValue(source, out var existing)) return existing;
+                // Keep diagnostic paths bounded even for very long reference chains.
+                if (location.Length > 240) location = "..." + location.Substring(location.Length - 200);
+                if (source is SimpleJSON.JSONNode json) {
+                    CheckJsonTree(json, new HashSet<object>(new IdentityComparer()), 0, location);
+                    var jsonCopy = json.Clone();
+                    seen[source] = jsonCopy;
+                    return jsonCopy;
                 }
-                return copy;
+                var type = source.GetType();
+                if (source is System.Collections.IDictionary dictionary) {
+                    var copy = (System.Collections.IDictionary)Activator.CreateInstance(type);
+                    seen[source] = copy;
+                    pending.Enqueue(() => {
+                        foreach (System.Collections.DictionaryEntry entry in dictionary)
+                            copy.Add(entry.Key, Allocate(entry.Value, location + ".dictionaryValue"));
+                    });
+                    return copy;
+                }
+                if (source is System.Collections.IList list) {
+                    var copy = type.IsArray ? (System.Collections.IList)Array.CreateInstance(type.GetElementType(), list.Count) :
+                        (System.Collections.IList)Activator.CreateInstance(type);
+                    seen[source] = copy;
+                    pending.Enqueue(() => {
+                        for (int i = 0; i < list.Count; i++) {
+                            var item = Allocate(list[i], location + "[" + i + "]");
+                            if (type.IsArray) copy[i] = item; else copy.Add(item);
+                        }
+                    });
+                    return copy;
+                }
+                if (!(source is Beatmap.Base.BaseItem)) return source;
+                var result = cloneMethod.Invoke(source, null);
+                seen[source] = result;
+                pending.Enqueue(() => {
+                    for (var current = type; current != typeof(object); current = current.BaseType)
+                        foreach (var field in current.GetFields(System.Reflection.BindingFlags.DeclaredOnly | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+                            field.SetValue(result, Allocate(field.GetValue(source), location + "." + field.Name));
+                });
+                return result;
             }
-            if (!(value is Beatmap.Base.BaseItem)) return value;
-            var result = typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(value, null);
-            seen[value] = result;
-            for (var current = type; current != typeof(object); current = current.BaseType)
-                foreach (var field in current.GetFields(System.Reflection.BindingFlags.DeclaredOnly | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
-                    field.SetValue(result, CopyForSerialization(field.GetValue(value), seen));
-            return result;
+            var root = Allocate(value, path);
+            while (pending.Count > 0) pending.Dequeue()();
+            return root;
+        }
+
+        private static void CheckJsonTree(SimpleJSON.JSONNode node, HashSet<object> active, int depth, string path)
+        {
+            if (ReferenceEquals(node, null)) return;
+            if (depth > 64 || !active.Add(node)) {
+                ScriptMapperDiagnosticTrace.Write("JSON COPY GUARD depth=" + depth + " path=" + path + " type=" + node.GetType().FullName);
+                throw new InvalidOperationException("Diagnostic JSON copy guard: cyclic or excessively deep data at " + path);
+            }
+            try {
+                int index = 0;
+                foreach (var child in node.Children) CheckJsonTree(child, active, depth + 1, path + ".json[" + index++ + "]");
+            } finally { active.Remove(node); }
         }
 
         internal static ScriptMapperInput Capture(Beatmap.Base.BaseDifficulty draftMap = null, Beatmap.Info.BaseInfo draftInfo = null)

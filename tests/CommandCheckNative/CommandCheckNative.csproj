@@ -17,4 +17,4 @@
   <Reference Include="ChroMapper-CameraMovement"><HintPath>../../build/bin/Release/net48/ChroMapper-CameraMovement.dll</HintPath><Private>false</Private></Reference>
   <ProjectReference Include="../../../ScriptMapperCSharp/ScriptMapper.Core/ScriptMapper.Core.csproj"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperInput.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperInputProjection.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperCommandCheck.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/TransitionInput.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperFileWatcher.cs"/>
  </ItemGroup>
-</Project>
+<ItemGroup><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperDiagnosticTrace.cs" /></ItemGroup></Project>

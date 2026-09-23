@@ -23,7 +23,7 @@ class Program
     {
         try {
             typeof(Options).GetField("instance", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, new Options());
-            foreach (int version in new[] { 2, 3, 4 }) { Setup(version); HostChecks(version); }
+            foreach (int version in new[] { 2, 3, 4 }) { Setup(version); LinkedEventChecks(); HostChecks(version); }
             Setup(3); Diagnostics(); ContextCommands(); Scheduling(); CameraIsolation(); UiChecks.Run(Check);
             Console.WriteLine("PASS command/native checks=" + checks); return 0;
         } catch (Exception e) { Console.WriteLine(e); return 1; }
@@ -37,6 +37,37 @@ class Program
         public void LogWarning(string text) { } public void LogError(string text) { }
     }
     static string Generate(ScriptMapperInput input) => JsonConvert.SerializeObject(new ScriptMapperService(new QuietLog()).MapSnapshotAsync(input.Freeze(out _)).GetAwaiter().GetResult());
+    static void LinkedEventChecks()
+    {
+        var map = BeatSaberSongContainer.Instance.Map;
+        var events = map.Events;
+        string baseline = Run(CommandDraft.Capture(0, 0, "side2")).Json;
+        var originalCustom = map.CustomData.ToString();
+        var originalBookmark = map.Bookmarks[0].Name;
+        var lights = Enumerable.Range(0, 10000).Select(i => new BaseEvent { JsonTime = i * .01f, Type = 0, Value = 1 }).ToList();
+        for (int i = 0; i < lights.Count; i++) {
+            lights[i].Prev = i == 0 ? null : lights[i - 1];
+            lights[i].Next = i + 1 == lights.Count ? null : lights[i + 1];
+        }
+        map.Events = events.Concat(lights).ToList();
+        try {
+            var method = typeof(ScriptMapperInput).GetMethod("CopyForSerialization", BindingFlags.Static | BindingFlags.NonPublic);
+            // Start at a single event so breadth-first map lists cannot hide deep recursion.
+            var copy = (BaseEvent)method.Invoke(null, new object[] { lights[0], null, 0, "linked-events" });
+            BaseEvent prev = null;
+            for (int i = 0; i < lights.Count; i++) {
+                Check(copy != null && !ReferenceEquals(copy, lights[i]) && ReferenceEquals(copy.Prev, prev) && copy.JsonTime == lights[i].JsonTime, "linked event copy topology " + i);
+                prev = copy; copy = copy.Next;
+            }
+            Check(copy == null, "linked event copy termination");
+            prev.Value = 3;
+            Check(lights.Last().Value == 1, "copied event aliases live event");
+            var result = Run(CommandDraft.Capture(0, 0, "side2"));
+            Check(result.Valid && result.Json == baseline, "linked light events changed camera generation: " + result.Details);
+            Check(map.CustomData.ToString() == originalCustom && map.Bookmarks[0].Name == originalBookmark, "linked event capture changed live map");
+            Check(lights.Select((e, i) => ReferenceEquals(e.Prev, i == 0 ? null : lights[i - 1]) && ReferenceEquals(e.Next, i + 1 == lights.Count ? null : lights[i + 1])).All(x => x), "capture changed live event links");
+        } finally { map.Events = events; }
+    }
     static void HostChecks(int version)
     {
         var song = BeatSaberSongContainer.Instance; var map = song.Map;

@@ -132,7 +132,7 @@ namespace ChroMapper_CameraMovement.UserInterface
                 watcher = new ScriptMapperFileWatcher(Path.GetDirectoryName(CameraMovementController.MapGet()));
                 ScriptMapperController.Instance.InputChanged += OnInputChanged;
                 Invalidate();
-            } catch (Exception e) { Conflict(e.Message); }
+            } catch (Exception e) { ScriptMapperDiagnosticTrace.Error("editor open failed", e); Conflict(e.ToString()); }
             owner.movementController._bookmarkController.BookMarkUpdate();
             UI.KeyDisableCheck();
         }
@@ -193,7 +193,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             if (watcher != null && watcher.Consume(session?.ReadPaths)) Invalidate();
             session?.Tick(Time.frameCount);
             try { preview.Tick(owner.movementController.AvatarPositionGet()); }
-            catch (Exception e) { preview.Dispose(); SetStatus("Preview unavailable", Color.red, e.ToString()); overlay.gameObject.SetActive(true); overlay.text = "Preview unavailable"; }
+            catch (Exception e) { ScriptMapperDiagnosticTrace.Error("preview failed", e); preview.Dispose(); SetStatus("Preview unavailable", Color.red, e.ToString()); overlay.gameObject.SetActive(true); overlay.text = "Preview unavailable"; }
         }
         private void RefreshResult()
         {
@@ -209,13 +209,13 @@ namespace ChroMapper_CameraMovement.UserInterface
             if (!result.Valid) { preview.Dispose(); overlay.text = result.Warning ? "Preview paused: Warning\nClick the status for details." : "Preview unavailable\nClick the status for details."; return; }
             if (result.End <= result.Start || (float)result.End <= (float)result.Start) { preview.Dispose(); overlay.text = "No preview interval"; return; }
             try { preview.Load(result.Json, result.Start, result.End); restart.Button.interactable = true; overlay.gameObject.SetActive(false); }
-            catch (Exception e) { preview.Dispose(); SetStatus("Error", Color.red, result.Details + "\n\n" + e.Message); overlay.text = "Preview unavailable"; }
+            catch (Exception e) { ScriptMapperDiagnosticTrace.Error("preview failed", e); preview.Dispose(); SetStatus("Error", Color.red, result.Details + "\n\n" + e.Message); overlay.text = "Preview unavailable"; }
         }
         private void RestartPreview()
         {
             if (!active || conflict || !restart.Button.interactable) return;
             try { preview.Restart(owner.movementController.AvatarPositionGet()); ShowDetails(false); }
-            catch (Exception e) { preview.Dispose(); SetStatus("Preview unavailable", Color.red, e.ToString()); overlay.gameObject.SetActive(true); overlay.text = "Preview unavailable"; }
+            catch (Exception e) { ScriptMapperDiagnosticTrace.Error("preview failed", e); preview.Dispose(); SetStatus("Preview unavailable", Color.red, e.ToString()); overlay.gameObject.SetActive(true); overlay.text = "Preview unavailable"; }
         }
         private void SetStatus(string label, Color color, string detail)
         {

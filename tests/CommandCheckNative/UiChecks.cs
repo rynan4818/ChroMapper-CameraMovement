@@ -22,6 +22,24 @@ static class UiChecks
     static T Inactive<T>(string name) where T : UnityEngine.Component { var obj = new GameObject(name, typeof(RectTransform)); obj.SetActive(false); return obj.AddComponent<T>(); }
     public static void Run(Action<bool, string> check)
     {
+        var copyMethod = typeof(ChroMapper_CameraMovement.Util.ScriptMapperInput).GetMethod("CopyForSerialization", BindingFlags.Static | BindingFlags.NonPublic);
+        var cycle = new SimpleJSON.JSONObject(); cycle["self"] = cycle;
+        bool cycleBlocked = false;
+        try { copyMethod.Invoke(null, new object[] { cycle, null, 0, "test-cycle" }); }
+        catch (TargetInvocationException e) { cycleBlocked = e.InnerException is InvalidOperationException; }
+        check(cycleBlocked, "diagnostic copy failed to stop cyclic JSON");
+        var deep = new SimpleJSON.JSONArray(); var current = deep;
+        for (int i=0;i<70;i++) { var next = new SimpleJSON.JSONArray(); current.Add(next); current=next; }
+        bool depthBlocked = false;
+        try { copyMethod.Invoke(null, new object[] { deep, null, 0, "test-depth" }); }
+        catch (TargetInvocationException e) { depthBlocked = e.InnerException is InvalidOperationException; }
+        check(depthBlocked, "diagnostic copy failed to stop deep JSON");
+        var shared = new SimpleJSON.JSONObject(); shared["value"] = 3;
+        var normal = new SimpleJSON.JSONArray(); normal.Add(shared); normal.Add(shared);
+        var copied = (SimpleJSON.JSONNode)copyMethod.Invoke(null, new object[] { normal, null, 0, "test-shared" });
+        check(copied.ToString() == normal.ToString(), "shared JSON incorrectly treated as cycle");
+        var trace = typeof(ChroMapper_CameraMovement.Util.ScriptMapperInput).Assembly.GetType("ChroMapper_CameraMovement.Util.ScriptMapperDiagnosticTrace");
+        check(trace.GetField("FilePath", BindingFlags.Static | BindingFlags.NonPublic) == null, "release trace retains a diagnostic file target");
         var tmpSettings = ScriptableObject.CreateInstance<TMP_Settings>();
         typeof(TMP_Settings).GetField("s_Instance", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, tmpSettings);
         int loggedErrors = 0;

@@ -771,3 +771,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 元のlistを再利用してstrengthを変える正常期待が旧コードで失敗。修正後は28項目成功（値/キーの外部変更検出、同値copyでの無駄な再送信なし、proxy交換後Neutral反映を追加）。
 - 編集時に改行escapeが文字列として入りcompile errorになったため修正。最終`corrected`の両Releaseと検査buildは警告0/エラー0。[B15-4-Result.json](refactoring/B15-4-Result.json)。未検証buildを成功記録に含めない。
 - proxy.SetValuesはspy、実顔描画ではない。配置なし。
+
+
+## B15-5: Avatarイベントの適用先cache（2026-09-27）
+
+- file更新時刻だけのcacheに、適用先BlendShapeControllerの参照を追加。model交換後は同じfileでも変換して新controllerへ適用する。target/clipが未準備ならtimestampを確定せずfalseで待つ。
+- ResetEventDataでtarget参照も解除。timestamp方式そのものや同時刻のfile内容変更検出は変更していない。
+- 交換先controllerにtimelineが入る正常期待は旧コードで失敗。修正後33項目成功し、targetなし、clip準備前、準備後の同時刻再試行も検査。両Release/関連検査build警告0/エラー0。[B15-5-Result.json](refactoring/B15-5-Result.json)。
+- 実顔描画/配置なし。完全なscene終了時参照解放はB19の確認にも含める。

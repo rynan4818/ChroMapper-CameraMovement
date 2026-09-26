@@ -100,6 +100,15 @@ internal static class AvatarEventChecks
             var otherProxy=otherRoot.AddComponent<VRMBlendShapeProxy>();otherProxy.BlendShapeAvatar=avatar;
             blend.m_proxy=otherProxy;blend.Setup();
             Check(applications==sent+1&&applied[neutral]==1,"setup applies neutral to replacement proxy despite equal cached values");
+            events.ResetEventData();Check(events.LoadEventData(),"restore cached source before target replacement");
+            var replacement=new BlendShapeController {m_proxy=proxy,m_blink=blink};replacement.Setup();
+            VRMAvatarController.blendShapeController=replacement;
+            Check(events.LoadEventData()&&replacement.songTimeBlendShapeKeys!=null&&replacement.songTimeBlendShapeKeys.Count==times.Length,
+                "unchanged source applies to replacement controller");
+            VRMAvatarController.blendShapeController=null;Check(!events.LoadEventData(),"missing target does not report applied");
+            var waiting=new BlendShapeController {m_proxy=proxy,m_blink=blink};VRMAvatarController.blendShapeController=waiting;
+            Check(!events.LoadEventData(),"target without clips waits for setup");waiting.Setup();
+            Check(events.LoadEventData()&&waiting.songTimeBlendShapeKeys!=null&&waiting.songTimeBlendShapeKeys.Count==times.Length,"same timestamp retries when target becomes ready");
             Console.WriteLine("PASS avatar event checks="+count);
             yield break;
         }

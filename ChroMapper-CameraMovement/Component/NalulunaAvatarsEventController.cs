@@ -73,6 +73,7 @@ namespace ChroMapper_CameraMovement.Component
         public List<BlendShapeKey> noDefaultBlendShapeChangeKeys = new List<BlendShapeKey>(DefaultNoDefaultBlendShapeChangeKeys);
         public List<BlendShapeKey> noBlinkKeys = new List<BlendShapeKey>(DefaultNoBlinkKeys);
         public float transitionSpeed = DefaultTransitionSpeed;
+        private BlendShapeController loadedTarget;
 
         private void Start()
         {
@@ -108,12 +109,16 @@ namespace ChroMapper_CameraMovement.Component
         }
         public bool LoadEventData()
         {
+            var target = VRMAvatarController.blendShapeController;
+            if (target == null || target.blendShapeClips == null)
+                return false;
             if (!File.Exists(this._scriptFile))
                 return false;
             var scriptTime = File.GetLastWriteTime(this._scriptFile);
-            if (this._scriptWriteTime == scriptTime)
+            if (this._scriptWriteTime == scriptTime && ReferenceEquals(loadedTarget, target))
                 return this._scriptOK;
             this._scriptWriteTime = scriptTime;
+            loadedTarget = target;
             this._scriptOK = false;
             var jsonText = File.ReadAllText(this._scriptFile);
             this._nalulunaAvatarsEvents = null;
@@ -308,6 +313,7 @@ namespace ChroMapper_CameraMovement.Component
         public void ResetEventData()
         {
             this._scriptWriteTime = DateTime.MinValue;
+            loadedTarget = null;
             this._scriptOK = false;
             this._nalulunaAvatarsEventEnable = false;
         }

@@ -266,6 +266,11 @@ namespace ChroMapper_CameraMovement.UserInterface
                 if (!binding.Valid(definition)) { CancelCapture(); SetMessage("This key combination is not supported. Click the row for details.", true); return; }
                 draft.Bindings[id] = binding; CancelCapture(); BuildRows(); SetMessage(definition.Name + " = " + binding.Display + " (click Apply to save)"); return;
             }
+            CapturePressedControls(keyboard);
+        }
+
+        private void CapturePressedControls(Keyboard keyboard)
+        {
             var pressed = new List<ButtonControl>();
             if (keyboard != null) pressed.AddRange(keyboard.allKeys.Where(x => x.wasPressedThisFrame));
             if (Mouse.current != null) pressed.AddRange(new[] { Mouse.current.leftButton, Mouse.current.rightButton, Mouse.current.middleButton, Mouse.current.forwardButton, Mouse.current.backButton }.Where(x => x.wasPressedThisFrame));

@@ -243,3 +243,13 @@ ShortcutCatalog.csに同居していたShortcutBindingを専用ファイルへ�
 ShortcutDisplayChecksで35既定値のliteral path/captionと、旧記法・camelCase・mouse/device case・modifier順/重複・空/null/例外・表示による入力不変を固定。150項目を追加し、変更前後ともInputNative **357項目成功**。新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。
 
 記録は [B03-1-Result.json](refactoring/B03-1-Result.json)、ログは `artifacts/refactoring/B03-1-20260926/{before,after}`。実アプリ操作・配置は未実施。次は **B03-2 — capture中の押下候補取得と状態遷移の整理**。
+
+## B03-2 — captureの候補取得と遷移判定を分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB03-1のコミット`ff1d7a8`。
+
+CaptureTickから、押下keyboard/mouseの列挙、modifier候補、通常キー候補の取得をprivate CapturePressedControlsへそのまま移した。取得したKeyboardを渡すため読取時点も維持する。captureId/armed/captured/modifierCandidate/releasePendingとUI通知の所有者はMenuのまま。状態機械全体を汎用入力フレームワークへ移さない。
+
+InputCaptureChecksの39項目を追加し、変更前後ともInputNative **396項目成功**。開始前の押下、全解放でarmだけ行うtick、部分解放、Esc、Cancel→別行、Close/外部Hide後の非表示Tick、Shutdown即時解除、4種類の無効組合せ、modifier-onlyの2tick、keyboard/mouse/混在の優先順、BuildRows取消、draft/current非共有を確認。fixtureは入力解放と元の設定・パネル状態をfinallyで復元する。
+
+新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。差分の別担当レビューは指摘なし。CoreはB00と同じhash。ログは `artifacts/refactoring/B03-2-20260926/{before,after}`、要約は [B03-2-Result.json](refactoring/B03-2-Result.json)。実アプリ操作・配置は未実施。次は **B03-3 — 設定行の説明文と描画の分離**。

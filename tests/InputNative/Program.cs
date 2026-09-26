@@ -265,6 +265,9 @@ internal static class Program
         ChroMapper_CameraMovement.Plugin.movement = null;
         var panel = new InputSettingsMenu(); UI._inputSettingsMenu = panel; panel.Create(canvas.GetComponent<CanvasGroup>()); panel.Open(false);
         Check(panel.IsOpen && panel.Root.GetComponentsInChildren<UIButton>().Count(x => x.name.StartsWith("Binding ")) == 35, "35 editable shortcut rows");
+        InputCaptureChecks.Run(Check, panel, Keys, state => {
+            InputSystem.Update(); InputState.Change(mouse, state, InputUpdateType.Dynamic);
+        });
         Call(panel, "StartCapture", "bookmarkCheck"); Call(panel, "CaptureTick"); Keys(Key.F8); Call(panel, "CaptureTick"); Keys(); Call(panel, "CaptureTick");
         var draft = (InputSettings)panel.GetType().GetField("draft", flags).GetValue(panel);
         Check(draft.Binding("bookmarkCheck").Key.Equals("<Keyboard>/f8", StringComparison.OrdinalIgnoreCase) && !CoreInputPolicy.Capturing, "UI capture commits on release");

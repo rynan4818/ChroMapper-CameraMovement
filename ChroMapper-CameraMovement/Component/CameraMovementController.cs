@@ -986,6 +986,44 @@ namespace ChroMapper_CameraMovement.Component
             }
             layoutCamera.gameObject.SetActive(false);
 
+            InitializePluginInputActions();
+            yield return new WaitForSeconds(0.5f); //待機しないとエラーになる物用
+
+            //待機後でないとカスタムイベントオブジェクトが見つからないので、ここに置く。
+            try
+            {
+                customEventsChild = GameObject.Find("Rotating/Custom Events Grid").GetComponent<GridChild>();
+                customEventsLabelsChild = GameObject.Find("Rotating/Custom Events Grid Labels").GetComponent<GridChild>();
+                customEventsGridChild = GameObject.Find("Moveable Grid/Custom Events Grid").GetComponent<GridChild>();
+                customEventsChildLocalOffset = customEventsChild.LocalOffset;
+                customEventsLabelsChildLocalOffset = customEventsLabelsChild.LocalOffset;
+                customEventsGridChildLocalOffset = customEventsGridChild.LocalOffset;
+                customEventsObject = true;
+            }
+            catch
+            {
+                Debug.LogWarning("CameraMovement:customEvents object err");
+                customEventsObject = false;
+            }
+            nalulunaAvatarsEventController = this.gameObject.AddComponent<NalulunaAvatarsEventController>();
+            playersPlace = GameObject.Find("PlayersPlace");
+            if (playersPlace != null)
+                playersPlaceDefault = playersPlace.transform.position.y;
+            //BookmarkManagerのStart()が0.1秒待つので0.5秒待つことにする。
+            _bookmarkController = new BookmarkController();
+            _bookmarkController.bookmarkLinesController = bookmarkLinesController;
+            _bookmarkController.atsc = atsc;
+            _bookmarkController.Start();
+            SpectrogramSideSwapper_SwapSidesPatch.OnSwapSides += WaveFormOffset;
+            atsc.PlayToggle += OnPlayToggle;
+            orbitCamera.targetObject = avatarHead;
+            multiDisplayController = cm_MapEditorCamera.gameObject.AddComponent<MultiDisplayController>();
+            if (MultiDisplayController.activeWindow > 1)
+                multiDisplayController.SetTargetDisplay();
+            KeyDisable();
+        }
+        private void InitializePluginInputActions()
+        {
             previewAction = new InputAction("Preview", InputActionType.Button);
             CameraInputBindings.Single(previewAction, "previewKeyBinding");
             previewAction.performed += OnPreviewShortcut;
@@ -1050,42 +1088,8 @@ namespace ChroMapper_CameraMovement.Component
             input1000downAction.canceled += context => UI.InputRound(context, -1000);
             BookmarkShortcuts.Initialize();
             input1000downAction.Disable();
-
-            yield return new WaitForSeconds(0.5f); //待機しないとエラーになる物用
-
-            //待機後でないとカスタムイベントオブジェクトが見つからないので、ここに置く。
-            try
-            {
-                customEventsChild = GameObject.Find("Rotating/Custom Events Grid").GetComponent<GridChild>();
-                customEventsLabelsChild = GameObject.Find("Rotating/Custom Events Grid Labels").GetComponent<GridChild>();
-                customEventsGridChild = GameObject.Find("Moveable Grid/Custom Events Grid").GetComponent<GridChild>();
-                customEventsChildLocalOffset = customEventsChild.LocalOffset;
-                customEventsLabelsChildLocalOffset = customEventsLabelsChild.LocalOffset;
-                customEventsGridChildLocalOffset = customEventsGridChild.LocalOffset;
-                customEventsObject = true;
-            }
-            catch
-            {
-                Debug.LogWarning("CameraMovement:customEvents object err");
-                customEventsObject = false;
-            }
-            nalulunaAvatarsEventController = this.gameObject.AddComponent<NalulunaAvatarsEventController>();
-            playersPlace = GameObject.Find("PlayersPlace");
-            if (playersPlace != null)
-                playersPlaceDefault = playersPlace.transform.position.y;
-            //BookmarkManagerのStart()が0.1秒待つので0.5秒待つことにする。
-            _bookmarkController = new BookmarkController();
-            _bookmarkController.bookmarkLinesController = bookmarkLinesController;
-            _bookmarkController.atsc = atsc;
-            _bookmarkController.Start();
-            SpectrogramSideSwapper_SwapSidesPatch.OnSwapSides += WaveFormOffset;
-            atsc.PlayToggle += OnPlayToggle;
-            orbitCamera.targetObject = avatarHead;
-            multiDisplayController = cm_MapEditorCamera.gameObject.AddComponent<MultiDisplayController>();
-            if (MultiDisplayController.activeWindow > 1)
-                multiDisplayController.SetTargetDisplay();
-            KeyDisable();
         }
+
         private void Update()
         {
             UI._inputSettingsMenu?.Tick();

@@ -601,3 +601,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 境界spyで呼出順・beforeSeconds・reload状態を検査。個々の再生計算は既存検査、VRM実モデルと本体シーン操作は未検証。VRM条件部は同文移動。
 - 両Releaseとテストbuildは警告0/エラー0。検査初版はHarmony旧解除APIのcompile errorがあり、現DLLのUnpatchSelfへ修正後に前後検査を実施。製品差分は抽出のみ。
 - [B12-2-Result.json](refactoring/B12-2-Result.json)。DLL配置・サブエージェントなし。
+
+
+## B12-3: Startの入力接続準備（2026-09-27）
+
+- StartのInputAction作成からBookmarkShortcuts初期化までを`InitializePluginInputActions`へ同文抽出。0.5秒yield、Bookmark初期化とイベント購読の位置はそのまま。
+- 差分で元の全入力文の同一性を確認。InputNative 733項目のconsoleはB12-2後と一致、両Release警告0/エラー0。低影響の抽出なので同文をなぞる追加テストは設けない。
+- 完全な本体Startは隔離UnityのUI検査では代替できない。初期化途中・二重終了はB19で扱う。実機起動/配置なし。
+- [B12-3-Result.json](refactoring/B12-3-Result.json)。

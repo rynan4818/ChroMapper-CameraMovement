@@ -617,3 +617,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 不要な要求DTO/共通schedulerは設けず、既存コルーチンを入口として残す。非同期反映・失敗/終了時のガードはB13/B19で個別に扱う。
 - InputNative 733項目のconsoleはB12-3後と一致、両Release警告0/エラー0。[B12-4-Result.json](refactoring/B12-4-Result.json)。
 - 実モデル読込・本体の全Reloadは未検証。次にB12節目の全5系統を実行する。配置なし。
+
+
+## B12-5: 全5系統の節目検査（2026-09-27）
+
+- B12-4製品に対してCommandCheckNative 31,374、InputNative 733、BookmarkNative 73、ScriptMapperInputs 127、ScriptMapperRuntime 125が成功。
+- deferred Spline資源30項目、開始/終了20項目も成功。全テストbuild警告0/エラー0、Core hash維持。実行は隔離Unityとstub .NET48で、本体の操作ではない。
+- B12第一段階を終了。公開static/APIを残し、preview保存・入力接続準備・モデル要求・再生更新の境界を用意した。Start/Reloadのscene構築を一括移動せず、残る所有関係はB19で整理する。
+- B04/B10で再現済みの終了後blocker残留、入力canceledによるpeer再有効化はB19へ継続。実モデル・完全なStart/Reload・再入場は未確認。これらの成功を前提にした変更はしていない。
+- [B12-5-Result.json](refactoring/B12-5-Result.json)。DLL配置・実機操作・サブエージェントなし。次はB13。

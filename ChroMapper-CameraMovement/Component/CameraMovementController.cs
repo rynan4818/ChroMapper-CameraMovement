@@ -201,10 +201,7 @@ namespace ChroMapper_CameraMovement.Component
         {
             ScriptMapperController.Instance.NotifyChanged();
             UI.KeyDisableCheck();
-            StartCoroutine(this.VRMAvatarLoadAsync());
-            StartCoroutine(this.CustomAvatarLoad());
-            StartCoroutine(this.CustomrSaberload());
-            StartCoroutine(this.MovementPlayerLoad());
+            RequestModelLoads();
             if (playersPlace != null)
             {
                 var a = playersPlace.transform.position;
@@ -326,6 +323,14 @@ namespace ChroMapper_CameraMovement.Component
                 main_camera.cullingMask |= 1 << bookmarkLinesLayer;
             }
         }
+        private void RequestModelLoads()
+        {
+            StartCoroutine(this.VRMAvatarLoadAsync());
+            StartCoroutine(this.CustomAvatarLoad());
+            StartCoroutine(this.CustomrSaberload());
+            StartCoroutine(this.MovementPlayerLoad());
+        }
+
         public void EventBpmOffset(float offset)
         {
             eventGridChild.LocalOffset = new Vector3(eventGridChildLocalOffset.x + offset, eventGridChildLocalOffset.y, eventGridChildLocalOffset.z);

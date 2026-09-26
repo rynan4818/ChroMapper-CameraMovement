@@ -609,3 +609,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 差分で元の全入力文の同一性を確認。InputNative 733項目のconsoleはB12-2後と一致、両Release警告0/エラー0。低影響の抽出なので同文をなぞる追加テストは設けない。
 - 完全な本体Startは隔離UnityのUI検査では代替できない。初期化途中・二重終了はB19で扱う。実機起動/配置なし。
 - [B12-3-Result.json](refactoring/B12-3-Result.json)。
+
+
+## B12-4: Reloadのモデル読込要求（2026-09-27）
+
+- Reload内の4つのStartCoroutineを`RequestModelLoads`へ同文抽出。ScriptMapper通知と入力状態確認の後、表示設定より前という順序も変更していない。
+- 不要な要求DTO/共通schedulerは設けず、既存コルーチンを入口として残す。非同期反映・失敗/終了時のガードはB13/B19で個別に扱う。
+- InputNative 733項目のconsoleはB12-3後と一致、両Release警告0/エラー0。[B12-4-Result.json](refactoring/B12-4-Result.json)。
+- 実モデル読込・本体の全Reloadは未検証。次にB12節目の全5系統を実行する。配置なし。

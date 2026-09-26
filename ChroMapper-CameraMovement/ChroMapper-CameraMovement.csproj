@@ -170,6 +170,7 @@
     <Compile Include="Component\PlusCameraController.cs" />
     <Compile Include="Component\SplineEditor.cs" />
     <Compile Include="Configuration\MovementPlayerOptions.cs" />
+    <Compile Include="Configuration\MovementPlayerOptionsPersistence.cs" />
     <Compile Include="Configuration\Options.cs" />
     <Compile Include="Configuration\OptionsPersistence.cs" />
     <Compile Include="Configuration\InputSettings.cs" />

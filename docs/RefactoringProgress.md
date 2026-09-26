@@ -187,3 +187,19 @@ Optionsは公開フィールド・既定値・singleton・既存のSettingLoad/S
 新旧Release（旧形式はLangVersion=latest）とテストのビルドは警告0・エラー0。Core DLLはB00と同一。詳細は [B02-1-Result.json](refactoring/B02-1-Result.json)、ログは `artifacts/refactoring/B02-1-20260926/{before,after}`。今回の製品差分は入出力移動だけなので、他の検査系統の再実行は行わない。実ChroMapperの操作・設定変更・配置は行っていない。
 
 次は **B02-2 — MovementPlayerOptionsの読み書き境界**。不正値で全設定が初期化され、その後のfieldは反映される既存動作を別に固定する。
+
+## B02-2 — MovementPlayerOptionsの読み書き境界を分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB02-1のコミット`cd62680`。
+
+公開の4フィールド、SettingLoad/SettingSave、譜面からのパス取得を維持し、反射変換とファイルI/OをMovementPlayerOptionsPersistenceへ移した。path取得のdelegateを渡し、存在確認・読込・保存の各箇所で従来と同じタイミングに譜面パスを参照する。旧形式csprojにも登録した。
+
+Optionsと異なり、不正fieldで新しい既定モデルに戻してから後続fieldを読む。列挙はJSONの順ではなくGetMembersの順である。保存は親directoryを作成してから全fieldを文字列へ変換する。これらを一律な共通serializerへ統合せず、専用クラスに残した。
+
+inactive譜面fixtureと一意temp directoryによる62項目を追加し、製品変更前後ともCommandCheckNative **31,220項目成功**。欠損/部分/未知/null、field順と複数不正値、全値stringのJSON、escape、en-US/de-DE往復と交差読込、overwrite、parse/排他lock/親directory・対象への保存失敗、null変換前の親directory作成を確認。fixtureはsingleton・Cultureをfinallyで復元する。
+
+新旧Release（旧形式はLangVersion=latest）とテストのビルドは警告0・エラー0。CoreはB00と同じhash。詳細は [B02-2-Result.json](refactoring/B02-2-Result.json)、ログは `artifacts/refactoring/B02-2-20260926/{before,after}`。実譜面・実設定への書込、ChroMapper操作・配置は行っていない。
+
+別件として、MovementPlayerUIのCancel時にsaberFileNameへmovementFileNameのbackupを代入する既存候補を確認した。今回の保存境界の分離には混ぜず、UIを扱うB14で再現・修正を検討する。
+
+次は **B02-3 — InputSettingsの読み書き境界**。一時ファイル置換とbackup、旧キーからのfallbackはそのまま維持する。

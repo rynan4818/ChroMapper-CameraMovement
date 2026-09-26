@@ -86,7 +86,8 @@ public static class WindowController
     public static (bool, IntPtr, int, int, string) windowReplace(IntPtr window, string new_name, int x, int y, double size, bool? hideTitleBar, int? insertAfter = 0)
     {
         RECT rect;
-        Api.GetWindowRect(window, out rect);
+        if (window == IntPtr.Zero || !Api.GetWindowRect(window, out rect))
+            return (false, window, 0, 0, new_name);
         var org_width = rect.right - rect.left;
         var org_height = rect.bottom - rect.top;
         var width = (int)(org_width * size);
@@ -101,12 +102,13 @@ public static class WindowController
     }
     public static (bool, IntPtr, int, int, string) windowReplace(IntPtr window, string new_name, int x, int y, int width, int height, bool? hideTitleBar, int? insertAfter = 0)
     {
-        if (new_name != null)
-            Api.SetWindowText(window, new_name);
         RECT rect;
-        Api.GetWindowRect(window, out rect);
+        if (window == IntPtr.Zero || !Api.GetWindowRect(window, out rect))
+            return (false, window, 0, 0, new_name);
         var org_width = rect.right - rect.left;
         var org_height = rect.bottom - rect.top;
+        if (new_name != null && !Api.SetWindowText(window, new_name))
+            return (false, window, org_width, org_height, new_name);
         windowSizes[window] = (org_width, org_height);
 
         var style = Api.GetWindowLongPtr(window, GWL_STYLE);
@@ -124,27 +126,29 @@ public static class WindowController
                 return (true ,window, org_width, org_height, new_name);
         }
         var wFlags = 0;
-        if (x * y == 0)
+        if (x == 0 && y == 0)
             wFlags |= SWP_NOMOVE;
-        if (width * height == 0)
+        if (width == 0 || height == 0)
             wFlags |= SWP_NOSIZE;
         var hWndInsertAfter = 0;
         if (insertAfter == null)
             wFlags |= SWP_NOZORDER;
         else
             hWndInsertAfter = (int)insertAfter;
-        Api.SetWindowPos(window, hWndInsertAfter, x, y, width, height, wFlags);
-        windowSizes[window] = (width, height);
+        if (!Api.SetWindowPos(window, hWndInsertAfter, x, y, width, height, wFlags))
+            return (false, window, org_width, org_height, new_name);
+        windowSizes[window] = (wFlags & SWP_NOSIZE) != 0 ? (org_width, org_height) : (width, height);
         return (true ,window, org_width, org_height, new_name);
     }
     public static void windowAspectResize((bool, IntPtr, int, int, string)  windows)
     {
         var window = windows.Item2;
         RECT rect;
-        Api.GetWindowRect(window, out rect);
+        if (!windows.Item1 || window == IntPtr.Zero || windows.Item3 <= 0 || windows.Item4 <= 0 || !Api.GetWindowRect(window, out rect))
+            return;
         var width = rect.right - rect.left;
         var height = rect.bottom - rect.top;
-        if (windowSizes[window].Item1 == width && windowSizes[window].Item2 == height)
+        if (width <= 0 || height <= 0 || (windowSizes.TryGetValue(window, out var previousSize) && previousSize.Item1 == width && previousSize.Item2 == height))
             return;
         var org_width = windows.Item3;
         var org_height = windows.Item4;
@@ -152,8 +156,8 @@ public static class WindowController
         wFlags |= SWP_NOMOVE;
         wFlags |= SWP_NOZORDER;
         var new_height = (int)((double)org_height / (double)org_width * (double)width);
-        Api.SetWindowPos(window, 0, 0, 0, width, new_height, wFlags);
-        windowSizes[window] = (width, new_height);
+        if (Api.SetWindowPos(window, 0, 0, 0, width, new_height, wFlags))
+            windowSizes[window] = (width, new_height);
     }
     public static IntPtr getForegroundWindowHandle()
     {
@@ -168,7 +172,8 @@ public static class WindowController
     public static (int, int, int, int) getWindowPosSize(IntPtr window)
     {
         RECT rect;
-        Api.GetWindowRect(window, out rect);
+        if (window == IntPtr.Zero || !Api.GetWindowRect(window, out rect))
+            return (0, 0, 0, 0);
         return (rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
     }
 

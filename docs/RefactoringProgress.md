@@ -793,3 +793,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 代替APIで16項目成功。タイトル、style、半分のサイズ、負の座標、Z順、aspect、cache、foregroundを確認。旧/SDK Release成功、各0警告/0エラー。
 - 観測: xまたはy片方が0でも移動を抑制、存在しないwindowも成功、SetWindowPos失敗も成功かつ未適用sizeをcache。B16-2で別修正する。
 - Win32実行/実モニター/DLL配置なし。deferred runnerの既存InputSystem Editor診断はB20対象。
+
+## B16-2: Window座標と失敗時状態
+
+- x/yの片方が0でも移動可能にし、乗算overflowによる誤ったNOMOVE/NOSIZEを解消。両方0は既存呼出元が使う「移動なし」の契約を維持。
+- window未取得/rect取得失敗/title変更失敗/移動失敗はfalse。未適用sizeをcacheしない。NOSIZE時は実測値。aspectは不正寸法/未作成stateを無視し、cache未登録でも処理可能。
+- 正常期待テストは旧コードでsingle-zero positionに失敗。修正後23項目と両Release成功。fake境界のみで実デスクトップ操作なし。
+- Win32の公開ABIとstyle復元規則は維持、実モニター/OS操作はユーザー確認。DLL配置なし。

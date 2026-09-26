@@ -779,3 +779,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - ResetEventDataでtarget参照も解除。timestamp方式そのものや同時刻のfile内容変更検出は変更していない。
 - 交換先controllerにtimelineが入る正常期待は旧コードで失敗。修正後33項目成功し、targetなし、clip準備前、準備後の同時刻再試行も検査。両Release/関連検査build警告0/エラー0。[B15-5-Result.json](refactoring/B15-5-Result.json)。
 - 実顔描画/配置なし。完全なscene終了時参照解放はB19の確認にも含める。
+
+## B15-6: BlendShape変更判定の分離とB15節目
+
+- SetFaceの比較だけをFaceValuesChangedへ移し、順序に依存しない従来の比較、ログ文字列、値コピー、適用順を維持。VMC由来の先頭出典・MIT表記は維持。
+- 両Releaseと関連テストを実行。AvatarEventChecks 33項目はB15-5と全文一致、Command 31,398、Input 742。実顔描画は未確認、SetValues境界の値検証。
+- B15で共有defaults、呼出元リストcache、モデル交換後の未適用、不正JSON/空要素を回帰付き修正。ファイル時刻cacheと空ファイル時の既存timeline保持は維持。
+- deferred runnerの既存InputSystem Editor例外はB20に残す。シーン寿命はB19。DLL配置・実アプリ操作・サブエージェントなし。

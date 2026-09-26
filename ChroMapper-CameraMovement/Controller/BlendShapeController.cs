@@ -224,12 +224,9 @@ namespace ChroMapper_CameraMovement.Controller
             var blendShapeKeys = GetBlendShapeKeys(keys, strength);
             SetFace(blendShapeKeys.Item1, blendShapeKeys.Item2);
         }
-        public string SetFace(List<BlendShapeKey> keys, List<float> strength)
+        private bool FaceValuesChanged(List<BlendShapeKey> keys, List<float> strength)
         {
-            if (m_proxy == null)
-                return "";
             var change = false;
-            var builder = new StringBuilder(100);
             if (this.beforeKeys != null && this.beforeKeys.Count == keys.Count)
             {
                 for (var i = 0; i < this.beforeKeys.Count; i++)
@@ -254,6 +251,15 @@ namespace ChroMapper_CameraMovement.Controller
             {
                 change = true;
             }
+            return change;
+        }
+
+        public string SetFace(List<BlendShapeKey> keys, List<float> strength)
+        {
+            if (m_proxy == null)
+                return "";
+            var builder = new StringBuilder(100);
+            var change = FaceValuesChanged(keys, strength);
             if (change)
             {
                 this.beforeKeys = new List<BlendShapeKey>(keys);

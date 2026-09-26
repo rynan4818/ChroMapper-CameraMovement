@@ -1,0 +1,37 @@
+{
+  "Block": "B15-6",
+  "Date": "2026-09-27T08:27:42.7827805+09:00",
+  "BaselineCommit": "07030eed631cc02a4ef2f1f309d86f070dfe7256",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release and related tests: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "CommandCheckNative",
+      "Before": null,
+      "After": "EXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: avatar\r\nEXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: bookmarkWidth\r\nPASS Options persistence characterization (public facade, isolated path)\r\nOBSERVE mini resources: ready=True; image=True/True/True; size=656x369; depth=32; AA=1; aspect=1.777778\r\nPASS command/native checks=31398",
+      "BeforePhase": null,
+      "AfterPhase": "after"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "OBSERVE InputQueue shutdown with end/select: before=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; afterRelease=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; pendingUIOwners=0/4; afterReset=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; nativeDisabled=True\r\nOBSERVE camera Default Shutdown while plugin-on and entry held: peersEnabled=True; trace=entry:before,zRotResetActiveAction,moveActiveAction,elevateActiveAction,rotActiveAction,entry:after\r\nOBSERVE camera Plus Shutdown while plugin-on and entry held: peersEnabled=True; trace=entry:before,scrollActiveAction,moveActiveAction,rotActiveAction,posActiveAction,zRotActiveAction,entry:after\r\nOBSERVE camera Orbit Shutdown while plugin-on and entry held: peersEnabled=True; trace=entry:before,orbitSubActiveAction,orbitZrotActiveAction,moveActiveAction,rotActiveAction,zoomActiveAction,mouseMoveAction,entry:after\r\nOBSERVE spline cleanup (synchronous sample): objects=4; materials=4; remainingBlocks=0; liveMaterialsAfterGameObjects=4\r\nOBSERVE spline parse failure: exception=FormatException; registeredBlocks=0; ownedObjects=1; liveObjectsAfterCleanup=1; sharedMaterials=1\r\nOBSERVE spline uppercase/dotted flags: spline,0,1.6,0,q_0_0_0_0_0_0_60,q_6_0_0_0_0_0_60\r\nOBSERVE spline de-DE target versus q coordinates: spline,15,25,35,q_1.5_2.5_3.5_0_0_0_60\r\nPASS input native checks=742",
+      "BeforePhase": null,
+      "AfterPhase": "after"
+    },
+    {
+      "Name": "InputNative",
+      "Before": "PASS avatar event checks=33",
+      "After": "PASS avatar event checks=33",
+      "BeforePhase": "../B15-5-20260927/events",
+      "AfterPhase": "events"
+    }
+  ],
+  "AddedChecks": 0,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B15-6-20260927",
+  "ValidationBoundary": [
+    "SetValues is spied; actual facial rendering and scene transitions await user checks/B19.",
+    "Deferred runner InputSystem Editor error is recorded for B20; assertions and exit succeed.",
+    "No deployment or subagents."
+  ]
+}

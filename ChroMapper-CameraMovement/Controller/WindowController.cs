@@ -28,7 +28,7 @@ public static class WindowController
     static extern IntPtr GetForegroundWindow();
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct RECT
+    internal struct RECT
     {
         public int left;
         public int top;
@@ -54,15 +54,39 @@ public static class WindowController
 
     public static Dictionary<IntPtr, (int, int)> windowSizes = new Dictionary<IntPtr, (int, int)>();
 
+    internal interface IWindowApi
+    {
+        IntPtr FindWindow(string className, string windowName);
+        bool GetWindowRect(IntPtr window, out RECT rect);
+        bool SetWindowText(IntPtr window, string text);
+        int GetWindowLongPtr(IntPtr window, int index);
+        int SetWindowLongPtr(IntPtr window, int index, int style);
+        bool SetWindowPos(IntPtr window, int after, int x, int y, int width, int height, int flags);
+        IntPtr GetForegroundWindow();
+    }
+
+    internal static IWindowApi Api { get; set; } = new Win32WindowApi();
+
+    private sealed class Win32WindowApi : IWindowApi
+    {
+        public IntPtr FindWindow(string className, string windowName) => WindowController.FindWindow(className, windowName);
+        public bool GetWindowRect(IntPtr window, out RECT rect) => WindowController.GetWindowRect(window, out rect);
+        public bool SetWindowText(IntPtr window, string text) => WindowController.SetWindowText(window, text);
+        public int GetWindowLongPtr(IntPtr window, int index) => WindowController.GetWindowLongPtr(window, index);
+        public int SetWindowLongPtr(IntPtr window, int index, int style) => WindowController.SetWindowLongPtr(window, index, style);
+        public bool SetWindowPos(IntPtr window, int after, int x, int y, int width, int height, int flags) => WindowController.SetWindowPos(window, after, x, y, width, height, flags);
+        public IntPtr GetForegroundWindow() => WindowController.GetForegroundWindow();
+    }
+
     public static (bool, IntPtr, int, int, string) windowReplace(string name, string new_name, int x, int y, double size, bool? hideTitleBar, int? insertAfter = 0)
     {
-        var window = FindWindow(null, name);
+        var window = Api.FindWindow(null, name);
         return windowReplace(window, new_name, x, y, size, hideTitleBar, insertAfter);
     }
     public static (bool, IntPtr, int, int, string) windowReplace(IntPtr window, string new_name, int x, int y, double size, bool? hideTitleBar, int? insertAfter = 0)
     {
         RECT rect;
-        GetWindowRect(window, out rect);
+        Api.GetWindowRect(window, out rect);
         var org_width = rect.right - rect.left;
         var org_height = rect.bottom - rect.top;
         var width = (int)(org_width * size);
@@ -72,22 +96,22 @@ public static class WindowController
 
     public static (bool, IntPtr, int, int, string) windowReplace(string name, string new_name, int x, int y, int width, int height, bool? hideTitleBar, int? insertAfter = 0)
     {
-        var window = FindWindow(null, name);
+        var window = Api.FindWindow(null, name);
         return windowReplace(window, new_name, x, y, width, height, hideTitleBar, insertAfter);
     }
     public static (bool, IntPtr, int, int, string) windowReplace(IntPtr window, string new_name, int x, int y, int width, int height, bool? hideTitleBar, int? insertAfter = 0)
     {
         if (new_name != null)
-            SetWindowText(window, new_name);
+            Api.SetWindowText(window, new_name);
         RECT rect;
-        GetWindowRect(window, out rect);
+        Api.GetWindowRect(window, out rect);
         var org_width = rect.right - rect.left;
         var org_height = rect.bottom - rect.top;
         windowSizes[window] = (org_width, org_height);
 
-        var style = GetWindowLongPtr(window, GWL_STYLE);
+        var style = Api.GetWindowLongPtr(window, GWL_STYLE);
         if (hideTitleBar == true)
-            SetWindowLongPtr(window, GWL_STYLE, (style & ~WS_CAPTION));
+            Api.SetWindowLongPtr(window, GWL_STYLE, (style & ~WS_CAPTION));
         else
         {
             style |= WS_CAPTION;
@@ -95,7 +119,7 @@ public static class WindowController
             style |= WS_SYSMENU;
             style |= WS_MAXIMIZEBOX;
             style |= WS_MINIMIZEBOX;
-            SetWindowLongPtr(window, GWL_STYLE, style);
+            Api.SetWindowLongPtr(window, GWL_STYLE, style);
             if (hideTitleBar == null)
                 return (true ,window, org_width, org_height, new_name);
         }
@@ -109,7 +133,7 @@ public static class WindowController
             wFlags |= SWP_NOZORDER;
         else
             hWndInsertAfter = (int)insertAfter;
-        SetWindowPos(window, hWndInsertAfter, x, y, width, height, wFlags);
+        Api.SetWindowPos(window, hWndInsertAfter, x, y, width, height, wFlags);
         windowSizes[window] = (width, height);
         return (true ,window, org_width, org_height, new_name);
     }
@@ -117,7 +141,7 @@ public static class WindowController
     {
         var window = windows.Item2;
         RECT rect;
-        GetWindowRect(window, out rect);
+        Api.GetWindowRect(window, out rect);
         var width = rect.right - rect.left;
         var height = rect.bottom - rect.top;
         if (windowSizes[window].Item1 == width && windowSizes[window].Item2 == height)
@@ -128,23 +152,23 @@ public static class WindowController
         wFlags |= SWP_NOMOVE;
         wFlags |= SWP_NOZORDER;
         var new_height = (int)((double)org_height / (double)org_width * (double)width);
-        SetWindowPos(window, 0, 0, 0, width, new_height, wFlags);
+        Api.SetWindowPos(window, 0, 0, 0, width, new_height, wFlags);
         windowSizes[window] = (width, new_height);
     }
     public static IntPtr getForegroundWindowHandle()
     {
-        return GetForegroundWindow();
+        return Api.GetForegroundWindow();
     }
     public static (int, int, int, int) getWindowPosSize(string name)
     {
-        var window = FindWindow(null, name);
+        var window = Api.FindWindow(null, name);
         return getWindowPosSize(window);
     }
 
     public static (int, int, int, int) getWindowPosSize(IntPtr window)
     {
         RECT rect;
-        GetWindowRect(window, out rect);
+        Api.GetWindowRect(window, out rect);
         return (rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
     }
 

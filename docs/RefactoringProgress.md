@@ -786,3 +786,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 両Releaseと関連テストを実行。AvatarEventChecks 33項目はB15-5と全文一致、Command 31,398、Input 742。実顔描画は未確認、SetValues境界の値検証。
 - B15で共有defaults、呼出元リストcache、モデル交換後の未適用、不正JSON/空要素を回帰付き修正。ファイル時刻cacheと空ファイル時の既存timeline保持は維持。
 - deferred runnerの既存InputSystem Editor例外はB20に残す。シーン寿命はB19。DLL配置・実アプリ操作・サブエージェントなし。
+
+## B16-1: WindowのWin32境界
+
+- 公開PInvoke/tuple/辞書は維持。内部IWindowApiと既定Win32WindowApiを追加し、既存7呼出先だけを置換。計算・戻り値の変更なし。
+- 代替APIで16項目成功。タイトル、style、半分のサイズ、負の座標、Z順、aspect、cache、foregroundを確認。旧/SDK Release成功、各0警告/0エラー。
+- 観測: xまたはy片方が0でも移動を抑制、存在しないwindowも成功、SetWindowPos失敗も成功かつ未適用sizeをcache。B16-2で別修正する。
+- Win32実行/実モニター/DLL配置なし。deferred runnerの既存InputSystem Editor診断はB20対象。

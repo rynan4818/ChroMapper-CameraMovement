@@ -302,6 +302,7 @@ internal static class Program
         InputSettingsApplyChecks.Run(Check, output, Tap);
         BookmarkDispatch(); TextInputInteractionChecks.Run(Check, canvas.transform, Keys);
         CameraModeLifecycleChecks.Run(Check, Keys);
+        CameraControlValueChecks.Run(Check);
         Application.logMessageReceived -= onLog; Check(errors == 0, "UI logs no errors: " + errors);
     }
     private static void ExpandRow(InputSettingsMenu panel, GameObject canvas, string screenshot)

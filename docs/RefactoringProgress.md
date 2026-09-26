@@ -545,3 +545,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - canOrbitCamera=true後・他mode停止前の距離/方位/仰角計算だけInitializeOrbitCoordinatesへ抽出。評価回数と演算順は保持。
 - 所有InputActionの実performed/canceledで3モード×3画面、座標維持、marker、5つの象限/上下clamp、windowなし/targetなしを34項目追加。UI cursor要求はB10-1 fixtureのprefixで抑制し、OS入力操作はしていない。
 - 元製品と抽出後のInputNative664項目/console一致。両Release/testは警告0・エラー0。artifacts/refactoring/B10-4-20260927/{before,after}。
+
+## B10-5 / Camera Controlの値処理を画面生成から分離
+
+- PasteのGUI clipboard取得順（position→rotation→clipboard）を保持し、以降の処理をApplyPastedCameraValuesへそのまま移動。Copyの書式と丸めをFormatCameraValuesへ。保存先や対象選択の優先順位は変更しない。
+- 元製品でmain/sub/layout/両flagの4状態×4項目を追加して680項目成功。抽出後にq/tab/label、不正値fallback、en-US/fr-FRの2形式を8項目追加して688項目成功。OS clipboardは読み書きせず文字列境界だけを実行。
+- 既存差異: Pasteはorigin offsetを自前でも加算してから、再びoffsetを加えるcontrollerへ渡す。Copyは現在culture、PasteはInvariantで小数点を解釈する。互換性維持の本ブロックでは両方を保持し、明示した固定値で記録した。実機で期待する操作への修正は別差分の対象。
+- 両Release/testビルド警告0・エラー0。artifacts/refactoring/B10-5-20260927/{before,after}。B10自動検証完了。入力/マウス/表示の実機確認は未実施。次はB11 Spline。

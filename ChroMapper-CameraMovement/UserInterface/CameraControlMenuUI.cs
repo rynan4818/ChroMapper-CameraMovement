@@ -128,6 +128,119 @@ namespace ChroMapper_CameraMovement.UserInterface
             Options.Instance.cameraControlUIAnchoredPosX = _cameraControlMenu.GetComponent<RectTransform>().anchoredPosition.x;
             Options.Instance.cameraControlUIAnchoredPosY = _cameraControlMenu.GetComponent<RectTransform>().anchoredPosition.y;
         }
+        private void ApplyPastedCameraValues(string cp, Vector3 position, Vector3 rotation)
+        {
+            string[] text;
+            bool tabFormat = true;
+            if (Regex.IsMatch(cp, "^q_"))
+            {
+                cp = Regex.Replace(cp, "^q_", "");
+                text = Regex.Split(cp, "_");
+                tabFormat = false;
+            }
+            else
+            {
+                text = Regex.Split(cp, "\t");
+            }
+            float res, px, py, pz, rx, ry, rz, fov;
+            int i = 0;
+            if (text.Length > 8 || !(text.Length > 4 && float.TryParse(text[4], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res)))
+                i++;
+            if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
+            {
+                px = res;
+            }
+            else
+            {
+                px = position.x;
+            }
+            i++;
+            if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
+            {
+                py = res;
+            }
+            else
+            {
+                py = position.y;
+            }
+            i++;
+            if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
+            {
+                pz = res;
+            }
+            else
+            {
+                pz = position.z;
+            }
+            i++;
+            var new_position = new Vector3(px, py, pz) + new Vector3(Options.Instance.originXoffset, Options.Instance.originYoffset, Options.Instance.originZoffset);
+            Vector3 new_rotation;
+            if (tabFormat && text.Length > i && Regex.IsMatch(text[i], "true", RegexOptions.IgnoreCase))
+            {
+                var direction = movementController.AvatarPositionGet() - new_position;
+                var lookRotation = Quaternion.LookRotation(direction);
+                new_rotation = lookRotation.eulerAngles;
+                i += 3;
+            }
+            else
+            {
+                if (tabFormat)
+                    i++;
+                if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
+                {
+                    rx = res;
+                }
+                else
+                {
+                    rx = rotation.x;
+                }
+                i++;
+                if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
+                {
+                    ry = res;
+                }
+                else
+                {
+                    ry = rotation.y;
+                }
+                i++;
+                if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
+                {
+                    rz = res;
+                }
+                else
+                {
+                    rz = rotation.z;
+                }
+                new_rotation = new Vector3(rx, ry, rz);
+            }
+            i++;
+            if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
+            {
+                fov = res;
+            }
+            else
+            {
+                fov = movementController.CameraFOVGet();
+            }
+            movementController.CameraPositionAndRotationSet(new_position, new_rotation);
+            movementController.CameraFOVSet(fov);
+        }
+
+        private static string FormatCameraValues(Vector3 position, Vector3 rotation, float fov, bool qFormat)
+        {
+            string text;
+            if (qFormat)
+            {
+                text = $"q_{position.x.ToString("0.##")}_{position.y.ToString("0.##")}_{position.z.ToString("0.##")}_{rotation.x.ToString("0.#")}_{rotation.y.ToString("0.#")}_{rotation.z.ToString("0.#")}_{fov.ToString("0.#")}";
+            }
+            else
+            {
+                text = $"{position.x.ToString("0.##")}\t{position.y.ToString("0.##")}\t{position.z.ToString("0.##")}\tFALSE\t{rotation.x.ToString("0.#")}\t{rotation.y.ToString("0.#")}\t{rotation.z.ToString("0.#")}\t{fov.ToString("0.#")}";
+            }
+            return text;
+        }
+
         public void AddMenu(CanvasGroup topBarCanvas)
         {
             movementController = Plugin.movement;
@@ -337,101 +450,7 @@ namespace ChroMapper_CameraMovement.UserInterface
                 var position = movementController.CameraPositionGet();
                 var rotation = movementController.CameraTransformGet().eulerAngles;
                 var cp = GUIUtility.systemCopyBuffer;
-                string[] text;
-                bool tabFormat = true;
-                if (Regex.IsMatch(cp, "^q_"))
-                {
-                    cp = Regex.Replace(cp, "^q_", "");
-                    text = Regex.Split(cp, "_");
-                    tabFormat = false;
-                }
-                else
-                {
-                    text = Regex.Split(cp, "\t");
-                }
-                float res, px, py, pz, rx, ry, rz, fov;
-                int i = 0;
-                if (text.Length > 8 || !(text.Length > 4 && float.TryParse(text[4], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res)))
-                    i++;
-                if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
-                {
-                    px = res;
-                }
-                else
-                {
-                    px = position.x;
-                }
-                i++;
-                if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
-                {
-                    py = res;
-                }
-                else
-                {
-                    py = position.y;
-                }
-                i++;
-                if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
-                {
-                    pz = res;
-                }
-                else
-                {
-                    pz = position.z;
-                }
-                i++;
-                var new_position = new Vector3(px, py, pz) + new Vector3(Options.Instance.originXoffset, Options.Instance.originYoffset, Options.Instance.originZoffset);
-                Vector3 new_rotation;
-                if (tabFormat && text.Length > i && Regex.IsMatch(text[i], "true", RegexOptions.IgnoreCase))
-                {
-                    var direction = movementController.AvatarPositionGet() - new_position;
-                    var lookRotation = Quaternion.LookRotation(direction);
-                    new_rotation = lookRotation.eulerAngles;
-                    i += 3;
-                }
-                else
-                {
-                    if (tabFormat)
-                        i++;
-                    if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
-                    {
-                        rx = res;
-                    }
-                    else
-                    {
-                        rx = rotation.x;
-                    }
-                    i++;
-                    if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
-                    {
-                        ry = res;
-                    }
-                    else
-                    {
-                        ry = rotation.y;
-                    }
-                    i++;
-                    if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
-                    {
-                        rz = res;
-                    }
-                    else
-                    {
-                        rz = rotation.z;
-                    }
-                    new_rotation = new Vector3(rx, ry, rz);
-                }
-                i++;
-                if (text.Length > i && float.TryParse(text[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out res))
-                {
-                    fov = res;
-                }
-                else
-                {
-                    fov = movementController.CameraFOVGet();
-                }
-                movementController.CameraPositionAndRotationSet(new_position, new_rotation);
-                movementController.CameraFOVSet(fov);
+                ApplyPastedCameraValues(cp, position, rotation);
             });
             UI.MoveTransform(cameraControlMenuPasteButton.transform, 35, 20, 0, 1, 365, -40);
 
@@ -440,15 +459,7 @@ namespace ChroMapper_CameraMovement.UserInterface
                 var positon = movementController.CameraPositionGet();
                 var rotation = movementController.CameraTransformGet().eulerAngles;
                 var fov = movementController.CameraFOVGet();
-                string text;
-                if (Options.Instance.qFormat)
-                {
-                    text = $"q_{positon.x.ToString("0.##")}_{positon.y.ToString("0.##")}_{positon.z.ToString("0.##")}_{rotation.x.ToString("0.#")}_{rotation.y.ToString("0.#")}_{rotation.z.ToString("0.#")}_{fov.ToString("0.#")}";
-                }
-                else
-                {
-                    text = $"{positon.x.ToString("0.##")}\t{positon.y.ToString("0.##")}\t{positon.z.ToString("0.##")}\tFALSE\t{rotation.x.ToString("0.#")}\t{rotation.y.ToString("0.#")}\t{rotation.z.ToString("0.#")}\t{fov.ToString("0.#")}";
-                }
+                string text = FormatCameraValues(positon, rotation, fov, Options.Instance.qFormat);
                 GUIUtility.systemCopyBuffer = text;
             });
             UI.MoveTransform(cameraControlMenuCopyButton.transform, 60, 20, 0, 1, 420, -40);

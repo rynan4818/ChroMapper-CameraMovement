@@ -1,0 +1,23 @@
+{
+  "Block": "B10-5",
+  "Date": "2026-09-27T07:14:53.6268155+09:00",
+  "BaselineCommit": "772a61af34b6d4f709694aa8d7dd61ee7566105f",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release and related tests: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "OBSERVE InputQueue shutdown with end/select: before=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; afterRelease=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; pendingUIOwners=0/4; afterReset=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; nativeDisabled=True\r\nOBSERVE camera Default Shutdown while plugin-on and entry held: peersEnabled=True; trace=entry:before,zRotResetActiveAction,moveActiveAction,elevateActiveAction,rotActiveAction,entry:after\r\nOBSERVE camera Plus Shutdown while plugin-on and entry held: peersEnabled=True; trace=entry:before,scrollActiveAction,moveActiveAction,rotActiveAction,posActiveAction,zRotActiveAction,entry:after\r\nOBSERVE camera Orbit Shutdown while plugin-on and entry held: peersEnabled=True; trace=entry:before,orbitSubActiveAction,orbitZrotActiveAction,moveActiveAction,rotActiveAction,zoomActiveAction,mouseMoveAction,entry:after\r\nPASS input native checks=688",
+      "BeforePhase": null,
+      "AfterPhase": "after"
+    }
+  ],
+  "AddedChecks": 24,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B10-5-20260927",
+  "ValidationBoundary": [
+    "Isolated Unity; no real ChroMapper operation, DLL deployment or subagents.",
+    "Before: public camera target/value checks PASS 680. After: +8 extracted clipboard-boundary checks PASS 688; no actual OS clipboard reads/writes.",
+    "Preserved existing extra origin offset in Paste and current-culture Copy/invariant Paste asymmetry; behavior fixes are not mixed into extraction."
+  ]
+}

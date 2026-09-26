@@ -848,3 +848,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 製品変更なし。Updateでカメラのみ・時刻とカメラ同時・安定状態を追加し、送信呼出0/1/2回の既存動作を固定。Input760項目成功、product buildはB17-2の両経路を参照。
 - OscControllerは23→25項目の実loopbackで状態遷移と出力が確認でき、現状維持。Encoder/DataTypesは全ソースを確認し外部由来のアルゴリズムを変更しない。ASCII固定送信/単一thread/上限をOscBoundaryに記録。
 - 出典元はCameraPlusとOscJack。現在のupstreamのライセンス表示を参照し、取り込み時のcommit不明は不明のまま保持。ライセンス資産全体の確認はB20。外部機器・broadcast・DLL配置なし。
+
+## B18-1: パッケージ命名の分離
+
+- 名前・タグ置換・拡張子・Map ID抽出をPackageExportNamingへ同文移動。公開定数/DTO/Controller入口は維持、旧csproj Compileを同時更新。
+- 新規PackageExportChecks 39項目の前後全文一致。3形式の配置、ZIPとfolderのJSON byte一致、UTF8 BOM、metadata先頭/既存値除去、Movementsと未知値保持、元file不変、parse失敗で既存ZIP保護を確認。両Release成功。
+- 観測: previewは未正規化Map ID、NaN BPMが通る、名前..が通る。現時点では既存動作として固定し、出力計画分離後に別修正する。隔離fixtureのみ使用。

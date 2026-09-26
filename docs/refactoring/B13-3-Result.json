@@ -1,0 +1,30 @@
+{
+  "Block": "B13-3",
+  "Date": "2026-09-27T07:53:30.8483187+09:00",
+  "BaselineCommit": "e26204e05ca2bffc4ea6308bb8ab175952991a58",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release and related tests: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "CommandCheckNative",
+      "Before": "EXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: avatar\r\nEXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: bookmarkWidth\r\nPASS Options persistence characterization (public facade, isolated path)\r\nOBSERVE mini resources: ready=True; image=True/True/True; size=656x369; depth=32; AA=1; aspect=1.777778\r\nPASS command/native checks=31390",
+      "After": "EXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: avatar\r\nEXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: bookmarkWidth\r\nPASS Options persistence characterization (public facade, isolated path)\r\nOBSERVE mini resources: ready=True; image=True/True/True; size=656x369; depth=32; AA=1; aspect=1.777778\r\nPASS command/native checks=31390",
+      "BeforePhase": "../B13-2-20260927/after",
+      "AfterPhase": "after"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS VRM load checks=12",
+      "BeforePhase": null,
+      "AfterPhase": "loader"
+    }
+  ],
+  "AddedChecks": 2,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B13-3-20260927",
+  "ValidationBoundary": [
+    "Regression failed against old code at apply-failure busy/partial-model assertion; passes after fix.",
+    "Reader and mesh/option methods controlled; no real VRM file or rendering test.",
+    "No DLL deployment or subagents."
+  ]
+}

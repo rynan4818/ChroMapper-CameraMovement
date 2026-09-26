@@ -643,3 +643,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 実RuntimeGltfInstanceとTaskCompletionSourceによるdeferred検査10項目。読込中の二重要求、成功時の割当/順序/layer、reader例外、旧modelのDestroy、失敗後再試行を確認。mesh/option更新はspyで、ファイルdecoderや実表示の検査ではない。
 - 追加の例外試験でAvatarOptionLoadが失敗するとTaskはfaultedなのにloadActiveがtrueのままになる既存問題を再現。OBSERVEとして固定し、次ブロックで正常期待へ変更する。
 - CommandCheckNative 31,390項目はB13-1後とconsole一致。両Releaseと検査build警告0/エラー0。[B13-2-Result.json](refactoring/B13-2-Result.json)。配置なし。
+
+
+## B13-3: VRM反映失敗時の復帰（2026-09-27）
+
+- B13-2で再現したbusy残留を修正。ApplyLoadedModelをtry/catch/finallyで囲み、例外時は部分modelをDestroyしてavatarをnullへ戻す。例外自体は従来どおりTaskへ伝播し、finallyでloadActiveを解除する。
+- 正常期待に変更した検査は修正前に失敗（`before`）。修正後は専用12項目成功し、次frameでのmodel破棄と再試行成功まで確認した。
+- CommandCheckNative 31,390項目consoleはB13-2後と一致。両Releaseと関連検査build警告0/エラー0。[B13-3-Result.json](refactoring/B13-3-Result.json)。
+- 外部VRM reader/mesh/option適用は制御された境界。実ファイルのdecodeや実画面ではない。次はシーン終了と遅延完了の所有関係。配置なし。

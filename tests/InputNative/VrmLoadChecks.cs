@@ -62,10 +62,16 @@ internal static class VrmLoadChecks
             while(!retried.IsCompleted)yield return null;
             Check(!retried.IsFaulted&&VRMAvatarController.avatar==retry&&!VRMAvatarController.loadActive,"retry after failure succeeds");
             failApply=true;
-            Task applyFailure=loader.LoadModelAsync(p=>Task.FromResult(Model()));
+            var broken=Model();
+            Task applyFailure=loader.LoadModelAsync(p=>Task.FromResult(broken));
             while(!applyFailure.IsCompleted)yield return null;
-            Check(applyFailure.IsFaulted&&VRMAvatarController.loadActive,"OBSERVE apply failure leaves busy set");
-            Console.WriteLine("OBSERVE VRM apply failure: busy="+VRMAvatarController.loadActive);
+            Check(applyFailure.IsFaulted&&!VRMAvatarController.loadActive&&VRMAvatarController.avatar==null,"apply failure releases busy and partial model");
+            yield return null;
+            Check(broken==null,"partial model destroyed after apply failure");
+            failApply=false;
+            var recovered=Model();Task recovery=loader.LoadModelAsync(p=>Task.FromResult(recovered));
+            while(!recovery.IsCompleted)yield return null;
+            Check(!recovery.IsFaulted&&VRMAvatarController.avatar==recovered&&!VRMAvatarController.loadActive,"retry after apply failure succeeds");
             Console.WriteLine("PASS VRM load checks="+count);
         }
         finally

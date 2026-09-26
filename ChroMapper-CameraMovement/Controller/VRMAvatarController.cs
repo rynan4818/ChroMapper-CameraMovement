@@ -64,8 +64,21 @@ namespace ChroMapper_CameraMovement.Controller
                 loadActive = false;
                 return;
             }
-            ApplyLoadedModel();
-            loadActive = false;
+            try
+            {
+                ApplyLoadedModel();
+            }
+            catch
+            {
+                if (avatar != null)
+                    GameObject.Destroy(avatar.gameObject);
+                avatar = null;
+                throw;
+            }
+            finally
+            {
+                loadActive = false;
+            }
         }
 
         private static void ApplyLoadedModel()

@@ -66,11 +66,26 @@ internal static class PackageExportChecks
         string writeFailure=Path.Combine(area,"write-failure.zip");File.WriteAllText(writeFailure,"keep old");failed=false;
         try {PackageExportWriter.WriteZip(plan,writeFailure,stream=>{var b=Encoding.UTF8.GetBytes("partial");stream.Write(b,0,b.Length);throw new IOException("owned writer failure");});}
         catch(IOException){failed=true;}
-        Check(failed&&File.ReadAllText(writeFailure)=="partial","OBSERVE write failure destroys old ZIP");
+        Check(failed&&File.ReadAllText(writeFailure)=="keep old","write failure preserves old ZIP");
         string folderFailure=Path.Combine(area,"folder-failure");Directory.CreateDirectory(folderFailure);failed=false;
         try {PackageExportWriter.WriteDirectory(plan,folderFailure,(path,text)=>{File.WriteAllText(path,"partial");throw new IOException("owned writer failure");});}
         catch(IOException){failed=true;}
-        Check(failed&&Directory.GetFiles(folderFailure,"*",SearchOption.AllDirectories).Length==1,"OBSERVE write failure leaves partial folder");
+        Check(failed&&Directory.GetFileSystemEntries(folderFailure).Length==0,"write failure removes partial folder");
+        string newZip=Path.Combine(area,"failed-new.zip");failed=false;
+        try{PackageExportWriter.WriteZip(plan,newZip,stream=>{stream.WriteByte(1);throw new IOException("owned new-output failure");});}catch(IOException){failed=true;}
+        Check(failed&&!File.Exists(newZip),"new failed ZIP is not published");
+        using(var locked=new FileStream(writeFailure,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+        {
+            failed=false;try{PackageExportWriter.WriteZip(plan,writeFailure);}catch(IOException){failed=true;}
+            Check(failed&&locked.Length==8,"locked destination remains intact");
+        }
+        Check(!Directory.GetFileSystemEntries(area,".cm-*").Any(),"temporary ZIPs are removed after write and commit failures");
+        var priorDirectory=Environment.CurrentDirectory;
+        try {Environment.CurrentDirectory=area;var relative=PackageExportWriter.WriteDirectory(plan,"relative");Check(!Path.IsPathRooted(relative)&&relative.StartsWith("relative"+Path.DirectorySeparatorChar)&&Directory.Exists(relative),"relative output return contract preserved");}
+        finally {Environment.CurrentDirectory=priorDirectory;}
+        request.NamingMode=Export.NamingModeCustom;request.CustomFormat="..";plan=PackageExportPlan.Create(request,source);failed=false;
+        try{PackageExportWriter.WriteDirectory(plan,folderFailure);}catch(InvalidDataException){failed=true;}
+        Check(failed&&Directory.GetFileSystemEntries(folderFailure).Length==0,"dot-dot output is rejected before creating files");
         Console.WriteLine("PASS package export checks="+count);yield break;
     }
 }

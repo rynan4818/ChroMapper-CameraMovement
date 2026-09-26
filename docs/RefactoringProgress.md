@@ -320,3 +320,21 @@ CoreInputBindingChecksを追加し、変更前後ともInputNative **558項目�
 新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。詳細は [B04-3-Result.json](refactoring/B04-3-Result.json)、ログは `artifacts/refactoring/B04-3-20260926/{before,after}`。実アプリ操作・配置は未実施。開発時のソース案内も新しい責務へ追従した。
 
 次は **B04-4 — 実行時判定とcallbackの未検査経路を確認し、維持する責務を記録**。
+
+## B04-4 — 実行時判定と停止中callbackの接続確認（2026-09-26）
+
+状態: 自動検証・責務レビュー完了。開始点はB04-3 `3dc6512`。製品コードは変更せず、B04の入力整理を完了した。終了時の既存問題はB19に残す。
+
+CoreInputRuntimeChecksを追加し、InputNative **598項目成功**（追加40）。Reasonのnull/捕捉/機能無効/文字入力/scope/Normal/Cameraの優先順位、+Utils追跡復元、internal axisの全consumer集約、Timeline例外、停止済みhandlerのWrapExisting反復・owner解除・performed/canceled各1回・Clear後再登録を確認した。最後の経路はホスト本体を抑止せず実行し、callback、キュー、patch、設定、カメラ参照を復元する。
+
+テストbuildは警告0・エラー0。製品は変更していないためB04-3の新旧Release成功結果が適用でき、不要な再ビルドは行わなかった。CoreはB00と同一hash。詳細は [B04-4-Result.json](refactoring/B04-4-Result.json)、ログは `artifacts/refactoring/B04-4-20260926/verification`。実アプリ操作・配置は未実施。
+
+### B04で維持した責務
+
+- CoreInputPolicy.Reasonは短絡評価の順が仕様。状態snapshotを先に作ると、不要なOptions/Current読込や条件評価が発生するため、そのまま維持する。
+- EffectiveRuleの通常操作・internal axis・Timeline・+Utilsは依存条件が異なる。共通の規則engineへ置換しない。
+- CoreInputCallbackPatchは約60行で、delegate置換と二重wrap防止・canceled転送・Clear後の追跡解除が一体。もう一つのmanagerへ分割しない。
+- CameraInputBindingsはInputActionの登録・binding構築・再構築・修飾キーの厳密一致を所有する。既存のNativeCallbacks/PluginBindings/Applyに加えB04の入力検査が成功しており、再bind順と所有は現状維持。各カメラ自身の破棄・切替はB10以降で確認する。
+- UIのキュー状態とfocus状態は現時点で同じ寿命。要求登録・送信・演算を分けた範囲に留め、Shutdownの責務はB19で改めて扱う。
+
+次は **B05-1 — Bookmarkのホスト反射APIへのアクセスを集約**。

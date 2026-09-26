@@ -308,3 +308,15 @@ TextInputInteractionChecksを追加し、変更前後ともInputNative **506項�
 新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。詳細は [B04-2-Result.json](refactoring/B04-2-Result.json)、最終ログは `artifacts/refactoring/B04-2-20260926/{before,after-final}`。実機IME・マウス操作は未確認、配置未実施。
 
 次は **B04-3 — 本体キーの表示・競合判定と実行時の遮断判定の分離**。
+
+## B04-3 — キー表示・競合判定を実行時の制限から分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB04-2 `376c767`。
+
+CoreInputPolicyのBindings/Expand/Conflictとdefault CMInputの所有をCoreInputBindingInfoへ移した。従来の入口は委譲として残し、Reason/EffectiveRule/Status/OverlapはPolicy側を維持する。iteratorの遅延実行、binding展開、警告の順序・重複排除、DisposeでCapturingを先に解除する順序は変えない。旧csprojにも新ファイルを登録した。
+
+CoreInputBindingChecksを追加し、変更前後ともInputNative **558項目成功**（追加52）。空・単一・連続composite・Modifier/2D・override・既定path、投影値の独立性、plugin/nativeの異なるmodifier一致条件、カテゴリ、警告順、defaultと現在値の重複抑止、Dispose後のdefault再生成を確認した。private cache名には依存せず、facadeと実InputActionAssetで検査する。元host・captureをfinally復元する。
+
+新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。詳細は [B04-3-Result.json](refactoring/B04-3-Result.json)、ログは `artifacts/refactoring/B04-3-20260926/{before,after}`。実アプリ操作・配置は未実施。開発時のソース案内も新しい責務へ追従した。
+
+次は **B04-4 — 実行時判定とcallbackの未検査経路を確認し、維持する責務を記録**。

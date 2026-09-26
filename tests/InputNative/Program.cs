@@ -87,7 +87,7 @@ internal static class Program
             installer = Inactive<CMInputCallbackInstaller>("Native installer");
             typeof(CMInputCallbackInstaller).GetField("instance", flags).SetValue(null, installer);
             ShortcutDisplayChecks.Run(Check);
-            Persistence(); InputSettingsPersistenceChecks.Run(Check, output); NativeCallbacks(); InputQueueChecks.Run(Check, () => Call(installer, "Update")); PluginBindings(); Panels();
+            Persistence(); InputSettingsPersistenceChecks.Run(Check, output); NativeCallbacks(); InputQueueChecks.Run(Check, () => Call(installer, "Update")); CoreInputBindingChecks.Run(Check); PluginBindings(); Panels();
             File.WriteAllText(Path.Combine(output, "result.txt"), "PASS input native checks=" + checks);
             Console.WriteLine("PASS input native checks=" + checks);
             return 0;

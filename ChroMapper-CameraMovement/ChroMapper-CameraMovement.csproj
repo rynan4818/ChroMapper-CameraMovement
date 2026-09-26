@@ -178,6 +178,7 @@
     <Compile Include="Input\ShortcutCatalog.cs" />
     <Compile Include="Input\ShortcutBinding.cs" />
     <Compile Include="Input\CameraInputBindings.cs" />
+    <Compile Include="Input\CoreInputBindingInfo.cs" />
     <Compile Include="Input\CoreInputPolicy.cs" />
     <Compile Include="Input\BookmarkShortcuts.cs" />
     <Compile Include="HarmonyPatches\CoreInputCallbackPatch.cs" />

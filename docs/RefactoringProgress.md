@@ -156,3 +156,20 @@ BookmarkMenuUIの5ボタンで重複していた登録・追記をprivate ApplyQ
 新旧Releaseビルド（旧形式はLangVersion=latest）と関連2テストのビルドは警告0・エラー0。旧形式の後にSDK Rebuildを行い、Core DLLがB00のSHA-256と一致した状態で検証した。別担当の差分レビューは指摘なし。詳細は [B01-2-Result.json](refactoring/B01-2-Result.json)、ログは `artifacts/refactoring/B01-2-20260926/{before,after}`。
 
 検査は隔離Unity上の結果であり、実ChroMapperの操作・配置・package生成は行っていない。導入済みDLLのSHA-256は変更前と一致。次は **B01-3 — テキスト入力の生成と操作登録の分離**。
+
+## B01-3 — 入力欄の生成と操作登録を分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB01-2のコミット`0fe4d55`。B01の小さいUI重複整理は完了。
+
+UI.AddTextInputから、選択・選択解除・編集終了とfocusMoveListへの登録をprivate RegisterTextInputInteractionへそのまま移した。見た目の構築と入力制御への参加箇所を分け、後続B04で追いやすくした。公開overload、onValueChangedからの登録順、roundDigits、例外、副作用は保持する。新しいクラスや一般化したUI基盤は追加しない。
+
+新旧Release（旧形式はLangVersion=latest）と関連2テストのビルドは警告0・エラー0。隔離UnityでCommandCheckNative 31,109項目、InputNative 106項目成功。同一処理の移動なので既存検査を再利用した。ログは `artifacts/refactoring/B01-3-20260926/after`、ハッシュ等は [B01-3-Result.json](refactoring/B01-3-Result.json)。実アプリ操作・配置・package再生成は未実施。
+
+### B01で確認の結果、現状維持とした箇所
+
+- AddButton / AddLabel / AddCheckbox / AddDropdown / MoveTransformは既に小さい責務であり、追加factoryへ分ける利益が小さいため維持する。
+- Slider / Toggle系の差は用途や通知の違いがある。画面固有labelにもanchor、richText、raycastの差があり、見かけの類似だけで統合しない。
+- PackageExportの行生成は出力操作との検査が必要なため、担当のB18で評価する。
+- UI.cs全体の入力状態・終了処理は未完了。B04 / B19で扱う。Bookmark本体・エディターの責務も各担当ブロックに残す。
+
+次は **B02-1 — Optionsの保存モデルと読み書き境界の分離**。既存ファイル形式と不正値の処理を変更前に検査する。

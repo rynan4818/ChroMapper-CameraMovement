@@ -547,6 +547,12 @@ namespace ChroMapper_CameraMovement.UserInterface
             textInput.InputField.textComponent.alignment = alignment;
             textInput.InputField.textComponent.fontSize = fontSize;
             textInput.InputField.onValueChanged.AddListener(onChange);
+            RegisterTextInputInteraction(textInput, roundDigits);
+            return textInput;
+        }
+
+        private static void RegisterTextInputInteraction(UITextInput textInput, int? roundDigits)
+        {
             textInput.InputField.onEndEdit.AddListener(delegate {
                 EndTextInputLock();
             });
@@ -557,7 +563,6 @@ namespace ChroMapper_CameraMovement.UserInterface
                 BeginTextInputLock(textInput);
             });
             focusMoveList.Add(textInput, new TextInputState { RoundDigits = roundDigits });
-            return textInput;
         }
 
         public static void SetTextInputFocusMove(UITextInput textInput, UITextInput nextInput)

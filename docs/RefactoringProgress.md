@@ -635,3 +635,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 通常AvatarはY/ZをoriginMatchOffsetで上書き、VRMは加算する既存差を固定した。今回の共通化で修正していない。root重複も互換性のため残す。
 - 最終両Release/テストbuild警告0/エラー0（検査初版のobject比較warningはGameObject castで解消）。実モデルファイル読込、animation/mesh表示は未検証。ロード境界は次ブロック。
 - [B13-1-Result.json](refactoring/B13-1-Result.json)。DLL配置・サブエージェントなし。
+
+
+## B13-2: VRM読込と反映の境界（2026-09-27）
+
+- 公開LoadModelAsyncは維持し、internal reader overload、実VrmUtility呼出、ApplyLoadedModelに責務を分離。外部DLL版・material generatorの種類・反映順は変更していない。
+- 実RuntimeGltfInstanceとTaskCompletionSourceによるdeferred検査10項目。読込中の二重要求、成功時の割当/順序/layer、reader例外、旧modelのDestroy、失敗後再試行を確認。mesh/option更新はspyで、ファイルdecoderや実表示の検査ではない。
+- 追加の例外試験でAvatarOptionLoadが失敗するとTaskはfaultedなのにloadActiveがtrueのままになる既存問題を再現。OBSERVEとして固定し、次ブロックで正常期待へ変更する。
+- CommandCheckNative 31,390項目はB13-1後とconsole一致。両Releaseと検査build警告0/エラー0。[B13-2-Result.json](refactoring/B13-2-Result.json)。配置なし。

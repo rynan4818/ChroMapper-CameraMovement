@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using System.IO;
 using VRM;
 using VRMShaders;
@@ -22,7 +23,18 @@ namespace ChroMapper_CameraMovement.Controller
         public static bool loadActive { set; get; } = false;
         public static List<(Transform, Vector3, Quaternion, Vector3)> defaultTransform { set; get; }
         public static BlendShapeController blendShapeController { set; get; }
-        public async Task LoadModelAsync()
+        public Task LoadModelAsync()
+        {
+            return LoadModelAsync(LoadRuntimeModelAsync);
+        }
+
+        private static Task<RuntimeGltfInstance> LoadRuntimeModelAsync(string path)
+        {
+            VrmUtility.MaterialGeneratorCallback materialCallback = (glTF_VRM_extensions vrm) => new VRMUrpMaterialDescriptorGenerator(vrm);
+            return VrmUtility.LoadAsync(path, new RuntimeOnlyAwaitCaller(), materialCallback);
+        }
+
+        internal async Task LoadModelAsync(Func<string, Task<RuntimeGltfInstance>> loadModel)
         {
             if (loadActive)
                 return;
@@ -37,10 +49,9 @@ namespace ChroMapper_CameraMovement.Controller
                 GameObject.Destroy(avatar.gameObject);
                 avatar = null;
             }
-            VrmUtility.MaterialGeneratorCallback materialCallback = (glTF_VRM_extensions vrm) => new VRMUrpMaterialDescriptorGenerator(vrm);
             try
             {
-                avatar = await VrmUtility.LoadAsync(Options.Instance.avatarFileName, new RuntimeOnlyAwaitCaller(), materialCallback);
+                avatar = await loadModel(Options.Instance.avatarFileName);
             }
             catch
             {
@@ -53,13 +64,18 @@ namespace ChroMapper_CameraMovement.Controller
                 loadActive = false;
                 return;
             }
+            ApplyLoadedModel();
+            loadActive = false;
+        }
+
+        private static void ApplyLoadedModel()
+        {
             avatar.EnableUpdateWhenOffscreen();
             avatar.ShowMeshes();
             UnityUtility.AllSetLayer(avatar.gameObject, CameraMovementController.avatarLayer);
             AvatarTransformSet();
             AvatarOptionLoad();
             SpringBoneEnable();
-            loadActive = false;
         }
 
         public static void AvatarOptionLoad()

@@ -101,12 +101,7 @@ namespace ChroMapper_CameraMovement.Controller
                 m_blink.enabled = Options.Instance.avatarBlinker;
             if (Options.Instance.avatarAnimation && animation && animation.clip != null)
                 animation.enabled = Options.Instance.avatarAnimation;
-            defaultTransform = new List<(Transform, Vector3, Quaternion, Vector3)>
-            {
-                (avatar.Root.transform, avatar.Root.transform.position, avatar.Root.transform.rotation, avatar.Root.transform.localScale)
-            };
-            foreach (var tarns in avatar.Root.GetComponentsInChildren<Transform>())
-                defaultTransform.Add((tarns, tarns.position, tarns.rotation, tarns.localScale));
+            defaultTransform = UnityUtility.CaptureTransforms(avatar.Root);
         }
         public static void SpringBoneEnable()
         {
@@ -116,12 +111,7 @@ namespace ChroMapper_CameraMovement.Controller
 
         public static void SetDefaultTransform()
         {
-            foreach (var trans in defaultTransform)
-            {
-                trans.Item1.position = trans.Item2;
-                trans.Item1.rotation = trans.Item3;
-                trans.Item1.localScale = trans.Item4;
-            }
+            UnityUtility.RestoreTransforms(defaultTransform);
         }
 
         public static void AvatarEnable()

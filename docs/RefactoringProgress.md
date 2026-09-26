@@ -626,3 +626,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - B12第一段階を終了。公開static/APIを残し、preview保存・入力接続準備・モデル要求・再生更新の境界を用意した。Start/Reloadのscene構築を一括移動せず、残る所有関係はB19で整理する。
 - B04/B10で再現済みの終了後blocker残留、入力canceledによるpeer再有効化はB19へ継続。実モデル・完全なStart/Reload・再入場は未確認。これらの成功を前提にした変更はしていない。
 - [B12-5-Result.json](refactoring/B12-5-Result.json)。DLL配置・実機操作・サブエージェントなし。次はB13。
+
+
+## B13-1: モデルpose保存・復元（2026-09-27）
+
+- UnityUtilityへCaptureTransforms/RestoreTransformsを追加し、通常Avatar・Saber・VRMの重複を置換。公開List/tuple型は維持。先頭root＋GetComponentsInChildrenのroot重複、非active子の除外、world position/rotationとlocalScaleの復元順も維持。
+- 通常Avatar再利用と実RuntimeGltfInstanceに16項目を追加。固定offset/scale、保存子の復元、表示/非表示、モデルなしを変更前に検証し、変更後のCommandCheckNative 31,390項目consoleが一致。InputNative 733もB12節目と一致。
+- 通常AvatarはY/ZをoriginMatchOffsetで上書き、VRMは加算する既存差を固定した。今回の共通化で修正していない。root重複も互換性のため残す。
+- 最終両Release/テストbuild警告0/エラー0（検査初版のobject比較warningはGameObject castで解消）。実モデルファイル読込、animation/mesh表示は未検証。ロード境界は次ブロック。
+- [B13-1-Result.json](refactoring/B13-1-Result.json)。DLL配置・サブエージェントなし。

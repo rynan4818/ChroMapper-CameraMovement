@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ChroMapper_CameraMovement.Util
@@ -49,6 +50,27 @@ namespace ChroMapper_CameraMovement.Util
                 return new Quaternion(Mathf.Lerp(from.x, to.x, percent), Mathf.Lerp(from.y, to.y, percent), Mathf.Lerp(from.z, to.z, percent), Mathf.Lerp(from.w, to.w, percent));
             else
                 return new Quaternion(Mathf.Lerp(from.x, -to.x, percent), Mathf.Lerp(from.y, -to.y, percent), Mathf.Lerp(from.z, -to.z, percent), Mathf.Lerp(from.w, -to.w, percent));
+        }
+        internal static List<(Transform Target, Vector3 Position, Quaternion Rotation, Vector3 Scale)> CaptureTransforms(GameObject root)
+        {
+            var transforms = new List<(Transform, Vector3, Quaternion, Vector3)>
+            {
+                (root.transform, root.transform.position, root.transform.rotation, root.transform.localScale)
+            };
+            // Keep the existing root entry and active-child traversal order.
+            foreach (var child in root.GetComponentsInChildren<Transform>())
+                transforms.Add((child, child.position, child.rotation, child.localScale));
+            return transforms;
+        }
+
+        internal static void RestoreTransforms(IEnumerable<(Transform Target, Vector3 Position, Quaternion Rotation, Vector3 Scale)> transforms)
+        {
+            foreach (var pose in transforms)
+            {
+                pose.Target.position = pose.Position;
+                pose.Target.rotation = pose.Rotation;
+                pose.Target.localScale = pose.Scale;
+            }
         }
         public static IEnumerator AssetLoadCoroutine(string assetFile, string name, int setLayer, Action<bool, GameObject> result)
         {

@@ -438,12 +438,7 @@ namespace ChroMapper_CameraMovement.Component
                         {
                             currentAvatarFile = Options.Instance.avatarFileName;
                             avatarModel = model;
-                            avatarDefaultTransform = new List<(Transform, Vector3, Quaternion, Vector3)>
-                            {
-                                (avatarModel.transform, avatarModel.transform.position, avatarModel.transform.rotation, avatarModel.transform.localScale)
-                            };
-                            foreach (var tarns in avatarModel.GetComponentsInChildren<Transform>())
-                                avatarDefaultTransform.Add((tarns, tarns.position, tarns.rotation, tarns.localScale));
+                            avatarDefaultTransform = UnityUtility.CaptureTransforms(avatarModel);
                         }
                         else
                             avatarModel = null;
@@ -461,12 +456,7 @@ namespace ChroMapper_CameraMovement.Component
             else
             {
                 customAvatarLoad = 2;
-                foreach (var trans in avatarDefaultTransform)
-                {
-                    trans.Item1.position = trans.Item2;
-                    trans.Item1.rotation = trans.Item3;
-                    trans.Item1.localScale = trans.Item4;
-                }
+                UnityUtility.RestoreTransforms(avatarDefaultTransform);
                 avatarModel.transform.localScale = new Vector3(Options.Instance.avatarScale, Options.Instance.avatarScale, Options.Instance.avatarScale) * Options.Instance.avatarCameraScale;
                 var avatarPosition = new Vector3(Options.Instance.originXoffset, Options.Instance.originYoffset + Options.Instance.avatarYoffset, Options.Instance.originZoffset) * Options.Instance.avatarCameraScale;
                 avatarPosition.y = Options.Instance.originMatchOffsetY;
@@ -504,12 +494,7 @@ namespace ChroMapper_CameraMovement.Component
                         {
                             currentSaberFile = saberFile;
                             saberModel = model;
-                            saberDefaultTransform = new List<(Transform, Vector3, Quaternion, Vector3)>
-                            {
-                                (saberModel.transform, saberModel.transform.position, saberModel.transform.rotation, saberModel.transform.localScale)
-                            };
-                            foreach (var tarns in saberModel.GetComponentsInChildren<Transform>())
-                                saberDefaultTransform.Add((tarns, tarns.position, tarns.rotation, tarns.localScale));
+                            saberDefaultTransform = UnityUtility.CaptureTransforms(saberModel);
                         }
                         else
                         {
@@ -529,12 +514,7 @@ namespace ChroMapper_CameraMovement.Component
             else
             {
                 customSaberLoad = 2;
-                foreach (var trans in saberDefaultTransform)
-                {
-                    trans.Item1.position = trans.Item2;
-                    trans.Item1.rotation = trans.Item3;
-                    trans.Item1.localScale = trans.Item4;
-                }
+                UnityUtility.RestoreTransforms(saberDefaultTransform);
                 saberModel.transform.localScale = Vector3.one * Options.Instance.avatarCameraScale;
                 var saberPosition = new Vector3(Options.Instance.originXoffset, Options.Instance.originYoffset + Options.Instance.avatarYoffset, Options.Instance.originZoffset) * Options.Instance.avatarCameraScale;
                 saberPosition.y = Options.Instance.originMatchOffsetY;

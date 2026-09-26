@@ -23,15 +23,11 @@ namespace ChroMapper_CameraMovement.Controller
         public BookmarkLinesController bookmarkLinesController { get; set; }
         public void BookmarkContainerGet()
         {
-            Type type = bookmarkManager.GetType();
-            FieldInfo field = type.GetField("bookmarkContainers", BindingFlags.InvokeMethod | BindingFlags.NonPublic | BindingFlags.Instance);
-            bookmarkContainers = (List<BookmarkContainer>)(field.GetValue(bookmarkManager));
+            bookmarkContainers = BookmarkHostAccess.GetContainers(bookmarkManager);
         }
         public void BookmarkTrackSet()
         {
-            Type type = bookmarkRenderingController.GetType();
-            MethodInfo method = type.GetMethod("RefreshBookmarkGridLine", BindingFlags.InvokeMethod | BindingFlags.NonPublic | BindingFlags.Instance);
-            method.Invoke(bookmarkRenderingController, new object[] { null });
+            BookmarkHostAccess.RefreshGrid(bookmarkRenderingController);
             if (Options.Instance.bookmarkLines && Options.Instance.cameraMovementEnable)
                 bookmarkLinesController.RefreshBookmarkLines(bookmarkContainers);
         }
@@ -176,8 +172,7 @@ namespace ChroMapper_CameraMovement.Controller
             else if (float.IsNaN(beat) || float.IsInfinity(beat) || beat < 0)
                 error = "Beat must be a finite number greater than or equal to 0.";
             // The host's network protocol only supports its built-in action types.
-            else if ((typeof(BeatmapActionContainer).GetField("ActionCreatedEvent", BindingFlags.Static | BindingFlags.NonPublic)
-                ?.GetValue(null) as Delegate)?.GetInvocationList().Any(x => x.Target is MultiNetListener) == true)
+            else if (BookmarkHostAccess.HasNetworkListener())
                 error = "Move is available in local editing only (United Mapping is active).";
             if (error != null) return false;
             if (target.Data.JsonTime == beat) return true;
@@ -213,19 +208,14 @@ namespace ChroMapper_CameraMovement.Controller
                 if (res == 0 && target != null && BeatSaberSongContainer.Instance.Map == map && bookmarkContainers.Contains(target))
                 {
                     var bookmarkContainer = target;
-                    Type type = bookmarkContainer.GetType();
-                    MethodInfo method = type.GetMethod("HandleDeleteBookmark", BindingFlags.InvokeMethod | BindingFlags.NonPublic | BindingFlags.Instance);
-                    method.Invoke(bookmarkContainer, new object[] { res });
+                    BookmarkHostAccess.Delete(bookmarkContainer, res);
                 }
             }
             , PersistentUI.DialogBoxPresetType.YesNo);
         }
         public void BookmarkNew(string bookmarkName)
         {
-            Type type = bookmarkManager.GetType();
-            MethodInfo method;
-            method = type.GetMethod("CreateNewBookmark", BindingFlags.InvokeMethod | BindingFlags.NonPublic | BindingFlags.Instance);
-            method.Invoke(bookmarkManager, new object[2] { bookmarkName, null });
+            BookmarkHostAccess.Create(bookmarkManager, bookmarkName);
         }
 
         public void Start()

@@ -185,6 +185,7 @@
     <Compile Include="UserInterface\InputSettingsMenu.cs" />
     <Compile Include="Controller\BlendShapeController.cs" />
     <Compile Include="Controller\BookmarkController.cs" />
+    <Compile Include="Controller\BookmarkHostAccess.cs" />
     <Compile Include="Controller\BookmarkMoveAction.cs" />
     <Compile Include="Controller\MovementPlayerController.cs" />
     <Compile Include="Controller\OscController.cs" />

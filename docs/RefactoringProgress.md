@@ -338,3 +338,16 @@ CoreInputRuntimeChecksを追加し、InputNative **598項目成功**（追加40�
 - UIのキュー状態とfocus状態は現時点で同じ寿命。要求登録・送信・演算を分けた範囲に留め、Shutdownの責務はB19で改めて扱う。
 
 次は **B05-1 — Bookmarkのホスト反射APIへのアクセスを集約**。
+
+
+## B05-1 — BookmarkのホストAPIへの接続を集約（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB04-4 `231741e`。
+
+BookmarkControllerの5か所の反射をBookmarkHostAccessへ移した。containerリスト取得、Grid更新、New、Delete、MultiNetListener購読判定が対象。GetTypeでの検索、BindingFlags、Invokeの配列・null引数、例外伝播、購読field未検出時のfalseを維持する。リストをcopy/cacheせず毎回ホストの同一Listを返す。BookmarkMoveActionはtypeof(BookmarkManager)で検索する別契約のため統合しない。未実装のImportコメントも変更しない。
+
+BookmarkHostChecksを追加し、変更前後ともCommandCheckNative **31,247項目成功**（追加27）。リスト差替、raw/empty/null名、Grid(null)、削除確認対象の固定・Cancel・対象除去・非nullの別map、実MultiNetListener型のdelegate target有無を確認した。この検査は実ホストメソッドへのreceiver/引数をprefixで観測し、本体を抑止するため、Undo履歴やネット接続の動作を証明するものではない。finallyで元List/map/data/options/eventとpatchを復元する。通常Moveの実Undo/Redoは次ブロックで検査する。
+
+新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。反映後の静的レビューも指摘なし、CoreはB00と同一hash。詳細は [B05-1-Result.json](refactoring/B05-1-Result.json)、ログは `artifacts/refactoring/B05-1-20260926/{before,after}`。実アプリ操作・配置は未実施。
+
+次は **B05-2 — public Moveから実ホストUndo/Redoまでの検査**。

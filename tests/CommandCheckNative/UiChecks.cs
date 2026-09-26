@@ -95,6 +95,7 @@ static class UiChecks
         var time = Inactive<AudioTimeSyncController>("Time"); time.MapInfo = BeatSaberSongContainer.Instance.Info;
         CameraMovementController.atsc = time;
         movement._bookmarkController = new BookmarkController { bookmarkManager = manager, bookmarkContainers = containers, atsc = time };
+        BookmarkHostChecks.Run(check, movement._bookmarkController);
         var editor = Field(menu, "CommandEditor");
         var root = (GameObject)editor.GetType().GetProperty("Root", Flags).GetValue(editor);
         check(root != null && !root.activeSelf, "UI constructor left screen open");

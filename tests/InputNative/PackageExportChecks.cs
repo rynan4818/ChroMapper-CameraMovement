@@ -62,6 +62,15 @@ internal static class PackageExportChecks
         try{controller.ExportToZip(request,preserved);}catch(Newtonsoft.Json.JsonReaderException){failed=true;}
         Check(failed&&File.ReadAllText(preserved)=="keep me","invalid source fails before touching old output");
         form.ScriptPath=Path.Combine(area,"missing.json");Check(!controller.TryCreateRequest(form,out _,out error),"missing source rejected");
+        var plan=PackageExportPlan.Create(request,source);
+        string writeFailure=Path.Combine(area,"write-failure.zip");File.WriteAllText(writeFailure,"keep old");failed=false;
+        try {PackageExportWriter.WriteZip(plan,writeFailure,stream=>{var b=Encoding.UTF8.GetBytes("partial");stream.Write(b,0,b.Length);throw new IOException("owned writer failure");});}
+        catch(IOException){failed=true;}
+        Check(failed&&File.ReadAllText(writeFailure)=="partial","OBSERVE write failure destroys old ZIP");
+        string folderFailure=Path.Combine(area,"folder-failure");Directory.CreateDirectory(folderFailure);failed=false;
+        try {PackageExportWriter.WriteDirectory(plan,folderFailure,(path,text)=>{File.WriteAllText(path,"partial");throw new IOException("owned writer failure");});}
+        catch(IOException){failed=true;}
+        Check(failed&&Directory.GetFiles(folderFailure,"*",SearchOption.AllDirectories).Length==1,"OBSERVE write failure leaves partial folder");
         Console.WriteLine("PASS package export checks="+count);yield break;
     }
 }

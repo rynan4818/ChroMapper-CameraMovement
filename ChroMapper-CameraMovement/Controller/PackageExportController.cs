@@ -3,9 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
-using System.Text;
 using static ChroMapper_CameraMovement.Controller.PackageExportNaming;
 using ChroMapper_CameraMovement.Configuration;
 using ChroMapper_CameraMovement.Component;
@@ -307,34 +305,12 @@ namespace ChroMapper_CameraMovement.Controller
 
         public string ExportToDirectory(PackageExportRequest request, string rootDirectoryPath)
         {
-            PackageExportPlan item = BuildExportItem(request);
-            string outputDirectoryPath = CreateTimestampedOutputDirectory(rootDirectoryPath);
-            string targetDirectory = string.IsNullOrWhiteSpace(item.FolderName)
-                ? outputDirectoryPath
-                : Path.Combine(outputDirectoryPath, item.FolderName);
-
-            Directory.CreateDirectory(targetDirectory);
-            string targetPath = Path.Combine(targetDirectory, item.FileName);
-            File.WriteAllText(targetPath, item.JsonContent, Encoding.UTF8);
-            return outputDirectoryPath;
+            return PackageExportWriter.WriteDirectory(BuildExportItem(request), rootDirectoryPath);
         }
 
         public void ExportToZip(PackageExportRequest request, string zipFilePath)
         {
-            PackageExportPlan item = BuildExportItem(request);
-            using (var zipStream = File.Create(zipFilePath))
-            using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Create))
-            {
-                string entryPath = string.IsNullOrWhiteSpace(item.FolderName)
-                    ? item.FileName
-                    : $"{item.FolderName}/{item.FileName}";
-                var entry = archive.CreateEntry(entryPath);
-                using (var entryStream = entry.Open())
-                using (var writer = new StreamWriter(entryStream, Encoding.UTF8))
-                {
-                    writer.Write(item.JsonContent);
-                }
-            }
+            PackageExportWriter.WriteZip(BuildExportItem(request), zipFilePath);
         }
 
         public IEnumerator FetchHashCoroutine(string mapId, Action<string> setHash, Action<string> setStatus, Action<string> showError)
@@ -398,22 +374,6 @@ namespace ChroMapper_CameraMovement.Controller
             }
 
             return "";
-        }
-
-        private static string CreateTimestampedOutputDirectory(string rootDirectoryPath)
-        {
-            string baseName = DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + "_OUTPUT";
-            string candidatePath = Path.Combine(rootDirectoryPath, baseName);
-            int suffix = 1;
-
-            while (Directory.Exists(candidatePath))
-            {
-                candidatePath = Path.Combine(rootDirectoryPath, $"{baseName}_{suffix}");
-                suffix++;
-            }
-
-            Directory.CreateDirectory(candidatePath);
-            return candidatePath;
         }
 
         private static double GetDefaultAvatarHeight()

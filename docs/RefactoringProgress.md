@@ -859,3 +859,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 
 - BuildExportItemは元fileの読み込みだけを担当し、JSON文字列とrequestからの3形式の相対名/metadata JSON生成をPackageExportPlan.Createへ同文移動。計画は作成後に外部から書き換えできない値を保持。
 - 新規planはI/Oを持たず、未使用metadata除去/未知値DeepClone/Formatting.Indented/BOMを従来どおりに維持。39項目はB18-1と全文一致、両Release成功、旧Compile追従。
+
+## B18-3: パッケージ書込の分離
+
+- folder/ZIP/timestamp処理をPackageExportWriterへ移し、Controllerはplan作成→書込の入口に限定。内部write delegateでI/O失敗を注入可能にした。公開入口と正常なbyte出力は保持。
+- 正常39項目を維持し実ファイルへの途中書込例外2項目を追加、41項目と両Release成功。既存ZIPはpartialへ上書きされ、folderはpartialのまま残ることを確認。次ブロックで失敗時保護を修正する。

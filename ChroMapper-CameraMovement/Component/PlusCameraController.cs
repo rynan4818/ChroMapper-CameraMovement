@@ -1,4 +1,5 @@
-﻿using System;
+using ChroMapper_CameraMovement.Input;
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
@@ -25,29 +26,28 @@ namespace ChroMapper_CameraMovement.Component
         public float mouseY;
         public Camera[] targetCamera { get; set; } = { null, null, null };
         public bool fovTargetMainCamera { get; set; } = true;
-        private static readonly Type[] actionMapsDisableTimeLine = { typeof(CMInput.ITimelineActions), typeof(CMInput.IPlaybackActions) };
         private bool inputActionsDisposed;
 
         private void Start()
         {
             plusActiveAction = new InputAction("PlusCamera Active");
-            plusActiveAction.AddBinding(Options.Instance.plusActiveKeyBinding);
+            CameraInputBindings.Single(plusActiveAction, "plusActiveKeyBinding");
             plusActiveAction.started += OnPlusActive;
             plusActiveAction.performed += OnPlusActive;
             plusActiveAction.canceled += OnPlusActive;
             plusActiveAction.Disable();
             zRotActiveAction = new InputAction("PlusCamera Z Rot Active");
-            zRotActiveAction.AddBinding(Options.Instance.plusZrotActiveKeyBinding);
+            CameraInputBindings.Single(zRotActiveAction, "plusZrotActiveKeyBinding");
             zRotActiveAction.started += OnZrotActive;
             zRotActiveAction.performed += OnZrotActive;
             zRotActiveAction.canceled += OnZrotActive;
             posActiveAction = new InputAction("PlusCamera Pos Active");
-            posActiveAction.AddBinding(Options.Instance.plusPosActiveKeyBinding);
+            CameraInputBindings.Single(posActiveAction, "plusPosActiveKeyBinding");
             posActiveAction.started += OnPosActive;
             posActiveAction.performed += OnPosActive;
             posActiveAction.canceled += OnPosActive;
             rotActiveAction = new InputAction("PlusCamera Rot Active");
-            rotActiveAction.AddBinding(Options.Instance.plusRotActiveKeyBinding);
+            CameraInputBindings.Single(rotActiveAction, "plusRotActiveKeyBinding");
             rotActiveAction.started += OnRotActive;
             rotActiveAction.performed += OnRotActive;
             rotActiveAction.canceled += OnRotActive;
@@ -112,8 +112,6 @@ namespace ChroMapper_CameraMovement.Component
                 CameraMovementController.defaultCamera?.defaultActiveAction.Enable();
             }
 
-            UI.EnableAction(typeof(PlusCameraController), actionMapsDisableTimeLine);
-
             if (wasActive || Cursor.lockState == CursorLockMode.Locked)
                 UI.SetLockState(false);
         }
@@ -132,7 +130,6 @@ namespace ChroMapper_CameraMovement.Component
             rotActiveAction?.Disable();
             posActiveAction?.Disable();
             zRotActiveAction?.Disable();
-            UI.EnableAction(typeof(PlusCameraController), actionMapsDisableTimeLine);
         }
 
         public void DisposeInputActions()
@@ -153,6 +150,7 @@ namespace ChroMapper_CameraMovement.Component
         private static void DisposeInputAction(ref InputAction action)
         {
             action?.Disable();
+            CameraInputBindings.Forget(action);
             action?.Dispose();
             action = null;
         }
@@ -175,7 +173,6 @@ namespace ChroMapper_CameraMovement.Component
             if (MultiDisplayController.activeWindowNumber == -1) return;
             if (targetCamera[MultiDisplayController.activeWindowNumber] == null) return;
             canPlusCamera = true;
-            UI.DisableAction(typeof(PlusCameraController), actionMapsDisableTimeLine);
             CameraMovementController.defaultCamera.defaultActiveAction.Disable();
             CameraMovementController.orbitCamera.orbitActiveAction.Disable();
             zRotActiveAction.Enable();

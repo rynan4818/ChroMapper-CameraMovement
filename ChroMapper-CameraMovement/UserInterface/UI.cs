@@ -1,4 +1,5 @@
-﻿using System;
+using ChroMapper_CameraMovement.Input;
+using System;
 using System.Linq;
 using System.IO;
 using System.Reflection;
@@ -25,6 +26,8 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static readonly ExtensionButton _extensionBtn = new ExtensionButton();
         public static MainMenuUI _mainMenuUI = new MainMenuUI();
+        internal static InputSettingsMenu _inputSettingsMenu;
+        internal static bool TextInputLocked => textInputLockActive;
         public static SettingMenuUI _settingMenuUI = new SettingMenuUI();
         public static BookmarkMenuUI _bookmarkMenuUI = new BookmarkMenuUI();
         public static CameraControlMenuUI _cameraControlMenuUI = new CameraControlMenuUI();
@@ -46,27 +49,16 @@ namespace ChroMapper_CameraMovement.UserInterface
         private static readonly Dictionary<Type, HashSet<Type>> queuedToEnableByOwner = new Dictionary<Type, HashSet<Type>>();
         private static readonly Dictionary<Type, Dictionary<Type, bool>> keyEnableStateByOwner = new Dictionary<Type, Dictionary<Type, bool>>();
         private static bool textInputLockActive;
-        private static bool textInputLockedWithMenuDisable;
 
-        private static readonly Type[] editActionMapsDisabled =
+        internal static void RemoveTooltips(GameObject root)
         {
-            typeof(CMInput.IBookmarksActions), typeof(CMInput.IEditorScaleActions),
-            typeof(CMInput.ISongSpeedActions), typeof(CMInput.IPlaybackActions),
-            typeof(CMInput.IUIModeActions), typeof(CMInput.IPauseMenuActions),
-            typeof(CMInput.IAudioActions), typeof(CMInput.ILightshowActions),
-            typeof(CMInput.IDebugActions), typeof(CMInput.IMenusExtendedActions),
-            typeof(CMInput.IPlatformDisableableObjectsActions), typeof(CMInput.IRefreshMapActions),
-            typeof(CMInput.IEventUIActions), typeof(CMInput.IWorkflowsActions)
-        };
-
-        private static readonly Type[] actionMapsEnabledWhenNodeEditing =
-        {
-            typeof(CMInput.IBeatmapObjectsActions),
-            typeof(CMInput.ISavingActions), typeof(CMInput.ITimelineActions)
-        };
-
-        private static Type[] actionMapsDisabled => typeof(CMInput).GetNestedTypes()
-            .Where(x => x.IsInterface && !actionMapsEnabledWhenNodeEditing.Contains(x)).ToArray();
+            foreach (var tip in root.GetComponentsInChildren<Tooltip>(true))
+            {
+                tip.enabled = false;
+                if (Application.isPlaying) UnityEngine.Object.Destroy(tip);
+                else UnityEngine.Object.DestroyImmediate(tip);
+            }
+        }
 
         public UI()
         {
@@ -92,7 +84,6 @@ namespace ChroMapper_CameraMovement.UserInterface
             inputEndEdit = false;
             inputSelect = false;
             textInputLockActive = false;
-            textInputLockedWithMenuDisable = false;
             queuedToDisableByOwner.Clear();
             queuedToEnableByOwner.Clear();
             keyEnableStateByOwner.Clear();
@@ -105,6 +96,9 @@ namespace ChroMapper_CameraMovement.UserInterface
             _multiDisplayUI.AddMenu(topBarCanvas);
             _movementPlayerUI.AddMenu(topBarCanvas);
             _packageExportMenuUI.AddMenu(topBarCanvas);
+            _inputSettingsMenu = new InputSettingsMenu();
+            _inputSettingsMenu.Create(topBarCanvas);
+            CoreInputCallbackPatch.WrapExisting();
         }
 
         private static Dictionary<Type, bool> GetOwnerActionState(Type owner)
@@ -192,6 +186,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             get
             {
+                if (_inputSettingsMenu?.Root != null) yield return _inputSettingsMenu.Root;
                 if (_mainMenuUI?._cameraMovementMainMenu != null)
                     yield return _mainMenuUI._cameraMovementMainMenu;
                 if (_settingMenuUI?._cameraMovementSettingMenu != null)
@@ -232,6 +227,8 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static bool ShouldBlockPluginShortcut()
         {
+            if (CoreInputPolicy.Capturing || _inputSettingsMenu?.IsOpen == true) return true;
+            if (PersistentUI.Instance != null && (PersistentUI.Instance.DialogBoxIsEnabled || PersistentUI.Instance.InputBoxIsEnabled)) return true;
             if (!Options.Instance.cameraMovementEnable)
                 return true;
 
@@ -304,7 +301,6 @@ namespace ChroMapper_CameraMovement.UserInterface
             inputEndEdit = false;
             inputSelect = false;
             textInputLockActive = false;
-            textInputLockedWithMenuDisable = false;
             keyDisable = false;
             queuedToDisableByOwner.Clear();
             queuedToEnableByOwner.Clear();
@@ -331,14 +327,8 @@ namespace ChroMapper_CameraMovement.UserInterface
 
             if (!textInputLockActive)
             {
-                textInputLockedWithMenuDisable = keyDisable;
-                if (textInputLockedWithMenuDisable)
-                    DisableAction(textInputActionOwner, editActionMapsDisabled);
-                else
-                    DisableAction(textInputActionOwner, actionMapsDisabled);
-
-                Plugin.movement.KeyDisable();
                 textInputLockActive = true;
+                Plugin.movement?.KeyDisable();
             }
 
             currentInputTextInput = textInput;
@@ -350,20 +340,11 @@ namespace ChroMapper_CameraMovement.UserInterface
             if (inputFocusMoveActive)
                 return;
 
-            if (textInputLockActive)
-            {
-                if (textInputLockedWithMenuDisable)
-                    EnableAction(textInputActionOwner, editActionMapsDisabled);
-                else
-                    EnableAction(textInputActionOwner, actionMapsDisabled);
-
-                Plugin.movement.KeyEnable();
-            }
-
+            bool wasLocked = textInputLockActive;
             currentInputTextInput = null;
             inputEndEdit = true;
             textInputLockActive = false;
-            textInputLockedWithMenuDisable = false;
+            if (wasLocked) CameraInputBindings.RefreshEnabled();
         }
 
         public static void ClearCurrentInputSelection(GameObject scope = null)
@@ -397,18 +378,15 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static void KeyDisableCheck()
         {
-            if (Options.Instance.cameraMovementEnable && Options.Instance.mappingDisable && ((_settingMenuUI._scriptMapperDiagnostics != null && _settingMenuUI._scriptMapperDiagnostics.activeSelf) || (_settingMenuUI._scriptMapperMenu != null && _settingMenuUI._scriptMapperMenu.activeSelf) || _settingMenuUI._cameraMovementSettingMenu.activeSelf || _bookmarkMenuUI._cameraMovementBookmarkMenu.activeSelf ||
+            if (Options.Instance.cameraMovementEnable && Options.Instance.mappingDisable && ((_inputSettingsMenu?.IsOpen == true) || (_settingMenuUI._scriptMapperDiagnostics != null && _settingMenuUI._scriptMapperDiagnostics.activeSelf) || (_settingMenuUI._scriptMapperMenu != null && _settingMenuUI._scriptMapperMenu.activeSelf) || _settingMenuUI._cameraMovementSettingMenu.activeSelf || _bookmarkMenuUI._cameraMovementBookmarkMenu.activeSelf ||
                 _cameraControlMenuUI._cameraControlMenu.activeSelf || _multiDisplayUI._cameraMovementMultiDisplay.activeSelf || _movementPlayerUI._movementPlayerMenu.activeSelf || Options.Instance.subCamera ||
                 (_packageExportMenuUI._cameraMovementPackageExportMenu != null && _packageExportMenuUI._cameraMovementPackageExportMenu.activeSelf) || Options.Instance.movement || Options.Instance.uIhidden || Options.Instance.bookmarkLines))
             {
-                DisableAction(actionMapsDisabled);
-                EnableAction(editActionMapsDisabled);
+                // CoreInputPolicy filters each action independently.
                 keyDisable = true;
             }
             else
-           {
-                var a = typeof(CMInput).GetNestedTypes().Where(x => x.IsInterface).ToArray();
-                EnableAction(a);
+            {
                 keyDisable = false;
             }
         }
@@ -465,6 +443,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static void InputFocusMove(InputAction.CallbackContext context)
         {
+            if (!CameraInputBindings.ShouldDispatch(context)) return;
             if (!context.ReadValueAsButton())
             {
                 inputFocusMoveActive = false;
@@ -488,6 +467,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         }
         public static void InputRound(InputAction.CallbackContext context, int up)
         {
+            if (!CameraInputBindings.ShouldDispatch(context)) return;
             if (context.canceled)
             {
                 inputRoundActive = false;

@@ -1,0 +1,74 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEditor;
+using UnityEngine;
+
+[InitializeOnLoad]
+public static class InputValidation
+{
+    static InputValidation()
+    {
+        EditorApplication.playModeStateChanged += state => {
+            if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool("CameraInputValidation", false))
+            {
+                SessionState.SetBool("CameraInputValidation", false);
+                EditorApplication.delayCall += Execute;
+            }
+        };
+    }
+    public static void Run()
+    {
+        if (Environment.GetCommandLineArgs().Contains("-cameraEditMode")) { Execute(); return; }
+        SessionState.SetBool("CameraInputValidation", true);
+        EditorApplication.isPlaying = true;
+    }
+    private static string Argument(string name, string fallback)
+    {
+        var args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, name);
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : fallback;
+    }
+    private static void Execute()
+    {
+        string root = Argument("-cameraOutput", Directory.GetParent(Application.dataPath).Parent.FullName);
+        var args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, "-cameraTest");
+        string test = index >= 0 ? args[index + 1] : "InputNative";
+        string output = Path.Combine(root, "validation-" + test);
+        Directory.CreateDirectory(output);
+        var log = new StringWriter();
+        Console.SetOut(log);
+        string repo = Argument("-cameraRepo", "D:/PROGRAM/C#/ScriptMapper/ChroMapper-CameraMovement");
+        string host = Argument("-cameraHost", "C:/TOOL/ChroMapper/ChroMapper/chromapper/ChroMapper_Data/Managed");
+        AppDomain.CurrentDomain.AssemblyResolve += (_, e) => {
+            var name = new AssemblyName(e.Name).Name;
+            var loaded = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == name);
+            if (loaded != null) return loaded;
+            foreach (var dir in new[] { repo + "/build/bin/Release/net48", host, repo + "/ChroMapper-CameraMovement/DLL" })
+            {
+                string file = Path.Combine(dir, name + ".dll");
+                if (File.Exists(file)) return Assembly.LoadFrom(file);
+            }
+            return null;
+        };
+        int result = 1;
+        try
+        {
+            var assembly = Assembly.LoadFrom(repo + "/tests/" + test + "/bin/Release/net48/" + test + ".exe");
+            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/TestFont.ttc");
+            foreach (var type in assembly.GetTypes())
+                type.GetField("FontSource", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?.SetValue(null, font);
+            var parameters = assembly.EntryPoint.GetParameters();
+            result = (int)assembly.EntryPoint.Invoke(null, parameters.Length == 0 ? null : new object[] { new[] { output } });
+        }
+        catch (Exception e) { log.WriteLine(e); }
+        finally
+        {
+            File.WriteAllText(Path.Combine(output, "console.txt"), log.ToString());
+            File.WriteAllText(Path.Combine(output, "exit.txt"), result.ToString());
+            EditorApplication.Exit(result);
+        }
+    }
+}

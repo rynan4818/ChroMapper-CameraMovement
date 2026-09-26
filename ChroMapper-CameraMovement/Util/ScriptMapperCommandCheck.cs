@@ -55,8 +55,31 @@ namespace ChroMapper_CameraMovement.Util
     {
         internal string Status, Details, Json;
         internal double Start, End;
+        internal double[] BookmarkTimes;
         internal bool Valid, Warning;
         internal CommandDraft Draft;
+        internal CommandPreviewRange Range(int before, int after) =>
+            Draft == null ? null : new CommandPreviewRange(Draft, BookmarkTimes, before, after);
+    }
+
+    internal sealed class CommandPreviewRange
+    {
+        internal readonly int Before, After, FirstIndex, LastIndex;
+        internal readonly double StartBeat, Start, End;
+        internal readonly double? EndBeat;
+        internal bool Playable => Start >= 0 && End <= float.MaxValue && (float)End > (float)Start;
+        internal CommandPreviewRange(CommandDraft draft, double[] times, int before, int after)
+        {
+            Before = Math.Max(0, Math.Min(before, draft.TargetIndex));
+            After = Math.Max(0, Math.Min(after, draft.Bookmarks.Length - draft.TargetIndex - 1));
+            FirstIndex = draft.TargetIndex - Before;
+            LastIndex = draft.TargetIndex + After;
+            StartBeat = draft.Bookmarks[FirstIndex].Beat;
+            EndBeat = LastIndex + 1 < draft.Bookmarks.Length ? (double?)draft.Bookmarks[LastIndex + 1].Beat : null;
+            bool hasTimes = times != null && times.Length == draft.Bookmarks.Length + 1;
+            Start = hasTimes ? times[FirstIndex] : double.NaN;
+            End = hasTimes ? times[LastIndex + 1] : double.NaN;
+        }
     }
 
     internal static class ScriptMapperCommandCheck
@@ -94,8 +117,21 @@ namespace ChroMapper_CameraMovement.Util
                 token.ThrowIfCancellationRequested();
                 if (output.Movements.Count == 0) throw new InvalidOperationException("No camera movements were generated.");
                 using (ScriptMapperDiagnosticTrace.Stage("serialize output")) result.Json = JsonConvert.SerializeObject(output);
-                result.Start = mapper.GetOutputTimeAtGrid(CommandDraft.EffectiveBeat(draft.Target.Beat));
-                result.End = draft.EndBeat.HasValue ? mapper.GetOutputTimeAtGrid(CommandDraft.EffectiveBeat(draft.EndBeat.Value)) : output.Movements.Sum(m => m.Duration);
+                // Keep only boundary times; a range change must not regenerate random/connected commands.
+                var times = new double[draft.Bookmarks.Length + 1];
+                var sameBeat = new Dictionary<double, double>();
+                for (int i = 0; i < draft.Bookmarks.Length; i++) {
+                    token.ThrowIfCancellationRequested();
+                    double beat = CommandDraft.EffectiveBeat(draft.Bookmarks[i].Beat);
+                    if (!sameBeat.TryGetValue(beat, out var time))
+                        sameBeat[beat] = time = mapper.GetOutputTimeAtGrid(beat);
+                    times[i] = time;
+                }
+                token.ThrowIfCancellationRequested();
+                times[times.Length - 1] = output.Movements.Sum(m => m.Duration);
+                result.BookmarkTimes = times;
+                result.Start = times[draft.TargetIndex];
+                result.End = times[draft.TargetIndex + 1];
                 result.Warning = logger.Issues.Count > 0;
                 result.Valid = !result.Warning;
                 result.Status = result.Warning ? (logger.Other ? "Warning · see other bookmarks" : "Warning") : "Valid";

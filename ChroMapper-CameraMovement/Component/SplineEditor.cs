@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+using ChroMapper_CameraMovement.Input;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 using System.Collections.Generic;
@@ -65,7 +66,7 @@ namespace ChroMapper_CameraMovement.Component
         private void Awake()
         {
             splineDragAction = new InputAction("Spline Drag");
-            splineDragAction.AddBinding("<Mouse>/leftButton");
+            CameraInputBindings.Single(splineDragAction, "splineDrag");
             splineDragAction.started += OnDragStarted;
             splineDragAction.canceled += OnDragEnded;
 
@@ -143,6 +144,7 @@ namespace ChroMapper_CameraMovement.Component
 
             inputActionsDisposed = true;
             DisableInputActions();
+            CameraInputBindings.Forget(splineDragAction);
             splineDragAction?.Dispose();
             splineDragAction = null;
             mousePositionAction?.Dispose();
@@ -170,7 +172,7 @@ namespace ChroMapper_CameraMovement.Component
 
         private void OnDragStarted(InputAction.CallbackContext context)
         {
-            if (mainCamera == null) return;
+            if (mainCamera == null || CoreInputPolicy.Capturing) return;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
 
             Vector2 mousePosition = mousePositionAction.ReadValue<Vector2>();

@@ -55,6 +55,9 @@ Scriptmapperで作れないような複雑なカメラワークをBlenderで作�
 そのうち全体を通した動画も作りたいですね。
 
 ## キーボードショートカット
+More Settingsの **CameraMovement Keybinds** でキー割当、**Mapping Disable Settings** で本体入力の停止対象を変更できます。[設定方法と停止対象](docs/Keybinds.md)を参照してください。以下は既定キーです。
+
+- ブックマーク編集: F9 Change / F10 Check / F12 Del（確認あり）/ Insert Move・取消
 - F4 でプレビュー表示のON/OFF
 - F3 でScriptMapperの実行
 - 各設定パネルは、Shiftを押しながら左ドラッグで移動

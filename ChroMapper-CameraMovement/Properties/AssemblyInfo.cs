@@ -34,3 +34,4 @@ using System.Runtime.InteropServices;
 // [assembly: AssemblyVersion("1.0.*")]
 [assembly: AssemblyVersion("1.14.1.4")]
 [assembly: AssemblyFileVersion("1.14.1.4")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("InputNative")]

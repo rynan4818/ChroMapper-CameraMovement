@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -32,6 +32,8 @@ namespace ChroMapper_CameraMovement
         private void Exit()
         {
             SceneManager.sceneLoaded -= SceneLoaded;
+            movement?.ShutdownPluginRuntimeState(true);
+            ChroMapper_CameraMovement.Input.CoreInputPolicy.Dispose();
             _harmony.UnpatchSelf();
             Debug.Log("Camera Movement:Application has closed!");
         }

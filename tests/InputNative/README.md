@@ -1,0 +1,54 @@
+# 入力設定の隔離Unity検証
+
+対象ChroMapperのMain.dll、Input.dll、Unity.InputSystem.dllを参照するnet48実行ファイルです。
+UnityのネイティブAPIを使うため、通常の.NETプロセスで直接実行せず、隔離したUnityプロジェクトで実行します。
+
+検証内容:
+
+- 旧Optionsからの移行、設定の保存・再読込・バックアップ、未割当、不正な項目、重複、保存失敗。
+- 本体のコールバック登録に対するHarmony制御。継承したジェネリック型のコールバック、同一グループ内のUndoとRedoの区別、他の所有者のロック、canceled通知、保存、カメラ操作中の再生。
+- 仮想キーボード・マウスから実際のInputActionへ入力。修飾キー、押しっぱなし、即時再割当と解除。
+- 設定パネル35項目、キー・マウスの割当待ち、Esc取消、下書きの分離、個別停止チェック、クローズ時の解除、合成UIによる描画。
+- ブックマーク4キーが既存ボタンと同じ操作入口・選択番号に到達すること。操作入口だけをspyに置換し、破壊操作は実行しません。非表示、未選択、文字入力、割当待ちでは実行されないこと。
+
+## 実行手順
+
+1. 製品のbuild/Release.csprojをReleaseでビルドします。ChroMapperDirを指定し、DeployToChroMapper=falseを付けてください。
+2. このInputNative.csprojをReleaseでビルドします。HostはChroMapper_Data/Managedへのパスです。
+3. Unity 2021.3.45f2で空の隔離プロジェクトを用意します。Packages/manifest.jsonのdependenciesは空にします。
+4. そのAssets/Pluginsへ対象ChroMapperのInput.dll、Unity.InputSystem.dll、UnityEngine.UI.dll、Unity.TextMeshPro.dllをコピーします。本体インストール先には書き込みません。
+5. ChroMapperソースのAssets/TextMesh Pro/Resources/Shadersを隔離プロジェクトのAssetsへコピーします。日本語フォントをAssets/TestFont.ttcとしてインポートします（Windowsならローカルのmeiryo.ttcなど）。フォントはリポジトリへ含めません。
+6. UnityRunner.cs.txtをAssets/Editor/InputValidation.csとしてコピーします。
+7. Unityを-batchmode -force-d3d11 -executeMethod InputValidation.Runで起動し、-projectPath、-cameraRepo、-cameraHost、-cameraOutputを指定します。-cameraRepoはCameraMovementリポジトリ、-cameraHostは本体Managedフォルダ、-cameraOutputは検証専用の出力フォルダです。
+
+RunnerはPlay Modeに入ってから実行します。編集モードだけではInputSystemの初期化や遅延Destroyの前提が異なるため、InputNativeには-cameraEditModeを付けないでください。
+入力はInputState.Changeで仮想デバイスへ与えます。OSへのキー送信や、実行用ChroMapperの起動・操作は行いません。
+
+結果は-cameraOutput配下のvalidation-InputNative/console.txt、result.txt、exit.txtへ出力します。
+keybind-panel.pngとmapping-panel.pngは、実際のパネル生成コードと合成した本体部品で描画した画像です。実アプリのスクリーンショットとは区別してください。
+keybind-details.pngとmapping-details.pngでは、クリックして開いた行内の詳細も確認できます。
+UI内部の例外も検査対象です。設定保存には検証専用ファイルを使います。
+
+同じRunnerで-cameraTest BookmarkNativeを指定すると既存のブックマーク検証を実行できます。
+CommandCheckNativeは編集モードの即時破棄を前提とする検証を含むため、-cameraTest CommandCheckNative -cameraEditModeで実行します。
+既存の各検証プロジェクトは先にReleaseでビルドしてください。
+
+これは本体DLLを用いた隔離検証です。実ChroMapperでのキーの押し順、IME、ウィンドウの拡大縮小、他プラグインとの併用を保証するものではありません。
+
+## 2026-09-23の検証結果
+
+Releaseビルドは警告0・エラー0で成功し、ILRepackによる配布用DLLの生成も成功しました。
+InputNativeは98項目、BookmarkNativeは29項目、CommandCheckNativeは30,989項目を通過しました。
+新しいパネルの描画画像を確認し、検証中のUI例外検査も通過しています。
+
+本体のPlayer向けInputSystem.dllをUnity Editorに読み込んでいるため、Play Modeへの移行時に「Unrecognized InputUpdateType: Editor」のログが出ました。
+これは隔離環境の開始時のログで、Play Mode内の入力・コールバック・UI検証は上記のとおり完了しています。
+実行用ChroMapperへの配置と実アプリ操作は、この検証に含めていません。
+
+## 2026-09-24のUI表記調整
+
+追加したUIの説明・状態・エラーを短い英語へ統一し、設定パネルのマウスオーバー表示を行内の詳細表示へ変更しました。
+ブックマークの4キーはパネル下段に常時表示します。
+Releaseビルドは警告0・エラー0、InputNativeは106項目、CommandCheckNativeは30,991項目を通過しました。
+行の展開・折りたたみ、行の重なり、スクロール位置維持、継承されたポップアップの除去、ブックマークのキー表示と配置を検証しています。
+通常表示と詳細表示の4画像も確認しました。実アプリでの表示・操作は未確認です。

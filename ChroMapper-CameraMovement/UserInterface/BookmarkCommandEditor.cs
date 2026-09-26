@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Globalization;
 using Beatmap.Base;
 using ChroMapper_CameraMovement.Component;
 using ChroMapper_CameraMovement.Configuration;
@@ -19,6 +20,10 @@ namespace ChroMapper_CameraMovement.UserInterface
         private readonly UITextInput command;
         private readonly TextMeshProUGUI title, engine, interval, overlay, diagnosticText;
         private readonly UIButton status, apply, transitionButton, restart;
+        private readonly UITextInput beforeInput, afterInput;
+        private readonly UIButton beforeMinus, beforePlus, afterMinus, afterPlus;
+        private int beforeCount, afterCount;
+        private bool updatingRangeControls;
         private readonly EasingPicker easingPicker;
         private readonly Image lamp;
         private readonly GameObject details;
@@ -35,7 +40,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal BookmarkCommandEditor(BookmarkMenuUI owner, CanvasGroup canvas)
         {
             this.owner = owner;
-            Root = UI.SetMenu(new GameObject("Bookmark Command Check"), canvas, () => { }, 360, 374, 18, -85, 0, 1, 0, 1);
+            Root = UI.SetMenu(new GameObject("Bookmark Command Check"), canvas, () => { }, 360, 432, 18, -85, 0, 1, 0, 1);
             title = Label("Title", "", 12, 0, -18, 328, 24);
             engine = Label("Engine", "C# Check · Current scene / camera motion only", 10, 0, -39, 328, 18);
             command = UI.AddTextInput(Root.transform, "Command draft", "", TextAlignmentOptions.TopLeft, 12, _ => Invalidate());
@@ -71,11 +76,25 @@ namespace ChroMapper_CameraMovement.UserInterface
             preview = new CommandMiniPreview(image);
             overlay = Label("Preview status", "Checking...", 13, 0, -221, 312, 90);
             overlay.richText = false;
-            interval = Label("Interval", "", 10, 0, -327, 328, 18);
+            Label("Before label", "Before", 11, -140, -340, 48, 24);
+            beforeInput = CountInput("Before", -59, value => CommitCount(true, value));
+            beforeMinus = CountButton("Before minus", "-", -99, () => ChangeCount(true, beforeCount - 1));
+            beforePlus = CountButton("Before plus", "+", -19, () => ChangeCount(true, beforeCount + 1));
+            Label("After label", "After", 11, 28, -340, 48, 24);
+            afterInput = CountInput("After", 109, value => CommitCount(false, value));
+            afterMinus = CountButton("After minus", "-", 69, () => ChangeCount(false, afterCount - 1));
+            afterPlus = CountButton("After plus", "+", 149, () => ChangeCount(false, afterCount + 1));
+            UI.SetTextInputFocusMove(beforeInput, afterInput);
+            UI.SetTextInputFocusMove(afterInput, beforeInput);
+            Label("Range help", "0 = selected only", 10, 0, -362, 328, 16);
+            interval = Label("Interval", "", 10, 0, -382, 328, 18);
+            interval.richText = false; interval.enableWordWrapping = false;
+            interval.enableAutoSizing = true; interval.fontSizeMin = 8; interval.fontSizeMax = 10;
+            RefreshRangeControls(null);
             apply = UI.AddButton(Root.transform, "Apply draft", "Apply", Apply);
-            UI.MoveTransform(apply.transform, 112, 26, 0.5f, 1, -62, -354);
+            UI.MoveTransform(apply.transform, 112, 26, 0.5f, 1, -62, -411);
             var cancel = UI.AddButton(Root.transform, "Cancel", "Cancel", Close);
-            UI.MoveTransform(cancel.transform, 100, 26, 0.5f, 1, 62, -354);
+            UI.MoveTransform(cancel.transform, 100, 26, 0.5f, 1, 62, -411);
 
             details = new GameObject("Command details", typeof(RectTransform)); details.transform.SetParent(Root.transform, false);
             UI.MoveTransform(details.transform, 328, 194, 0.5f, 1, 0, -226);
@@ -113,9 +132,71 @@ namespace ChroMapper_CameraMovement.UserInterface
             UI.MoveTransform(pair.Item1, w, h, 0.5f, 1, x, y);
             pair.Item2.raycastTarget = false; return pair.Item2;
         }
+        private UITextInput CountInput(string name, float x, Action<string> commit)
+        {
+            var input = UI.AddTextInput(Root.transform, name + " count", "0", TextAlignmentOptions.Center, 12, _ => { });
+            UI.MoveTransform(input.transform, 48, 24, 0.5f, 1, x, -340);
+            input.InputField.contentType = TMP_InputField.ContentType.IntegerNumber;
+            input.InputField.lineType = TMP_InputField.LineType.SingleLine;
+            input.InputField.characterLimit = 10;
+            input.InputField.onFocusSelectAll = true;
+            input.InputField.textComponent.richText = false;
+            input.InputField.onEndEdit.AddListener(value => commit(value));
+            RemoveTooltips(input.gameObject);
+            return input;
+        }
+        private UIButton CountButton(string name, string caption, float x, Action click)
+        {
+            var button = UI.AddButton(Root.transform, name, caption, 12, () => click());
+            UI.MoveTransform(button.transform, 22, 24, 0.5f, 1, x, -340);
+            RemoveTooltips(button.gameObject);
+            return button;
+        }
+        private void CommitCount(bool before, string text)
+        {
+            if (updatingRangeControls) return;
+            // Ten digits can exceed Int32; still clamp the value to the available bookmarks.
+            if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+                ChangeCount(before, value);
+            else RefreshRangeControls(session?.Result);
+        }
+        private void ChangeCount(bool before, long value)
+        {
+            if (updatingRangeControls || !active || conflict) return;
+            var result = session?.Result;
+            if (result?.Valid != true || result.Draft == null) { RefreshRangeControls(result); return; }
+            int max = before ? result.Draft.TargetIndex : result.Draft.Bookmarks.Length - result.Draft.TargetIndex - 1;
+            int count = (int)Math.Max(0, Math.Min(value, max));
+            bool changed = count != (before ? beforeCount : afterCount);
+            if (before) beforeCount = count; else afterCount = count;
+            RefreshRangeControls(result);
+            if (changed) RefreshPreview(result, true);
+        }
+        private void RefreshRangeControls(CommandCheckResult result)
+        {
+            if (updatingRangeControls) return;
+            updatingRangeControls = true;
+            try {
+                var range = result?.Range(beforeCount, afterCount);
+                if (range != null) { beforeCount = range.Before; afterCount = range.After; }
+                beforeInput.InputField.SetTextWithoutNotify(beforeCount.ToString(CultureInfo.InvariantCulture));
+                afterInput.InputField.SetTextWithoutNotify(afterCount.ToString(CultureInfo.InvariantCulture));
+                bool ready = active && !conflict && result?.Valid == true;
+                int beforeMax = result?.Draft?.TargetIndex ?? 0;
+                int afterMax = result?.Draft == null ? 0 : result.Draft.Bookmarks.Length - result.Draft.TargetIndex - 1;
+                beforeInput.InputField.interactable = ready && beforeMax > 0;
+                afterInput.InputField.interactable = ready && afterMax > 0;
+                beforeMinus.Button.interactable = ready && beforeCount > 0;
+                beforePlus.Button.interactable = ready && beforeCount < beforeMax;
+                afterMinus.Button.interactable = ready && afterCount > 0;
+                afterPlus.Button.interactable = ready && afterCount < afterMax;
+            } finally { updatingRangeControls = false; }
+        }
         internal void Open(BookmarkContainer bookmark)
         {
             Close();
+            beforeCount = afterCount = 0;
+            RefreshRangeControls(null);
             UI.ClearCurrentInputSelection();
             originalTargetWasDraft = bookmark == null;
             target = bookmark; map = BeatSaberSongContainer.Instance.Map;
@@ -176,6 +257,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         private void Conflict(string message)
         {
             conflict = true; session?.Dispose(); session = null; preview.Dispose();
+            RefreshRangeControls(null);
             easingPicker.Hide(); RefreshTransition();
             restart.Button.interactable = false;
             apply.Button.interactable = false;
@@ -199,16 +281,27 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             details.SetActive(false); overlay.gameObject.SetActive(true);
             var result = session?.Result;
+            RefreshRangeControls(result);
             if (result == null) { preview.PauseForRefresh(); SetStatus("Checking...", Color.gray, "Checking the latest draft in the complete map context."); overlay.text = "Checking..."; interval.text = ""; return; }
+            RefreshPreview(result, false);
+        }
+        private void RefreshPreview(CommandCheckResult result, bool restartFromStart)
+        {
+            details.SetActive(false); overlay.gameObject.SetActive(true);
             SetStatus(result.Status, result.Valid ? new Color(0.3f, 1, 0.5f) : result.Warning ? new Color(1, 0.82f, 0.15f) : new Color(1, 0.35f, 0.35f), result.Details);
-            if (result.Draft != null) {
-                var end = result.Draft.EndBeat;
-                interval.text = $"BEAT {result.Draft.Target.Beat:0.####} to " + (end.HasValue ? end.Value.ToString("0.####") : "End") +
-                    (result.Valid ? $" · {Math.Max(0, result.End - result.Start):0.###} s · Loop" : "");
+            var range = result.Range(beforeCount, afterCount);
+            interval.text = "";
+            if (range != null) {
+                interval.text = $"BEAT {range.StartBeat:0.####} to " + (range.EndBeat.HasValue ? range.EndBeat.Value.ToString("0.####") : "End") +
+                    (result.Valid ? $" · {Math.Max(0, range.End - range.Start):0.###} s · Loop" : "");
             }
             if (!result.Valid) { preview.Dispose(); overlay.text = result.Warning ? "Preview paused: Warning\nClick the status for details." : "Preview unavailable\nClick the status for details."; return; }
-            if (result.End <= result.Start || (float)result.End <= (float)result.Start) { preview.Dispose(); overlay.text = "No preview interval"; return; }
-            try { preview.Load(result.Json, result.Start, result.End); restart.Button.interactable = true; overlay.gameObject.SetActive(false); }
+            if (range == null || !range.Playable) { preview.Dispose(); overlay.text = "No preview interval"; return; }
+            try {
+                preview.Load(result.Json, range.Start, range.End);
+                if (restartFromStart) preview.Restart(owner.movementController.AvatarPositionGet());
+                restart.Button.interactable = true; overlay.gameObject.SetActive(false);
+            }
             catch (Exception e) { ScriptMapperDiagnosticTrace.Error("preview failed", e); preview.Dispose(); SetStatus("Error", Color.red, result.Details + "\n\n" + e.Message); overlay.text = "Preview unavailable"; }
         }
         private void RestartPreview()
@@ -245,6 +338,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             bool wasActive = active; active = false; restart.Button.interactable = false;
             ScriptMapperController.Instance.InputChanged -= OnInputChanged;
             session?.Dispose(); session = null; watcher?.Dispose(); watcher = null; preview.Dispose();
+            RefreshRangeControls(null);
             UI.ClearCurrentInputSelection(Root);
             easingPicker.Hide();
             if (Root != null) Root.SetActive(false);

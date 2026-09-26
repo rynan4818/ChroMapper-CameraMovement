@@ -1,3 +1,4 @@
+using ChroMapper_CameraMovement.Input;
 using System;
 using System.Collections;
 using System.Reflection;
@@ -615,6 +616,7 @@ namespace ChroMapper_CameraMovement.Component
 
         private void OnPreviewShortcut(InputAction.CallbackContext context)
         {
+            if (!CameraInputBindings.ShouldDispatch(context)) return;
             if (!context.performed) return;
             if (UI.ShouldBlockPluginShortcut()) return;
 
@@ -623,6 +625,7 @@ namespace ChroMapper_CameraMovement.Component
 
         private void OnScriptMapperShortcut(InputAction.CallbackContext context)
         {
+            if (!CameraInputBindings.ShouldDispatch(context)) return;
             if (!context.performed) return;
             if (UI.ShouldBlockPluginShortcut()) return;
 
@@ -631,7 +634,8 @@ namespace ChroMapper_CameraMovement.Component
 
         public void OnDragWIndows(InputAction.CallbackContext context)
         {
-            if (UI.ShouldBlockPluginShortcut())
+            if (!Options.Instance.cameraMovementEnable || UI.TextInputLocked || CoreInputPolicy.Capturing ||
+                (UI._inputSettingsMenu?.IsOpen != true && UI.ShouldBlockPluginShortcut()))
             {
                 dragWindowKeyEnable = false;
                 return;
@@ -688,6 +692,8 @@ namespace ChroMapper_CameraMovement.Component
 
         public void ShutdownPluginRuntimeState(bool disposeActions)
         {
+            UI._inputSettingsMenu?.Shutdown();
+            if (disposeActions) BookmarkShortcuts.Dispose(); else BookmarkShortcuts.Suspend();
             ScriptMapperController.Instance.Shutdown();
             ExitPreviewMode(false);
             UI._bookmarkMenuUI?.ForceStopSplineEdit();
@@ -746,6 +752,7 @@ namespace ChroMapper_CameraMovement.Component
         private static void DisposeInputAction(ref InputAction action)
         {
             action?.Disable();
+            CameraInputBindings.Forget(action);
             action?.Dispose();
             action = null;
         }
@@ -762,7 +769,7 @@ namespace ChroMapper_CameraMovement.Component
             orbitCamera.orbitActiveAction.Disable();
             plusCamera.plusActiveAction.Disable();
             defaultCamera.defaultActiveAction.Disable();
-            if (Options.Instance.cameraMovementEnable)
+            if (Options.Instance.cameraMovementEnable && UI.TextInputLocked && !CoreInputPolicy.Capturing)
             {
                 inputFocusMoveAction.Enable();
                 input1upAction.Enable();
@@ -778,7 +785,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void KeyEnable()
         {
-            if (Options.Instance.cameraMovementEnable)
+            if (Options.Instance.cameraMovementEnable && !CoreInputPolicy.Capturing && UI._inputSettingsMenu?.IsOpen != true)
             {
                 previewAction.Enable();
                 scriptMapperAction.Enable();
@@ -805,6 +812,7 @@ namespace ChroMapper_CameraMovement.Component
             input100downAction.Disable();
             input1000upAction.Disable();
             input1000downAction.Disable();
+            BookmarkShortcuts.RefreshEnabled();
         }
 
         public void OscSenderSet()
@@ -976,72 +984,69 @@ namespace ChroMapper_CameraMovement.Component
             }
             layoutCamera.gameObject.SetActive(false);
 
-            previewAction = new InputAction("Preview", binding: Options.Instance.previewKeyBinding);
+            previewAction = new InputAction("Preview", InputActionType.Button);
+            CameraInputBindings.Single(previewAction, "previewKeyBinding");
             previewAction.performed += OnPreviewShortcut;
             previewAction.Disable();
-            scriptMapperAction = new InputAction("Script Mapper run", binding: Options.Instance.scriptMapperKeyBinding);
+            scriptMapperAction = new InputAction("Script Mapper run", InputActionType.Button);
+            CameraInputBindings.Single(scriptMapperAction, "scriptMapperKeyBinding");
             scriptMapperAction.performed += OnScriptMapperShortcut;
             scriptMapperAction.Disable();
-            dragWindowsAction = new InputAction("Drag Windows", binding: Options.Instance.dragWindowKeyBinding);
+            dragWindowsAction = new InputAction("Drag Windows", InputActionType.Button);
+            CameraInputBindings.Single(dragWindowsAction, "dragWindowKeyBinding");
             dragWindowsAction.started += OnDragWIndows;
             dragWindowsAction.performed += OnDragWIndows;
             dragWindowsAction.canceled += OnDragWIndows;
             dragWindowsAction.Disable();
             subCameraRectAction = new InputAction("Sub Camera");
-            subCameraRectAction.AddCompositeBinding("2DVector")
-                .With("Up", "<Keyboard>/upArrow")
-                .With("Down", "<Keyboard>/downArrow")
-                .With("Left", "<Keyboard>/leftArrow")
-                .With("Right", "<Keyboard>/rightArrow");
+            CameraInputBindings.Axis(subCameraRectAction, "2DVector", "up", "subRectUp", "down", "subRectDown", "left", "subRectLeft", "right", "subRectRight");
             subCameraRectAction.performed += OnSubCameraRect;
             subCameraRectAction.Disable();
-            inputFocusMoveAction = new InputAction("InputFocusMove", binding: Options.Instance.inputFocusMoveKeyBinding);
+            inputFocusMoveAction = new InputAction("InputFocusMove", InputActionType.Button);
+            CameraInputBindings.Single(inputFocusMoveAction, "inputFocusMoveKeyBinding");
             inputFocusMoveAction.performed += UI.InputFocusMove;
             inputFocusMoveAction.canceled += UI.InputFocusMove;
             inputFocusMoveAction.Disable();
-            input1upAction = new InputAction("Input1upAction", binding: Options.Instance.input1upKeyBinding);
+            input1upAction = new InputAction("Input1upAction", InputActionType.Button);
+            CameraInputBindings.Single(input1upAction, "input1upKeyBinding");
             input1upAction.performed += context => UI.InputRound(context,1);
             input1upAction.canceled += context => UI.InputRound(context, 1);
             input1upAction.Disable();
-            input1downAction = new InputAction("Input1downAction", binding: Options.Instance.input1downKeyBinding);
+            input1downAction = new InputAction("Input1downAction", InputActionType.Button);
+            CameraInputBindings.Single(input1downAction, "input1downKeyBinding");
             input1downAction.performed += context => UI.InputRound(context, -1);
             input1downAction.canceled += context => UI.InputRound(context, -1);
             input1downAction.Disable();
-            input10upAction = new InputAction("Input10upAction", binding: Options.Instance.input10upKeyBinding);
+            input10upAction = new InputAction("Input10upAction", InputActionType.Button);
+            CameraInputBindings.Single(input10upAction, "input10upKeyBinding");
             input10upAction.performed += context => UI.InputRound(context, 10);
             input10upAction.canceled += context => UI.InputRound(context, 10);
             input10upAction.Disable();
-            input10downAction = new InputAction("Input10downAction", binding: Options.Instance.input10downKeyBinding);
+            input10downAction = new InputAction("Input10downAction", InputActionType.Button);
+            CameraInputBindings.Single(input10downAction, "input10downKeyBinding");
             input10downAction.performed += context => UI.InputRound(context, -10);
             input10downAction.canceled += context => UI.InputRound(context, -10);
             input10downAction.Disable();
             input100upAction = new InputAction("Input100upAction");
-            input100upAction.AddCompositeBinding("ButtonWithOneModifier")
-                .With("Modifier", Options.Instance.input100modifierKeyBinding)
-                .With("Button", Options.Instance.input1upKeyBinding);
+            CameraInputBindings.Combination(input100upAction, "input1upKeyBinding", "input100modifierKeyBinding");
             input100upAction.performed += context => UI.InputRound(context, 100);
             input100upAction.canceled += context => UI.InputRound(context, 100);
             input100upAction.Disable();
             input100downAction = new InputAction("Input100downAction");
-            input100downAction.AddCompositeBinding("ButtonWithOneModifier")
-                .With("Modifier", Options.Instance.input100modifierKeyBinding)
-                .With("Button", Options.Instance.input1downKeyBinding);
+            CameraInputBindings.Combination(input100downAction, "input1downKeyBinding", "input100modifierKeyBinding");
             input100downAction.performed += context => UI.InputRound(context, -100);
             input100downAction.canceled += context => UI.InputRound(context, -100);
             input100downAction.Disable();
             input1000upAction = new InputAction("Input1000upAction");
-            input1000upAction.AddCompositeBinding("ButtonWithOneModifier")
-                .With("Modifier", Options.Instance.input100modifierKeyBinding)
-                .With("Button", Options.Instance.input10upKeyBinding);
+            CameraInputBindings.Combination(input1000upAction, "input10upKeyBinding", "input100modifierKeyBinding");
             input1000upAction.performed += context => UI.InputRound(context, 1000);
             input1000upAction.canceled += context => UI.InputRound(context, 1000);
             input1000upAction.Disable();
             input1000downAction = new InputAction("Input1000downAction");
-            input1000downAction.AddCompositeBinding("ButtonWithOneModifier")
-                .With("Modifier", Options.Instance.input100modifierKeyBinding)
-                .With("Button", Options.Instance.input10downKeyBinding);
+            CameraInputBindings.Combination(input1000downAction, "input10downKeyBinding", "input100modifierKeyBinding");
             input1000downAction.performed += context => UI.InputRound(context, -1000);
             input1000downAction.canceled += context => UI.InputRound(context, -1000);
+            BookmarkShortcuts.Initialize();
             input1000downAction.Disable();
 
             yield return new WaitForSeconds(0.5f); //待機しないとエラーになる物用
@@ -1081,6 +1086,7 @@ namespace ChroMapper_CameraMovement.Component
         }
         private void Update()
         {
+            UI._inputSettingsMenu?.Tick();
             ScriptMapperController.Instance.Tick();
             UI._bookmarkMenuUI?.CommandEditor?.Tick();
             UI._settingMenuUI?.UpdateScriptMapperStatus();

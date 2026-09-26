@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\ILRepack.2.0.34\build\ILRepack.props" Condition="Exists('..\packages\ILRepack.2.0.34\build\ILRepack.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -36,6 +36,7 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(ChroMapperDir)/ChroMapper_Data/Managed/UnityEngine.InputLegacyModule.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="FileBrowser">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>$(ChroMapperDir)\ChroMapper_Data\Managed\FileBrowser.dll</HintPath>
@@ -170,6 +171,13 @@
     <Compile Include="Component\SplineEditor.cs" />
     <Compile Include="Configuration\MovementPlayerOptions.cs" />
     <Compile Include="Configuration\Options.cs" />
+    <Compile Include="Configuration\InputSettings.cs" />
+    <Compile Include="Input\ShortcutCatalog.cs" />
+    <Compile Include="Input\CameraInputBindings.cs" />
+    <Compile Include="Input\CoreInputPolicy.cs" />
+    <Compile Include="Input\BookmarkShortcuts.cs" />
+    <Compile Include="HarmonyPatches\CoreInputCallbackPatch.cs" />
+    <Compile Include="UserInterface\InputSettingsMenu.cs" />
     <Compile Include="Controller\BlendShapeController.cs" />
     <Compile Include="Controller\BookmarkController.cs" />
     <Compile Include="Controller\BookmarkMoveAction.cs" />

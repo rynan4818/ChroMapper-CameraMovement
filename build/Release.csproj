@@ -16,6 +16,7 @@
     <MergeLibrary Include="../ChroMapper-CameraMovement/DLL/*.dll" Exclude="../ChroMapper-CameraMovement/DLL/ScriptMapper.Core.dll"/>
   </ItemGroup>
   <Target Name="CheckHost" BeforeTargets="ResolveReferences"><Error Condition="!Exists('$(ChroMapperDir)/ChroMapper_Data/Managed/Main.dll')" Text="ChroMapperDir に ChroMapper.exe のあるフォルダーを指定してください。"/></Target>
+  <ItemGroup><Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(ChroMapperDir)/ChroMapper_Data/Managed/UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference></ItemGroup>
   <Target Name="Package" DependsOnTargets="Build;MergePlugin"/>
   <Target Name="DeployPlugin" AfterTargets="Build" DependsOnTargets="MergePlugin" Condition="'$(DeployToChroMapper)' == 'true'">
     <MakeDir Directories="$(ChroMapperDir)/Plugins"/>

@@ -11,6 +11,16 @@ namespace ChroMapper_CameraMovement.UserInterface
     {
         public CameraMovementController movementController;
         public GameObject _cameraControlMenu;
+        private UIButton previewButton;
+        internal void RefreshKeybindLabels()
+        {
+            if (previewButton == null) return;
+            string binding = InputSettings.Current.Binding("previewKeyBinding").Display;
+            previewButton.Text.text = binding.Length <= 4 ? "Prv[" + binding.ToUpperInvariant() + "]" : "Prv";
+            UI.RemoveTooltips(previewButton.gameObject);
+            if (binding.Length > 4)
+                previewButton.gameObject.AddComponent<Tooltip>().TooltipOverride = "Preview: " + binding;
+        }
         public UITextInput _cameraPosXinput;
         public UITextInput _cameraPosYinput;
         public UITextInput _cameraPosZinput;
@@ -313,12 +323,13 @@ namespace ChroMapper_CameraMovement.UserInterface
             UI.MoveTransform(cameramodel.Item3.transform, 30, 16, 0, 1, 290, -40);
             UI.MoveTransform(cameramodel.Item1, 50, 16, 0, 1, 320, -40);
 
-            var regexKey = new Regex(@"<\w+>/");
-            var cameraControlPreviewButton = UI.AddButton(_cameraControlMenu.transform, "Preview", $"Prv[{regexKey.Replace(Options.Instance.previewKeyBinding,"").ToUpper()}]", () =>
+            var cameraControlPreviewButton = UI.AddButton(_cameraControlMenu.transform, "Preview", "Prv", () =>
             {
                 movementController.OnPreview();
             });
             cameraControlPreviewButton.Text.fontSize = 9;
+            previewButton = cameraControlPreviewButton;
+            RefreshKeybindLabels();
             UI.MoveTransform(cameraControlPreviewButton.transform, 35, 20, 0, 1, 330, -40);
 
             var cameraControlMenuPasteButton = UI.AddButton(_cameraControlMenu.transform, "Paste", "Paste", () =>

@@ -1,4 +1,5 @@
-﻿using System;
+using ChroMapper_CameraMovement.Input;
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
@@ -36,34 +37,33 @@ namespace ChroMapper_CameraMovement.Component
         public float elevationAngle { get; set; } = 90f;
         public float minElevationAngle { get; set; } = 0.01f;
         public float maxElevationAngle { get; set; } = 179.99f;
-        private static readonly Type[] actionMapsDisableTimeLine = { typeof(CMInput.ITimelineActions), typeof(CMInput.IPlaybackActions) };
         private bool inputActionsDisposed;
 
         private void Start()
         {
             orbitActiveAction = new InputAction("Orbit Active");
-            orbitActiveAction.AddBinding(Options.Instance.orbitActiveKeyBinding);
+            CameraInputBindings.Single(orbitActiveAction, "orbitActiveKeyBinding");
             orbitActiveAction.started += OnOrbitActive;
             orbitActiveAction.performed += OnOrbitActive;
             orbitActiveAction.canceled += OnOrbitActive;
             orbitActiveAction.Disable();
             orbitSubActiveAction = new InputAction("Orbit Sub Active");
-            orbitSubActiveAction.AddBinding(Options.Instance.orbitSubActiveKeyBinding);
+            CameraInputBindings.Single(orbitSubActiveAction, "orbitSubActiveKeyBinding");
             orbitSubActiveAction.started += OnOrbitSubActive;
             orbitSubActiveAction.performed += OnOrbitSubActive;
             orbitSubActiveAction.canceled += OnOrbitSubActive;
             orbitZrotActiveAction = new InputAction("Orbit Zrot Active");
-            orbitZrotActiveAction.AddBinding(Options.Instance.orbitZrotActiveKeyBinding);
+            CameraInputBindings.Single(orbitZrotActiveAction, "orbitZrotActiveKeyBinding");
             orbitZrotActiveAction.started += OnOrbitZrotActive;
             orbitZrotActiveAction.performed += OnOrbitZrotActive;
             orbitZrotActiveAction.canceled += OnOrbitZrotActive;
             moveActiveAction = new InputAction("Orbit Move Active");
-            moveActiveAction.AddBinding(Options.Instance.orbitMoveActiveKeyBinding);
+            CameraInputBindings.Single(moveActiveAction, "orbitMoveActiveKeyBinding");
             moveActiveAction.started += OnMoveActive;
             moveActiveAction.performed += OnMoveActive;
             moveActiveAction.canceled += OnMoveActive;
             rotActiveAction = new InputAction("Orbit Rot Active");
-            rotActiveAction.AddBinding(Options.Instance.orbitRotActiveKeyBinding);
+            CameraInputBindings.Single(rotActiveAction, "orbitRotActiveKeyBinding");
             rotActiveAction.started += OnRotActive;
             rotActiveAction.performed += OnRotActive;
             rotActiveAction.canceled += OnRotActive;
@@ -160,8 +160,6 @@ namespace ChroMapper_CameraMovement.Component
                 CameraMovementController.plusCamera?.plusActiveAction.Enable();
             }
 
-            UI.EnableAction(typeof(OrbitCameraController), actionMapsDisableTimeLine);
-
             if (wasActive || Cursor.lockState == CursorLockMode.Locked)
                 UI.SetLockState(false);
         }
@@ -185,7 +183,6 @@ namespace ChroMapper_CameraMovement.Component
             mouseMoveAction?.Disable();
             if (targetPosObject != null)
                 targetPosObject.SetActive(false);
-            UI.EnableAction(typeof(OrbitCameraController), actionMapsDisableTimeLine);
         }
 
         public void DisposeInputActions()
@@ -212,6 +209,7 @@ namespace ChroMapper_CameraMovement.Component
         private static void DisposeInputAction(ref InputAction action)
         {
             action?.Disable();
+            CameraInputBindings.Forget(action);
             action?.Dispose();
             action = null;
         }
@@ -251,7 +249,6 @@ namespace ChroMapper_CameraMovement.Component
             }
             diff = targetCamera[MultiDisplayController.activeWindowNumber].transform.position - targetObject.transform.position;
             elevationAngle = Mathf.Clamp(Vector3.Angle(Vector3.up, diff), minElevationAngle, maxElevationAngle);
-            UI.DisableAction(typeof(OrbitCameraController), actionMapsDisableTimeLine);
             CameraMovementController.defaultCamera.defaultActiveAction.Disable();
             CameraMovementController.plusCamera.plusActiveAction.Disable();
             orbitSubActiveAction.Enable();

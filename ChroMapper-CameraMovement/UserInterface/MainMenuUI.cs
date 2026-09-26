@@ -16,6 +16,24 @@ namespace ChroMapper_CameraMovement.UserInterface
         public UIButton mainMenuCounterButton;
         public float counterOffset = 0;
 
+        internal void RefreshKeybindLabels()
+        {
+            if (_cameraMovementMainMenu == null) return;
+            foreach (var button in _cameraMovementMainMenu.GetComponentsInChildren<UIButton>(true))
+            {
+                if (button.name == "Script Mapper Run")
+                {
+                    var caption = "Script Mapper Run [" + InputSettings.Current.Binding("scriptMapperKeyBinding").Display + "]";
+                    button.SetText(caption);
+                    button.Text.enableWordWrapping = false;
+                    button.Text.overflowMode = TextOverflowModes.Ellipsis;
+                    UI.RemoveTooltips(button.gameObject);
+                    if (button.Text.GetPreferredValues(caption).x > ((RectTransform)button.transform).rect.width - 10)
+                        button.gameObject.AddComponent<Tooltip>().TooltipOverride = caption;
+                }
+            }
+        }
+
         public void UpdateCounter()
         {
             var counter = CameraMovementController.atsc.CurrentSeconds - counterOffset;
@@ -202,6 +220,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             });
             UI.MoveTransform(mainMenuCounterButton.transform, 70, 23, 0.28f, 1, 0, -316);
 
+            RefreshKeybindLabels();
             _cameraMovementMainMenu.SetActive(false);
             UI._extensionBtn.Click = () =>
             {

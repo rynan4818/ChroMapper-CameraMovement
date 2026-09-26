@@ -23,7 +23,8 @@ class Program
     {
         try {
             typeof(Options).GetField("instance", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, new Options());
-            foreach (int version in new[] { 2, 3, 4 }) { Setup(version); LinkedEventChecks(); HostChecks(version); }
+            PreviewRangeUiChecks.OutputDirectory = args.FirstOrDefault();
+            foreach (int version in new[] { 2, 3, 4 }) { Setup(version); LinkedEventChecks(); HostChecks(version); PreviewRanges(); }
             Setup(3); Diagnostics(); ContextCommands(); Scheduling(); CameraIsolation(); UiChecks.Run(Check);
             Console.WriteLine("PASS command/native checks=" + checks); return 0;
         } catch (Exception e) { Console.WriteLine(e); return 1; }
@@ -120,6 +121,53 @@ class Program
         var post = Run(CommandDraft.Capture(0, 0, "center2,side2,easeINVALID"));
         Check(post.Warning && post.Details.Contains("#1") && !post.Details.Contains("BEAT 8"), "postprocess diagnostic lost source: " + post.Details);
     }
+    static void PreviewRanges()
+    {
+        var map = BeatSaberSongContainer.Instance.Map; var saved = map.Bookmarks;
+        try {
+            map.Bookmarks = new[] { "center2", "side3", "center4", "side5", "center3", "stop" }
+                .Select((s, i) => new BaseBookmark { JsonTime = i * 8, Name = s }).ToList();
+            var result = Run(CommandDraft.Capture(2, 16, "center4"));
+            Check(result.Valid, "range fixture: " + result.Details);
+            var own = result.Range(0, 0);
+            Check(own.Start == result.Start && own.End == result.End && own.StartBeat == 16 && own.EndBeat == 24,
+                "zero range changed the selected interval");
+            // BPM is 120 to beat 2, then 180: independently check seconds, including serialization rounding.
+            foreach (var example in new[] {
+                (before: 1, after: 0, from: 8.0, to: 24.0),
+                (before: 0, after: 1, from: 16.0, to: 32.0),
+                (before: 2, after: 2, from: 0.0, to: 40.0)
+            }) {
+                var range = result.Range(example.before, example.after);
+                double secondsFrom = example.from == 0 ? 0 : 1 + (example.from - 2) / 3;
+                double secondsTo = 1 + (example.to - 2) / 3;
+                Check(range.StartBeat == example.from && range.EndBeat == example.to &&
+                    Math.Abs(range.Start - secondsFrom) < .003 && Math.Abs(range.End - secondsTo) < .003,
+                    "BPM-aware range does not match requested neighboring intervals");
+            }
+            var all = result.Range(int.MaxValue, int.MaxValue);
+            var movements = JObject.Parse(result.Json)["Movements"];
+            Check(all.Before == 2 && all.After == 3 && all.Start == 0 && all.EndBeat == null &&
+                Math.Abs(all.End - movements.Sum(m => (double)m["Duration"])) < 1e-8, "full range did not clamp to output end");
+            Check(result.Range(-20, -20).Start == own.Start && result.Range(-20, -20).End == own.End,
+                "negative counts escaped the selected interval");
+            var first = Run(CommandDraft.Capture(0, 0, "center2")).Range(20, 0);
+            Check(first.Before == 0 && first.After == 0 && first.StartBeat == 0 && first.EndBeat == 8, "first bookmark bound");
+            var last = Run(CommandDraft.Capture(5, 40, "stop")).Range(1, 20);
+            Check(last.Before == 1 && last.After == 0 && last.StartBeat == 32 && last.EndBeat == null, "last bookmark bound");
+            var inserted = Run(CommandDraft.Capture(-1, 20, "side4"));
+            Check(inserted.Draft.TargetIndex == 3 && inserted.Range(1, 1).StartBeat == 16 && inserted.Range(1, 1).EndBeat == 32,
+                "draft range used the cursor or selected bookmark instead of virtual insertion");
+            map.Bookmarks[3].JsonTime = 16;
+            var equal = Run(CommandDraft.Capture(2, 16, "center4"));
+            Check(!equal.Range(0, 0).Playable && equal.Range(0, 1).Playable && equal.Range(0, 1).EndBeat == 32,
+                "equal-beat range cannot expand to a playable neighbor");
+            map.Bookmarks = new[] { new BaseBookmark { JsonTime = 0, Name = "center2" } }.ToList();
+            var single = Run(CommandDraft.Capture(0, 0, "center2"));
+            Check(single.Valid && single.Range(99, 99).Before == 0 && single.Range(99, 99).After == 0 &&
+                single.Range(0, 0).End == single.End, "single bookmark range");
+        } finally { map.Bookmarks = saved; }
+    }
     static void ContextCommands()
     {
         var map = BeatSaberSongContainer.Instance.Map; var saved = map.Bookmarks;
@@ -135,6 +183,10 @@ class Program
             Check(result.Json != null && result.Json == Generate(ScriptMapperInput.Capture()), "context output mismatch: " + string.Join(" / ", commands) + " " + result.Details);
             var core = new ScriptMapperService(new QuietLog()); core.MapSnapshotAsync(ScriptMapperInput.Capture().Freeze(out _)).GetAwaiter().GetResult();
             Check(Math.Abs(result.Start - core.GetOutputTimeAtGrid(8)) < 1e-8 && Math.Abs(result.End - core.GetOutputTimeAtGrid(16)) < 1e-8, "wrong output interval");
+            var wider = result.Range(1, 1);
+            Check(Math.Abs(wider.Start - core.GetOutputTimeAtGrid(0)) < 1e-8 &&
+                Math.Abs(wider.End - core.GetOutputTimeAtGrid(24)) < 1e-8 && wider.StartBeat == 0 && wider.EndBeat == 24,
+                "expanded range lost offset/seed/next/spline context");
         }
         map.Bookmarks = saved;
         var cropped = new ScriptMapperService(new QuietLog());

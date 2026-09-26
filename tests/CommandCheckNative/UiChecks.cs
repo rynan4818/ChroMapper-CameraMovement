@@ -51,14 +51,19 @@ static class UiChecks
         var font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault(f => f != null && f.material != null);
         if (font == null) font = TMP_FontAsset.CreateFontAsset(FontSource ?? Resources.GetBuiltinResource<Font>("Arial.ttf"));
         check(font != null && font.material != null, "native UI fixture has no usable TMP font");
+        Set(tmpSettings, "m_defaultFontAsset", font);
+        Set(tmpSettings, "m_leadingCharacters", new TextAsset(""));
+        Set(tmpSettings, "m_followingCharacters", new TextAsset(""));
         var persistent = Inactive<PersistentUI>("Persistent test UI");
         typeof(PersistentUI).GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, persistent);
         persistent.Sprites = Inactive<Sprites>("Sprites");
         var button = Inactive<UIButton>("Button prefab");
         button.Transform = (RectTransform)button.transform; button.Button = button.gameObject.AddComponent<Button>();
-        button.gameObject.AddComponent<Image>();
+        button.gameObject.AddComponent<Image>().color = new Color(.3f, .3f, .3f);
         button.Text = Inactive<TextMeshProUGUI>("Button text"); button.Text.transform.SetParent(button.transform, false);
         button.Text.font = font;
+        button.Text.gameObject.SetActive(true); PreviewRangeUiChecks.Stretch((RectTransform)button.Text.transform);
+        button.Text.alignment = TextAlignmentOptions.Center;
         button.Image = Inactive<Image>("Button icon"); button.Image.transform.SetParent(button.transform, false);
         // Exercise tooltip removal on components inherited from real UI prefabs,
         // including inactive descendants rather than only explicitly added tips.
@@ -66,9 +71,10 @@ static class UiChecks
         button.Image.gameObject.AddComponent<Tooltip>().TooltipOverride = "Inherited child tooltip";
         button.gameObject.SetActive(true); persistent.ButtonPrefab = button;
         var input = Inactive<UITextInput>("Input prefab"); input.Transform = (RectTransform)input.transform;
-        input.gameObject.AddComponent<Image>(); input.InputField = input.gameObject.AddComponent<TMP_InputField>();
+        input.gameObject.AddComponent<Image>().color = new Color(.15f, .15f, .15f); input.InputField = input.gameObject.AddComponent<TMP_InputField>();
         var inputText = Inactive<TextMeshProUGUI>("Input text"); inputText.transform.SetParent(input.transform, false);
         inputText.font = font;
+        inputText.gameObject.SetActive(true); PreviewRangeUiChecks.Stretch((RectTransform)inputText.transform);
         input.InputField.textComponent = inputText; input.InputField.textViewport = (RectTransform)inputText.transform;
         input.gameObject.SetActive(true); persistent.TextInputPrefab = input;
         var toggle = new GameObject("Strobe Generator", typeof(RectTransform), typeof(Image), typeof(Toggle));
@@ -98,7 +104,15 @@ static class UiChecks
             var left = (RectTransform)lower[i - 1].transform; var right = (RectTransform)lower[i].transform;
             check(left.anchoredPosition.x + left.sizeDelta.x / 2 <= right.anchoredPosition.x - right.sizeDelta.x / 2, "buttons overlap: " + lower[i].name);
         }
-        check(lower[2].GetComponents<Tooltip>().Any(t => t.TooltipOverride == "Change Bookmark"), "Change tooltip");
+        var shortcutKeys = menu._cameraMovementBookmarkMenu.transform.Find("Shortcut keys").GetComponent<TextMeshProUGUI>();
+        check(shortcutKeys.text.Contains("Change: F9") && shortcutKeys.text.Contains("Check: F10") &&
+            shortcutKeys.text.Contains("Del: F12") && shortcutKeys.text.Contains("Move: Insert"), "bookmark keys are shown in the panel");
+        check(lower.Where(b => b.name != "New").All(b => !b.GetComponentsInChildren<Tooltip>(true).Any(t => t.enabled)),
+            "bookmark shortcut buttons have no hover popups");
+        var keyRect = (RectTransform)shortcutKeys.transform;
+        check(-keyRect.anchoredPosition.y - keyRect.rect.height / 2 >= 45 &&
+            -keyRect.anchoredPosition.y + keyRect.rect.height / 2 <= ((RectTransform)menu._cameraMovementBookmarkMenu.transform).rect.height,
+            "inline keys fit below bookmark controls");
         if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) {
             Call(editor, "Open", containers[0]);
             var session = Field(editor, "session"); Call(session, "Invalidate", -1); Call(session, "Tick", 0);
@@ -146,6 +160,7 @@ static class UiChecks
             Call(editor, "Close"); check(Field(preview, "camera") == null && Field(preview, "texture") == null, "Close leaked preview resources");
         }
         EasingChecks.Run(check, editor);
+        PreviewRangeUiChecks.Run(check, menu, editor, canvas);
         menu.bookmarkMenuInputText.InputField.text = "original draft";
         Call(editor, "Open", new object[] { null });
         var field = (UITextInput)Field(editor, "command"); field.InputField.text = "side3";

@@ -205,11 +205,14 @@ namespace ChroMapper_CameraMovement.Controller
         }
         public void BookmarkDelete(int bookmarkNo)
         {
+            var target = GetBookmark(bookmarkNo);
+            var map = BeatSaberSongContainer.Instance.Map;
+            if (target == null) return;
             PersistentUI.Instance.ShowDialogBox("Mapper", "bookmark.delete", (res) =>
             {
-                if (res == 0)
+                if (res == 0 && target != null && BeatSaberSongContainer.Instance.Map == map && bookmarkContainers.Contains(target))
                 {
-                    var bookmarkContainer = bookmarkContainers[bookmarkNo - 1];
+                    var bookmarkContainer = target;
                     Type type = bookmarkContainer.GetType();
                     MethodInfo method = type.GetMethod("HandleDeleteBookmark", BindingFlags.InvokeMethod | BindingFlags.NonPublic | BindingFlags.Instance);
                     method.Invoke(bookmarkContainer, new object[] { res });

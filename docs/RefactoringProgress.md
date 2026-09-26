@@ -522,3 +522,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 通常/独立preview × movement ON/OFF × full/horizontalを16項目で検証。座標演算順、horizontalのpitch/roll、主カメラ/global FOVの所有境界を確認。旧観測2項目を置換して合計31,360項目成功。B09-3の小数点回帰は保持。
 - 旧Release（LangVersion=latest）・SDK Release・test buildは警告0/エラー0。ログはartifacts/refactoring/B09-4-20260927/after。Coreと配置済みDLLのhashは中断時と一致。実機確認は未実施。
 - MovementScriptJsonは公開DTO契約、TransitionInputは既存の編集span/全体検証境界を守るため現状維持。B09の自動検証を完了し、次はB10のモードごとの整理。
+
+## B10-1 / Defaultカメラの一時入力初期化
+
+- Deactivate/Shutdownのflag・入力値初期化だけResetTransientInputへ移動。wasActive取得→初期化→Disable→必要時のcursor解除の順は保持。
+- 保全済み検査ドラフトのPlugin型の名前解決とC#14のfield識別子を直し、元製品で32項目を先に実行。未ビルドdraftの修正であり製品不具合ではない。
+- InputNativeは前後630項目・console完全一致。両Release/testは警告0・エラー0。ログ: artifacts/refactoring/B10-1-20260927/{before-repaired,after}。
+- plugin有効・entry押下中のShutdownではcanceledから他モードentryが再有効化されることを3モードで観測した。抽出には混ぜずB19の統括終了で検討。OS cursorはprefixで遮断し、実UIやマウス操作は未検証。

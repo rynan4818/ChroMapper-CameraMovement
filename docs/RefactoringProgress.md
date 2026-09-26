@@ -583,3 +583,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - q入力1点をAddCameraPointへ抽出。座標→handle生成→rz/fov解析の順序と既存の解析規則を保持。ターゲット解析は既存ParseTargetParams、点列と出力はB11-1/2の境界を使用。
 - 通常InputNative712項目/consoleはB11-4と一致。資源のframe検査30・実開始終了20も成功。両Release/test警告0・エラー0。artifacts/refactoring/B11-5-20260927/{after,resources,lifecycle}。
 - BookmarkMenuの開始catchの破棄、Complete/Cancelのfinally表示復帰、選択/Close時のForceStop接続をソース確認し現状維持。実アプリのマウスドラッグ・選択変更・表示連携はユーザー確認待ち。B11自動検証完了、次はB12。
+
+
+## B12-1: プレビュー保存状態の命名（2026-09-27）
+
+- 公開 `previewEve` の9要素を名前付きtupleに変更。フィールド名・要素順・CLR型・保存/復元の処理順は維持した。
+- 変更前に6フラグ4組、主カメラpose/FOV、繰返しExit、外部からのtuple代入、公開CLR型を14項目で固定。変更後もCommandCheckNative 31,374項目のconsole全体が一致。
+- 両Release・関連テストは警告0/エラー0、Core hash維持。記録: [B12-1-Result.json](refactoring/B12-1-Result.json)。
+- `reload=false` の保存/復元を隔離Unityで確認。完全なStart/Reload、本体UIModeと実画面は未確認。DLL配置・サブエージェントなし。
+- 次はUpdateの巻戻し/更新順を固定して、一責務ずつ整理する。

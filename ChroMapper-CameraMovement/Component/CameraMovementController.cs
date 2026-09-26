@@ -99,7 +99,9 @@ namespace ChroMapper_CameraMovement.Component
         public string currentAvatarFile = "";
         public string currentSaberFile = "";
         public bool previewMode = false;
-        public (bool, bool, bool, bool, bool, bool, Vector3, Quaternion, float) previewEve;
+        public (bool MovementEnabled, bool UiHidden, bool BookmarkLinesVisible, bool SubCameraVisible,
+            bool BookmarkEditorVisible, bool CameraControlVisible, Vector3 MainCameraPosition,
+            Quaternion MainCameraRotation, float MainCameraFov) previewEve;
         public bool subCameraRectPos = true;
         public bool dragWindowKeyEnable { set; get; } = false;
         public int customAvatarLoad = 0;
@@ -600,15 +602,15 @@ namespace ChroMapper_CameraMovement.Component
                 return;
 
             previewMode = false;
-            Options.Instance.movement = previewEve.Item1;
-            Options.Instance.uIhidden = previewEve.Item2;
-            Options.Instance.bookmarkLines = previewEve.Item3;
-            Options.Instance.subCamera = previewEve.Item4;
-            Options.Instance.bookmarkEdit = previewEve.Item5;
-            Options.Instance.cameraControl = previewEve.Item6;
-            cm_MapEditorCamera.transform.position = previewEve.Item7;
-            cm_MapEditorCamera.transform.rotation = previewEve.Item8;
-            Settings.Instance.CameraFOV = previewEve.Item9;
+            Options.Instance.movement = previewEve.MovementEnabled;
+            Options.Instance.uIhidden = previewEve.UiHidden;
+            Options.Instance.bookmarkLines = previewEve.BookmarkLinesVisible;
+            Options.Instance.subCamera = previewEve.SubCameraVisible;
+            Options.Instance.bookmarkEdit = previewEve.BookmarkEditorVisible;
+            Options.Instance.cameraControl = previewEve.CameraControlVisible;
+            cm_MapEditorCamera.transform.position = previewEve.MainCameraPosition;
+            cm_MapEditorCamera.transform.rotation = previewEve.MainCameraRotation;
+            Settings.Instance.CameraFOV = previewEve.MainCameraFov;
             if (reload)
                 Reload();
             cm_UIMode?.GetComponent<UIMode>()?.SetUIMode(UIModeType.Normal, false);

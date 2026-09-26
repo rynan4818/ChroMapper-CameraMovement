@@ -45,6 +45,8 @@ namespace ChroMapper_CameraMovement.Component
 
         // --- 内部ステート ---
         private List<SplineBlock> splineBlocks = new List<SplineBlock>();
+        private readonly List<GameObject> ownedObjects = new List<GameObject>();
+        private readonly List<Material> ownedMaterials = new List<Material>();
         public bool IsEditing { get; private set; }
 
         // --- マウスドラッグ用 ---
@@ -544,14 +546,11 @@ namespace ChroMapper_CameraMovement.Component
 
         private void Cleanup()
         {
-            foreach (var block in splineBlocks)
-            {
-                foreach (var h in block.Handles) if (h) Destroy(h);
-                if (block.TargetStartHandle) Destroy(block.TargetStartHandle);
-                if (block.TargetEndHandle) Destroy(block.TargetEndHandle);
-                if (block.PathLineRenderer) Destroy(block.PathLineRenderer.gameObject);
-                if (block.TargetLineRenderer) Destroy(block.TargetLineRenderer.gameObject);
-            }
+            // Track allocations before parsing can fail, including unregistered blocks.
+            foreach (var obj in ownedObjects) if (obj) Destroy(obj);
+            ownedObjects.Clear();
+            foreach (var material in ownedMaterials) if (material) Destroy(material);
+            ownedMaterials.Clear();
             splineBlocks.Clear();
             selectedHandle = null;
         }
@@ -560,6 +559,7 @@ namespace ChroMapper_CameraMovement.Component
         private GameObject CreateHandle(string name, Vector3 pos, Color color)
         {
             GameObject handle = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ownedObjects.Add(handle);
             handle.name = name;
             handle.transform.position = pos;
             handle.transform.localScale = Vector3.one * handleScale;
@@ -567,8 +567,10 @@ namespace ChroMapper_CameraMovement.Component
             Renderer r = handle.GetComponent<Renderer>();
             if (r != null)
             {
-                r.material.shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended Premultiply");
-                r.material.color = color;
+                var material = r.material;
+                ownedMaterials.Add(material);
+                material.shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended Premultiply");
+                material.color = color;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
             }
@@ -577,10 +579,13 @@ namespace ChroMapper_CameraMovement.Component
 
         private LineRenderer CreateLineRenderer(GameObject obj, Color color)
         {
+            ownedObjects.Add(obj);
             LineRenderer lr = obj.AddComponent<LineRenderer>();
             lr.startWidth = lineWidth;
             lr.endWidth = lineWidth;
-            lr.material = new Material(Shader.Find("Legacy Shaders/Particles/Alpha Blended Premultiply"));
+            var material = new Material(Shader.Find("Legacy Shaders/Particles/Alpha Blended Premultiply"));
+            ownedMaterials.Add(material);
+            lr.material = material;
             lr.startColor = color;
             lr.endColor = color;
             lr.useWorldSpace = true;

@@ -564,3 +564,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 
 - PathLineRendererへの代入は呼出元に残し、点列計算だけBuildPathLinePointsへ。前後blockのcnctガイドと1区間21点、共有端点の重複を維持。
 - B11-1 afterとInputNative712項目/console完全一致。両Release/test警告0・エラー0。artifacts/refactoring/B11-2-20260927/after。次は資源所有/遅延解放の修正。
+
+## B11-3 / Spline資源の所有とフレーム後解放
+
+- 生成GameObjectとインスタンスMaterialを作成直後に登録。正常block以外に、rz解析失敗など登録前の資源もCleanupで解放する。共有shader/外部Materialは所有対象にしない。
+- 修正前の実PlayMode frame後にMaterialが残る回帰失敗をresources-beforeへ保存。修正後は正常/解析失敗×3反復でGameObject/Material消失・二重Cleanupを30項目確認（resources-after）。同期観測だけで完了とする境界を改善した。
+- UnityRunner.cs.txtへ任意のIEnumerator検査入口を追加。-cameraDeferredType SplineDeferredChecksで実frameを進め、60秒timeoutと例外を失敗にする。通常のEntryPoint実行も保持し、InputNative712項目/consoleはB11-2と完全一致。
+- 両Release/test警告0・エラー0。artifacts/refactoring/B11-3-20260927/{resources-before,resources-after,after}。DLL配置・実アプリ操作なし。次はSpline編集開始/終了・失敗の入力状態。

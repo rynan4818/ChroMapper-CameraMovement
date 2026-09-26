@@ -54,21 +54,60 @@ public static class InputValidation
             return null;
         };
         int result = 1;
+        bool deferred = false;
         try
         {
             var assembly = Assembly.LoadFrom(repo + "/tests/" + test + "/bin/Release/net48/" + test + ".exe");
             var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/TestFont.ttc");
             foreach (var type in assembly.GetTypes())
                 type.GetField("FontSource", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?.SetValue(null, font);
+            string deferredType = Argument("-cameraDeferredType", "");
+            if (deferredType.Length != 0)
+            {
+                var method = assembly.GetType(deferredType, true).GetMethod("Run", BindingFlags.Public | BindingFlags.Static);
+                var routine = (System.Collections.IEnumerator)method.Invoke(null, new object[] { new[] { output } });
+                RunDeferred(routine, log, output);
+                deferred = true;
+                return;
+            }
             var parameters = assembly.EntryPoint.GetParameters();
             result = (int)assembly.EntryPoint.Invoke(null, parameters.Length == 0 ? null : new object[] { new[] { output } });
         }
         catch (Exception e) { log.WriteLine(e); }
         finally
         {
-            File.WriteAllText(Path.Combine(output, "console.txt"), log.ToString());
-            File.WriteAllText(Path.Combine(output, "exit.txt"), result.ToString());
-            EditorApplication.Exit(result);
+            if (!deferred) SaveAndExit(output, log, result);
         }
     }
+    private static void RunDeferred(System.Collections.IEnumerator routine, StringWriter log, string output)
+    {
+        if (!Application.isPlaying) throw new InvalidOperationException("Deferred checks require PlayMode.");
+        int frame = Time.frameCount;
+        double deadline = EditorApplication.timeSinceStartup + 60;
+        EditorApplication.CallbackFunction tick = null;
+        Action<int> finish = code => {
+            EditorApplication.update -= tick;
+            try { (routine as IDisposable)?.Dispose(); }
+            catch (Exception e) { log.WriteLine(e); code = 1; }
+            SaveAndExit(output, log, code);
+        };
+        tick = () => {
+            if (EditorApplication.timeSinceStartup > deadline) {
+                log.WriteLine("Deferred checks exceeded 60 seconds."); finish(1); return;
+            }
+            if (Time.frameCount <= frame) return;
+            frame = Time.frameCount;
+            try { if (!routine.MoveNext()) finish(0); }
+            catch (Exception e) { log.WriteLine(e); finish(1); }
+        };
+        EditorApplication.update += tick;
+    }
+
+    private static void SaveAndExit(string output, StringWriter log, int result)
+    {
+        File.WriteAllText(Path.Combine(output, "console.txt"), log.ToString());
+        File.WriteAllText(Path.Combine(output, "exit.txt"), result.ToString());
+        EditorApplication.Exit(result);
+    }
+
 }

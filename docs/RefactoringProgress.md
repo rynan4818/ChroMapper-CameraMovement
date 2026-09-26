@@ -763,3 +763,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - LoadFromJsonのcatchで前回objectを破棄しfalseを返す。null event、空の設定key、欠損valueは無効項目として無視し、有効な項目の変換を継続する。数値のfallbackやunknown keyの扱いは維持。
 - public JSONの正常→不正入力で旧コード失敗を確認。修正後23項目成功し、null混在でも元の9時点を維持、次の正常JSONで回復する。両Release/関連検査build警告0/エラー0。[B15-3-Result.json](refactoring/B15-3-Result.json)。
 - LoadEventDataが空/欠損fileでfalseを返した後も既に適用したtimelineを保持する既存方針は、この修正では変更していない（_nalulunaAvatarsEventEnableは再生側で参照されていない）。削除時にNeutralへ戻す等の仕様を推測で混ぜない。描画・配置なし。
+
+
+## B15-4: BlendShape前回値の所有（2026-09-27）
+
+- beforeKeys/beforeStrengthを呼出元リストのcopyとして保持。Setup時に比較状態を初期化し、同じ値でも交換先proxyへNeutralを適用する。VMC由来の出典・著作権・MIT記載は維持。
+- 元のlistを再利用してstrengthを変える正常期待が旧コードで失敗。修正後は28項目成功（値/キーの外部変更検出、同値copyでの無駄な再送信なし、proxy交換後Neutral反映を追加）。
+- 編集時に改行escapeが文字列として入りcompile errorになったため修正。最終`corrected`の両Releaseと検査buildは警告0/エラー0。[B15-4-Result.json](refactoring/B15-4-Result.json)。未検証buildを成功記録に含めない。
+- proxy.SetValuesはspy、実顔描画ではない。配置なし。

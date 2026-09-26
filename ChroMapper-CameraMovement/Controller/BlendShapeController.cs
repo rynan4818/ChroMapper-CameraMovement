@@ -32,6 +32,8 @@ namespace ChroMapper_CameraMovement.Controller
         {
             if (m_proxy == null)
                 return;
+            beforeKeys = null;
+            beforeStrength = null;
             blendShapeClips = m_proxy.BlendShapeAvatar.Clips;
             blendShapeKeyString = new Dictionary<string, BlendShapeKey>();
             keyUpperCaseDictionary = new Dictionary<string, string>();
@@ -254,8 +256,8 @@ namespace ChroMapper_CameraMovement.Controller
             }
             if (change)
             {
-                this.beforeKeys = keys;
-                this.beforeStrength = strength;
+                this.beforeKeys = new List<BlendShapeKey>(keys);
+                this.beforeStrength = new List<float>(strength);
                 var dict = new Dictionary<BlendShapeKey, float>();
                 foreach (var clip in blendShapeClips)
                 {

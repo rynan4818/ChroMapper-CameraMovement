@@ -16,8 +16,9 @@ using Object=UnityEngine.Object;
 internal static class AvatarEventChecks
 {
     private static Dictionary<BlendShapeKey,float> applied;
+    private static int applications;
     private static bool Apply(IEnumerable<KeyValuePair<BlendShapeKey,float>> __0)
-    {applied=__0.ToDictionary(p=>p.Key,p=>p.Value);return false;}
+    {applications++;applied=__0.ToDictionary(p=>p.Key,p=>p.Value);return false;}
     public static IEnumerator Run(string[] args)
     {
         const BindingFlags flags=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
@@ -86,6 +87,19 @@ internal static class AvatarEventChecks
             File.WriteAllText(path,JsonConvert.SerializeObject(data));events.ResetEventData();
             Check(events.LoadEventData()&&blend.songTimeBlendShapeKeys.Count==times.Length,"null entries and missing values do not break valid events");
             Check(events.LoadFromJson("{}"),"valid JSON succeeds after parse failure");
+            var keys=new List<BlendShapeKey>{joy};var strength=new List<float>{.2f};blend.SetFace(keys,strength);
+            Check(applied[joy]==.2f,"initial caller list applied");
+            strength[0]=.9f;blend.SetFace(keys,strength);
+            Check(applied[joy]==.9f,"mutated caller values trigger application");
+            keys[0]=a;blend.SetFace(keys,strength);
+            Check(applied[a]==.9f&&applied[joy]==0,"mutated caller keys trigger application");
+            int sent=applications;blend.SetFace(new List<BlendShapeKey>{a},new List<float>{.9f});
+            Check(applications==sent,"equal copied values do not reapply");
+            blend.SetFace(neutral,1);sent=applications;
+            var otherRoot=new GameObject("Owned replacement proxy");otherRoot.transform.SetParent(root.transform,false);
+            var otherProxy=otherRoot.AddComponent<VRMBlendShapeProxy>();otherProxy.BlendShapeAvatar=avatar;
+            blend.m_proxy=otherProxy;blend.Setup();
+            Check(applications==sent+1&&applied[neutral]==1,"setup applies neutral to replacement proxy despite equal cached values");
             Console.WriteLine("PASS avatar event checks="+count);
             yield break;
         }

@@ -1,0 +1,53 @@
+{
+  "Block": "B06-4",
+  "Date": "2026-09-26T16:37:44.3868701+09:00",
+  "BaselineCommit": "e6c8aea838c92dff81fe7616b0ebb315228e2c72",
+  "Builds": "All five test projects PASS 0 warnings 0 errors; unchanged product builds verified at B06-3",
+  "Tests": [
+    {
+      "Name": "CommandCheckNative",
+      "Before": null,
+      "After": "EXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: avatar\r\nEXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: bookmarkWidth\r\nPASS Options persistence characterization (public facade, isolated path)\r\nOBSERVE mini resources: ready=True; image=True/True/True; size=656x369; depth=32; AA=1; aspect=1.777778\r\nPASS command/native checks=31309",
+      "BeforePhase": null,
+      "AfterPhase": "verification-overload"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "OBSERVE InputQueue shutdown with end/select: before=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; afterRelease=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; pendingUIOwners=0/4; afterReset=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; nativeDisabled=True\r\nPASS input native checks=598",
+      "BeforePhase": null,
+      "AfterPhase": "milestone"
+    },
+    {
+      "Name": "BookmarkNative",
+      "Before": null,
+      "After": "PASS bookmark native checks=73",
+      "BeforePhase": null,
+      "AfterPhase": "milestone"
+    },
+    {
+      "Name": "ScriptMapperInputs",
+      "Before": null,
+      "After": "PASS input/native checks=80",
+      "BeforePhase": null,
+      "AfterPhase": "milestone"
+    },
+    {
+      "Name": "ScriptMapperRuntime",
+      "Before": null,
+      "After": "PASS 60 runtime scenarios",
+      "BeforePhase": null,
+      "AfterPhase": "milestone"
+    }
+  ],
+  "AddedChecks": 16,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B06-4-20260926",
+  "ValidationBoundary": [
+    "No product change in B06-4; Easing responsibilities reviewed and retained",
+    "Own picker/curve fixture; borrowed UI transient state saved and restored",
+    "First run failed due to ambiguous reflection overload in fixture; VertexHelper overload specified before passing rerun",
+    "Isolated Unity graphics/input are not real ChroMapper GUI or URP overlay verification",
+    "B06 manual input/editing checks remain pending; B19 shutdown edge retained for separate fix"
+  ]
+}

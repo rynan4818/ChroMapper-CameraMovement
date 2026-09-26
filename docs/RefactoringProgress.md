@@ -433,3 +433,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。詳細は [B06-3-Result.json](refactoring/B06-3-Result.json)、ログは `artifacts/refactoring/B06-3-20260926/{before,after}`。実アプリ操作・配置は未実施。
 
 次は **B06-4 — Easingの境界を検査し、B06後の全5系統を確認**。
+
+## B06-4 / Easingの境界検査とB06の節目確認
+
+- EasingPicker（選択・Power・配置）、Drift partial（Drift操作）、EasingCurveGraphic（97点の生成・mesh・hover）、TransitionInput（token/spanとCore変換）は現状の責務を保持。小さなhelperの追加や共通scheduler化は不要と判断した。
+- 製品変更なし。専用pickerとcurveでPowerの巨大値/小数/culture、狭いcanvasの左右配置・復帰、非有限curve・例外・hover、借用したUI一時状態の復元を16項目追加した。前のfixtureは継承されたOnPopulateMeshのoverloadを名前だけで引いたため失敗。VertexHelperのsignatureを明示し再実行した。失敗ログも保存。
+- B06節目: CommandCheckNative 31,309、InputNative 598、BookmarkNative 73、ScriptMapperInputs 80、ScriptMapperRuntime 60成功。5テストprojectのbuildは警告0・エラー0。製品はB06-3から変更なく、両Releaseビルド結果を継承する。
+- ログ: `artifacts/refactoring/B06-4-20260926/verification-overload`、`milestone`。Command/Input/Bookmark/Inputsは隔離Unity、Runtimeは.NET Framework stub検査。描画精度、DPI、実IME/他プラグインとの共存、URP overlayは実ChroMapper確認待ち。
+- B06-2のRenderTextureはdepth=24を要求し実getter=32を観測。host managed ILでも3int ctorからnative format選択/getterへ委譲することを確認したが、native側の選択条件は断定しない。これは自動検査環境の観測であり実機描画の証明ではない。
+- B04で再現した同フレームend/select時のshutdown解除漏れはB19で独立修正する。自動検証の成功と実機確認待ちを区別し、独立したB07の入力データ境界へ進む。配置・実アプリ操作・pushは行っていない。

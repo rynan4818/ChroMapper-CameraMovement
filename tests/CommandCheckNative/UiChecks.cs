@@ -163,6 +163,7 @@ static class UiChecks
         }
         QuickCommandChecks.Run(check, menu);
         EasingChecks.Run(check, editor);
+        EasingBoundaryChecks.Run(check, Field(editor, "easingPicker"));
         PreviewRangeUiChecks.Run(check, menu, editor, canvas);
         menu.bookmarkMenuInputText.InputField.text = "original draft";
         Call(editor, "Open", new object[] { null });

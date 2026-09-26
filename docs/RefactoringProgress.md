@@ -418,3 +418,18 @@ Load失敗そのものを完全なtransactionとは扱わない。image欠損で
 新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。詳細は [B06-2-Result.json](refactoring/B06-2-Result.json)、最終ログは `artifacts/refactoring/B06-2-20260926/{before-depth,after}`。実アプリ操作・配置は未実施。
 
 次は **B06-3 — 検査sessionの独立ファイル化と非同期終了の検査**。
+
+
+## B06-3 — コマンド検査sessionを独立ファイルへ移動（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB06-2 `140a2af`。
+
+CommandCheckSessionを同じnamespace/型名のCommandCheckSession.csへ移した。本文・field・method・通知・破棄順はそのまま。draft/range/resultと生成検証はScriptMapperCommandCheck.csに残し、検査jobの寿命を探しやすくした。保存を伴うScriptMapperControllerとは寿命が異なるため統合しない。旧csprojとCommandCheckNativeの製品ソースリンクを同時に追従した。
+
+CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **31,293項目成功**（追加29）。現在/古いworkerのfault/cancel、失敗後の復帰、生成中Dispose後のsuccess/fault/cancel、再破棄・再入力、依存stamp変更後の次frame再検査、ReadPaths維持、Result保持、capture/Changedの呼出threadと生成workerの分離を確認した。完了gateを使い、Task.Runの外側taskの完了を待ってからTickする。固定sleepに期待を依存させない。試験ファイルは既存の一時Scratch配下のみ。
+
+このfixtureは製品sessionソースを直接Compileする既存方式。製品DLLの組込みは両Releaseビルドと旧Compile登録で確認しており、実ChroMapperの非同期操作とは証拠を分ける。
+
+新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。詳細は [B06-3-Result.json](refactoring/B06-3-Result.json)、ログは `artifacts/refactoring/B06-3-20260926/{before,after}`。実アプリ操作・配置は未実施。
+
+次は **B06-4 — Easingの境界を検査し、B06後の全5系統を確認**。

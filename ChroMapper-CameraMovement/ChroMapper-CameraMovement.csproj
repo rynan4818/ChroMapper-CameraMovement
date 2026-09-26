@@ -208,6 +208,7 @@
     <Compile Include="UserInterface\EasingPicker.Drift.cs" />
     <Compile Include="Util\TransitionInput.cs" />
     <Compile Include="Util\ScriptMapperCommandCheck.cs" />
+    <Compile Include="Util\CommandCheckSession.cs" />
     <Compile Include="Util\ScriptMapperDiagnosticTrace.cs" />
     <Compile Include="UserInterface\CameraControlMenuUI.cs" />
     <Compile Include="UserInterface\MainMenuUI.cs" />

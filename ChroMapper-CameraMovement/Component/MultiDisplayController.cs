@@ -86,12 +86,7 @@ namespace ChroMapper_CameraMovement.Component
                 return;
             if (Options.Instance.subWindow && Options.Instance.layoutWindow)
             {
-                CameraMovementController.orbitCamera.targetCamera[1] = CameraMovementController.subCamera;
-                CameraMovementController.orbitCamera.targetCamera[2] = CameraMovementController.layoutCamera;
-                CameraMovementController.plusCamera.targetCamera[1] = CameraMovementController.subCamera;
-                CameraMovementController.plusCamera.targetCamera[2] = CameraMovementController.layoutCamera;
-                CameraMovementController.defaultCamera.targetCamera[1] = CameraMovementController.subCamera;
-                CameraMovementController.defaultCamera.targetCamera[2] = CameraMovementController.layoutCamera;
+                SetCameraTargets(CameraMovementController.subCamera, CameraMovementController.layoutCamera);
                 CameraMovementController.subCamera.gameObject.SetActive(true);
                 CameraMovementController.subCamera.targetDisplay = 1;
                 CameraMovementController.subCamera.rect = new Rect(0, 0, 1, 1);
@@ -103,12 +98,7 @@ namespace ChroMapper_CameraMovement.Component
             }
             if (Options.Instance.subWindow)
             {
-                CameraMovementController.orbitCamera.targetCamera[1] = CameraMovementController.subCamera;
-                CameraMovementController.orbitCamera.targetCamera[2] = null;
-                CameraMovementController.plusCamera.targetCamera[1] = CameraMovementController.subCamera;
-                CameraMovementController.plusCamera.targetCamera[2] = null;
-                CameraMovementController.defaultCamera.targetCamera[1] = CameraMovementController.subCamera;
-                CameraMovementController.defaultCamera.targetCamera[2] = null;
+                SetCameraTargets(CameraMovementController.subCamera, null);
                 CameraMovementController.subCamera.gameObject.SetActive(true);
                 CameraMovementController.subCamera.targetDisplay = 1;
                 CameraMovementController.subCamera.rect = new Rect(0, 0, 1, 1);
@@ -117,12 +107,7 @@ namespace ChroMapper_CameraMovement.Component
             }
             if (Options.Instance.layoutWindow)
             {
-                CameraMovementController.orbitCamera.targetCamera[1] = CameraMovementController.layoutCamera;
-                CameraMovementController.orbitCamera.targetCamera[2] = null;
-                CameraMovementController.plusCamera.targetCamera[1] = CameraMovementController.layoutCamera;
-                CameraMovementController.plusCamera.targetCamera[2] = null;
-                CameraMovementController.defaultCamera.targetCamera[1] = CameraMovementController.layoutCamera;
-                CameraMovementController.defaultCamera.targetCamera[2] = null;
+                SetCameraTargets(CameraMovementController.layoutCamera, null);
                 CameraMovementController.subCamera.targetDisplay = 0;
                 CameraMovementController.layoutCamera.gameObject.SetActive(true);
                 CameraMovementController.layoutCamera.targetDisplay = 1;
@@ -130,6 +115,16 @@ namespace ChroMapper_CameraMovement.Component
             }
             Plugin.movement.Reload();
         }
+        private static void SetCameraTargets(Camera first, Camera second)
+        {
+            CameraMovementController.orbitCamera.targetCamera[1] = first;
+            CameraMovementController.orbitCamera.targetCamera[2] = second;
+            CameraMovementController.plusCamera.targetCamera[1] = first;
+            CameraMovementController.plusCamera.targetCamera[2] = second;
+            CameraMovementController.defaultCamera.targetCamera[1] = first;
+            CameraMovementController.defaultCamera.targetCamera[2] = second;
+        }
+
         public bool SaveWindowLayout()
         {
             if (activeWindow < 2)

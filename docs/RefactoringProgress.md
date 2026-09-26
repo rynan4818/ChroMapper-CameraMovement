@@ -800,3 +800,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - window未取得/rect取得失敗/title変更失敗/移動失敗はfalse。未適用sizeをcacheしない。NOSIZE時は実測値。aspectは不正寸法/未作成stateを無視し、cache未登録でも処理可能。
 - 正常期待テストは旧コードでsingle-zero positionに失敗。修正後23項目と両Release成功。fake境界のみで実デスクトップ操作なし。
 - Win32の公開ABIとstyle復元規則は維持、実モニター/OS操作はユーザー確認。DLL配置なし。
+
+## B16-3: 複数画面のカメラ割当
+
+- 各ケースで重複する3モード×2slotの代入をSetCameraTargetsへ。同一のカメラ、順序、Reload回数を保持。
+- 新規MultiDisplayChecksで3種の割当/rect、保存/Reset、単一・自plugin・他windowのfocus、生成中の停止を検証。15項目の前後全文一致、両Release成功。
+- native Cameraは隔離Unity内で生成、Win32/Reload/Options保存は代替。実画面・実設定を変更しない。生成coroutineと画面数の条件は後続ブロックで確認。

@@ -174,6 +174,7 @@
     <Compile Include="Configuration\Options.cs" />
     <Compile Include="Configuration\OptionsPersistence.cs" />
     <Compile Include="Configuration\InputSettings.cs" />
+    <Compile Include="Configuration\InputSettingsPersistence.cs" />
     <Compile Include="Input\ShortcutCatalog.cs" />
     <Compile Include="Input\CameraInputBindings.cs" />
     <Compile Include="Input\CoreInputPolicy.cs" />

@@ -203,3 +203,17 @@ inactive譜面fixtureと一意temp directoryによる62項目を追加し、製�
 別件として、MovementPlayerUIのCancel時にsaberFileNameへmovementFileNameのbackupを代入する既存候補を確認した。今回の保存境界の分離には混ぜず、UIを扱うB14で再現・修正を検討する。
 
 次は **B02-3 — InputSettingsの読み書き境界**。一時ファイル置換とbackup、旧キーからのfallbackはそのまま維持する。
+
+## B02-3 — InputSettingsの読み書きを分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB02-2のコミット`5598fa3`。
+
+InputSettingsは既定値・Copy・Validate・Current・Applyを保持し、Load/Saveだけをinternal InputSettingsPersistenceへ移した。既存入口は委譲し、呼出側を変更しない。旧形式csprojに新規ソースを登録した。
+
+JSONのVersion/Bindings rootによる全体エラー、個別binding/ruleのfallback、CoreRules rootがobject以外の場合の無視、既読値の保持をそのまま残す。保存はValidate→親作成→一時ファイル出力→Replace/Move→temp cleanupの順序で、既存backupを維持する。
+
+一意のfixture directoryだけを使う72項目を追加し、変更前後ともInputNative **178項目成功**。壊れたJSON/Version/section/entry、未割当・正規化、重複bindingの読込後Validate、backupの世代とbytes、read/write lock、無効draftやdirectoryへの保存失敗、temp除去、Current・LoadWarning・legacy Options非変更を確認した。fixtureは実persistentDataPath配下を拒否する。
+
+新旧Release（旧形式はLangVersion=latest）とテストのビルドは警告0・エラー0。CoreはB00と同じhash。ログは `artifacts/refactoring/B02-3-20260926/{before,after}`、要約は [B02-3-Result.json](refactoring/B02-3-Result.json)。実アプリ操作・配置は行っていない。
+
+次は **B02-4 — 設定Applyの保存境界を検査可能にする**。保存先を渡すinternal overloadを設け、既存入口・成功時の反映順序は維持する。実設定を使わず、失敗時のcurrent・キー・表示の不変を確認する。

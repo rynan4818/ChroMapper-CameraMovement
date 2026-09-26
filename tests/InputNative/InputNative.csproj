@@ -4,6 +4,7 @@
     <Host Condition="'$(Host)' == ''">C:/TOOL/ChroMapper/ChroMapper/chromapper/ChroMapper_Data/Managed</Host>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="VRM"><HintPath>../../ChroMapper-CameraMovement/DLL/VRM.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UniGLTF"><HintPath>../../ChroMapper-CameraMovement/DLL/UniGLTF.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Host"><HintPath>$(Host)/Main.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Input"><HintPath>$(Host)/Input.dll</HintPath><Private>false</Private></Reference>

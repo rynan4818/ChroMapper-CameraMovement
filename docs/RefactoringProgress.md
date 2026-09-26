@@ -741,3 +741,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 両Release/関連テストbuild警告0/エラー0。[B14-7-Result.json](refactoring/B14-7-Result.json)。
 - B14ではbinary解析、Transform対応付け、時刻進行、UI編集境界を整理。単独model、失敗/空/短い/途中切れデータ、Cancelの既存不具合を個別コミットで修正した。scene離脱・model交換中のawait結果反映とControllerのloading flagはB19の所有関係整理へ残す。
 - 実ChroMapper操作/設定書込/配置なし。次はB15のNaluluna/BlendShape。
+
+
+## B15-1: Avatarイベントの変換境界（2026-09-27）
+
+- LoadEventDataからBuildEventTimelineへ変換本体を同文抽出。file時刻判定、設定反映、VRMへの結果反映、public JSONモデル/APIは保持。sort方法や同時刻順の仕様は変更していない。
+- JSON fixture＋実VRM clip/Blinkerで18項目。固定9時点、transition speed、noBlink/noDefault設定、Neutral変更、中間強度、末尾、巻戻し、値解析、timestamp cache、空eventsを確認。SetValuesのみspyで実顔描画とは分ける。
+- 既定Listをinstanceへ参照代入してAddするため共有既定が増え、Reset/再読込でも累積する問題を再現。public LoadFromJsonに有効JSON→不正JSONを渡すと前のobjectでtrueになる問題もOBSERVE記録。修正は後続ブロック。
+- 18項目console前後一致。両Release/関連検査build警告0/エラー0。[B15-1-Result.json](refactoring/B15-1-Result.json)。配置なし。

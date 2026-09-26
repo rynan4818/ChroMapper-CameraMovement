@@ -153,6 +153,15 @@ namespace ChroMapper_CameraMovement.Component
                     this.transitionSpeed = this._nalulunaAvatarsEvents._settings.defaultFacialExpressionTransitionSpeed;
                 }
             }
+            var songTimeBlendShapeKeys = BuildEventTimeline();
+            VRMAvatarController.blendShapeController.songTimeBlendShapeKeys = songTimeBlendShapeKeys;
+            VRMAvatarController.blendShapeController.SongTimeReset();
+            Debug.Log($"Found {this._nalulunaAvatarsEvents._events.Count} entries in: {this._scriptFile} :{songTimeBlendShapeKeys.Count}");
+            this._scriptOK = true;
+            return true;
+        }
+        private List<(float, Dictionary<BlendShapeKey, float>, bool)> BuildEventTimeline()
+        {
             this._nalulunaAvatarsEvents._events.Sort((a, b) => a._time.CompareTo(b._time));
             var tempEventData = new List<(float, string, BlendShapeKey, float)>();
             (List<BlendShapeKey>, List<float>) blendValue;
@@ -278,12 +287,9 @@ namespace ChroMapper_CameraMovement.Component
             foreach (var key in songTimeBlendShapeKeys)
                 Debug.Log($"{key.Item1:0.000}s:{VRMAvatarController.blendShapeController.DebugBlendShapeKyes(key.Item2)}:{key.Item3}");
 #endif
-            VRMAvatarController.blendShapeController.songTimeBlendShapeKeys = songTimeBlendShapeKeys;
-            VRMAvatarController.blendShapeController.SongTimeReset();
-            Debug.Log($"Found {this._nalulunaAvatarsEvents._events.Count} entries in: {this._scriptFile} :{songTimeBlendShapeKeys.Count}");
-            this._scriptOK = true;
-            return true;
+            return songTimeBlendShapeKeys;
         }
+
         public (List<BlendShapeKey>, List<float>) GetValue(string value)
         {
             var setData = value.Split(',');

@@ -1,0 +1,91 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using ChroMapper_CameraMovement.Component;
+using ChroMapper_CameraMovement.Configuration;
+using ChroMapper_CameraMovement.Controller;
+using HarmonyLib;
+using Newtonsoft.Json;
+using UnityEngine;
+using VRM;
+using Object=UnityEngine.Object;
+
+internal static class AvatarEventChecks
+{
+    private static Dictionary<BlendShapeKey,float> applied;
+    private static bool Apply(IEnumerable<KeyValuePair<BlendShapeKey,float>> __0)
+    {applied=__0.ToDictionary(p=>p.Key,p=>p.Value);return false;}
+    public static IEnumerator Run(string[] args)
+    {
+        const BindingFlags flags=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+        int count=0;void Check(bool ok,string message){count++;if(!ok)throw new Exception("Avatar events: "+message);}
+        var optionField=typeof(Options).GetField("instance",flags);var savedOptions=optionField.GetValue(null);
+        var savedBlend=VRMAvatarController.blendShapeController;var savedBlink=VRMAvatarController.m_blink;
+        var noBlinkDefault=NalulunaAvatarsEventController.DefaultNoBlinkKeys.ToArray();
+        var noChangeDefault=NalulunaAvatarsEventController.DefaultNoDefaultBlendShapeChangeKeys.ToArray();
+        var root=new GameObject("Owned avatar events");root.SetActive(false);
+        var assets=new List<Object>();var harmony=new Harmony("CameraMovement.Tests.AvatarEvents");
+        string path=Path.Combine(args[0],"owned-avatar-events.json");
+        try
+        {
+            optionField.SetValue(null,new Options {avatarBlinker=true});
+            var proxy=root.AddComponent<VRMBlendShapeProxy>();var avatar=ScriptableObject.CreateInstance<BlendShapeAvatar>();assets.Add(avatar);
+            avatar.Clips=new List<BlendShapeClip>();
+            foreach(var preset in new[]{BlendShapePreset.Neutral,BlendShapePreset.Joy,BlendShapePreset.A,BlendShapePreset.Blink})
+            {
+                var clip=ScriptableObject.CreateInstance<BlendShapeClip>();clip.Preset=preset;clip.BlendShapeName=preset.ToString();
+                avatar.Clips.Add(clip);assets.Add(clip);
+            }
+            proxy.BlendShapeAvatar=avatar;
+            var blink=root.AddComponent<Blinker>();VRMAvatarController.m_blink=blink;
+            harmony.Patch(typeof(VRMBlendShapeProxy).GetMethod("SetValues"),new HarmonyMethod(typeof(AvatarEventChecks).GetMethod(nameof(Apply),flags)));
+            var blend=new BlendShapeController {m_proxy=proxy,m_blink=blink};VRMAvatarController.blendShapeController=blend;blend.Setup();
+            var neutral=BlendShapeKey.CreateFromPreset(BlendShapePreset.Neutral);var joy=BlendShapeKey.CreateFromPreset(BlendShapePreset.Joy);var a=BlendShapeKey.CreateFromPreset(BlendShapePreset.A);
+            Check(applied[neutral]==1&&applied[joy]==0,"setup neutral");
+            var events=root.AddComponent<NalulunaAvatarsEventController>();events._scriptFile=path;
+            var data=new NalulunaAvatarsEvents {
+                _settings=new EventSetting {blendShapesNoBlinkUser=new List<string>{" joy "},noDefaultBlendShapeChangeKeys=new List<string>{"JOY"}},
+                _events=new List<Events>{
+                    new Events {_time=3,_key="SetBlendShapeNeutral",_value="A,0.3"},
+                    new Events {_time=1,_duration=1,_key="BlendShape",_value="Joy,0.8"},
+                    new Events {_time=.5f,_key="StopAutoBlink"},
+                    new Events {_time=2.5f,_key="StartAutoBlink"}}};
+            File.WriteAllText(path,JsonConvert.SerializeObject(data));Check(events.LoadEventData(),"load valid events");
+            var frames=blend.songTimeBlendShapeKeys;
+            float[] times={0,.5f,1,1.166f,2,2.166f,2.5f,3,3.166f};
+            Check(frames.Count==times.Length&&frames.Select((f,i)=>Math.Abs(f.Item1-times[i])<.0001f).All(x=>x),"fixed transition times");
+            Check(frames[3].Item2[joy]==.8f&&frames[3].Item2[neutral]==1&&!frames[3].Item3,"custom no blink/no default change");
+            Check(frames[8].Item2[a]==.3f&&frames[8].Item2[neutral]==0&&frames[8].Item3,"neutral replacement");
+            blend.SongTimeReset();blend.SongTimeUpdate(1.083f);
+            Check(Math.Abs(applied[joy]-.4f)<.001f&&applied[neutral]==1&&!blink.enabled,"fixed halfway interpolation and blink");
+            blend.SongTimeUpdate(4);Check(applied[a]==.3f&&blink.enabled,"past final frame");
+            blend.SongTimeReset();blend.SongTimeUpdate(0);Check(applied[neutral]==1&&applied[joy]==0,"rewind");
+            var value=events.GetValue(" joy ,bad");Check(value.Item1.Count==1&&value.Item1[0].Equals(joy)&&value.Item2[0]==1,"invalid strength defaults to one");
+            Check(events.GetValue("unknown,.8").Item1.Count==0,"unknown key ignored");
+            Check(events.GetValue("JOY,0.25").Item2[0]==.25f,"invariant decimal");
+            Check(events.LoadEventData()&&ReferenceEquals(frames,blend.songTimeBlendShapeKeys),"unchanged file timestamp cached");
+            Check(NalulunaAvatarsEventController.DefaultNoBlinkKeys.Count==noBlinkDefault.Length+1&&
+                NalulunaAvatarsEventController.DefaultNoDefaultBlendShapeChangeKeys.Count==noChangeDefault.Length+1,"OBSERVE shared defaults mutated");
+            events.ResetEventData();Check(events.LoadEventData(),"reload");
+            Check(NalulunaAvatarsEventController.DefaultNoBlinkKeys.Count==noBlinkDefault.Length+2,"OBSERVE repeat load accumulates");
+            Console.WriteLine("OBSERVE avatar events: shared default lists grow on repeated load");
+            File.WriteAllText(path,"{\"_events\":[]}");events.ResetEventData();Check(!events.LoadEventData(),"empty event file rejected");
+            Check(events.LoadFromJson("{}"),"public JSON valid empty model");
+            Check(events.LoadFromJson("{"),"OBSERVE malformed JSON retains prior parsed object");
+            Console.WriteLine("OBSERVE public LoadFromJson malformed input retains previous object");
+            Console.WriteLine("PASS avatar event checks="+count);
+            yield break;
+        }
+        finally
+        {
+            harmony.UnpatchSelf();optionField.SetValue(null,savedOptions);VRMAvatarController.blendShapeController=savedBlend;VRMAvatarController.m_blink=savedBlink;
+            NalulunaAvatarsEventController.DefaultNoBlinkKeys.Clear();NalulunaAvatarsEventController.DefaultNoBlinkKeys.AddRange(noBlinkDefault);
+            NalulunaAvatarsEventController.DefaultNoDefaultBlendShapeChangeKeys.Clear();NalulunaAvatarsEventController.DefaultNoDefaultBlendShapeChangeKeys.AddRange(noChangeDefault);
+            Object.DestroyImmediate(root);foreach(var asset in assets)Object.DestroyImmediate(asset);if(File.Exists(path))File.Delete(path);applied=null;
+        }
+    }
+}
+

@@ -153,6 +153,7 @@ static class UiChecks
             check(display != null && ((RawImage)Field(preview, "image")).material == display, "preview display material not assigned");
             PreviewRenderingChecks.Run(check, display);
             PreviewContinuity(check, preview, session.GetType().GetProperty("Result", Flags).GetValue(session));
+            MiniPreviewResourceChecks.Run(check, preview);
             display = (Material)Field(preview, "displayMaterial");
             ((UITextInput)Field(editor, "command")).InputField.text = "invalid pending input";
             check(Field(preview, "camera") == null && ((UIButton)Field(editor, "status")).Text.text == "Checking...", "editing left an obsolete green preview running");

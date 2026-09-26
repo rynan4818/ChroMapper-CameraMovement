@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using ChroMapper_CameraMovement.Util;
 using ChroMapper_CameraMovement.CameraPlus;
 using ChroMapper_CameraMovement.Configuration;
@@ -37,6 +37,15 @@ namespace ChroMapper_CameraMovement.Component
                     !Finite(m.Duration) || !Finite(m.Delay) || m.Duration + m.Delay <= 0)
                     throw new InvalidOperationException("The generated script contains a non-finite value or invalid duration.");
             }
+            CreateRenderResources();
+            initialFov = resume ? resumeFov : Settings.Instance.CameraFOV;
+            movement.dataLoaded = true; previous = float.PositiveInfinity;
+            clock = resume ? resumeClock : Time.realtimeSinceStartup;
+            timelineFrom = from; timelineTo = to; hasTimeline = true;
+            }
+        }
+        private void CreateRenderResources()
+        {
             displayMaterial = CreateDisplayMaterial();
             image.material = displayMaterial;
             camera = new GameObject("Command Mini Preview Camera").AddComponent<Camera>();
@@ -50,11 +59,6 @@ namespace ChroMapper_CameraMovement.Component
             texture = new RenderTexture(656, 369, 24) { name = "Command Mini Preview", antiAliasing = 1 };
             texture.Create(); camera.targetTexture = texture; camera.aspect = 16f / 9f;
             image.texture = texture; image.enabled = true;
-            initialFov = resume ? resumeFov : Settings.Instance.CameraFOV;
-            movement.dataLoaded = true; previous = float.PositiveInfinity;
-            clock = resume ? resumeClock : Time.realtimeSinceStartup;
-            timelineFrom = from; timelineTo = to; hasTimeline = true;
-            }
         }
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
         private static bool Finite(Vector3 value) => Finite(value.x) && Finite(value.y) && Finite(value.z);

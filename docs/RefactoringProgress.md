@@ -401,3 +401,20 @@ BookmarkRangeControlsViewが2つのラベルと6個の操作部品を所有し�
 新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。静的相互レビューも指摘なし。CoreはB00と同一hash。詳細は [B06-1-Result.json](refactoring/B06-1-Result.json)、ログは `artifacts/refactoring/B06-1-20260926/{before,after}`。実アプリ操作・配置は未実施。
 
 次は **B06-2 — ミニプレビューのGPU資源生成と再生状態設定を分離**。
+
+
+## B06-2 — ミニプレビューのGPU資源生成を分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB06-1 `817483d`。
+
+CommandMiniPreview.Loadのmaterial/image/camera/texture生成13行を同クラスのCreateRenderResourcesへ移した。入力検査、古い資源の解放、phase/FOV保持、clock設定は元位置。抽出を逆に戻すと改行以外は元ソースと一致することを静的レビューでも確認した。
+
+MiniPreviewResourceChecksを追加し、変更前後ともCommandCheckNative **31,264項目成功**（追加17）。資源とimageの接続、clip/layer、旧native参照の解放、foreign materialを破棄しないこと、不正JSON/空movement/NaN/負時刻/同時刻/floatへ丸められて同一になる区間/nonfinite FOV/無効duration、復帰、部分material生成後のcaller Dispose、二重終了を確認。既存のphase/FOV/Restart/描画/範囲再生成の検査も引き続き成功した。
+
+初回fixtureはRenderTexture.depthを24に固定して失敗した。製品の24bit要求に対し、この環境でUnityが返す実際のdepthは32、その他の資源条件は正常だった。実測ログを残し、fixtureは有効な24/32bitを検査する。製品の要求値は変えていない。初回before/before-observeログを残し、最終の前検査をbefore-depthとした。
+
+Load失敗そのものを完全なtransactionとは扱わない。image欠損でmaterial確保後に失敗する現行状態を再現し、そのmaterialは呼出側のcatchからDisposeして解放する現在の契約を固定した。
+
+新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。詳細は [B06-2-Result.json](refactoring/B06-2-Result.json)、最終ログは `artifacts/refactoring/B06-2-20260926/{before-depth,after}`。実アプリ操作・配置は未実施。
+
+次は **B06-3 — 検査sessionの独立ファイル化と非同期終了の検査**。

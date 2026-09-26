@@ -717,3 +717,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Avatar/Saberのループを識別名の正規化後に完全一致することを確認し、MapModelTransformsへ統合。typeだけを引数化し、regex作成順・子列挙順・最初に一致するindex・rescaleの上書き順を維持。
 - scaleはrefで渡して元の公開fieldが更新される位置も維持。勝手なDictionary化や並べ替えは行わない。既存のログ文字列も同じ。
 - 実binary/Transform検査41項目のconsoleがB14-3後と一致。両Release/関連検査build警告0/エラー0。[B14-4-Result.json](refactoring/B14-4-Result.json)。配置なし。
+
+
+## B14-5: Recorder時刻進行（2026-09-27）
+
+- MovementUpdateのframe選択と補間率計算をUpdateMovementProgressへ同文抽出。呼出は従来の初期化確認直後。Transform適用とoffset/scaleの演算順は移動していない。
+- 先頭T-poseを飛ばす進行、負時刻/境界/中間/末尾、reset後巻戻しは実binary41項目でB14-4後とconsole一致。両Release/関連検査build警告0/エラー0。[B14-5-Result.json](refactoring/B14-5-Result.json)。
+- UnityUtility.GetFullPathName/LerpVector3/LerpQuaternionは既存の小さな境界を維持し、Recorder経由の対応付けとpose検査で確認した。公開DTOも型/名前変更の利益がないため維持する。次はMovementPlayerUI。配置なし。

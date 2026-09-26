@@ -73,6 +73,26 @@ namespace ChroMapper_CameraMovement.Controller
         {
             if (!this._init || this._metaData == null || this._movementData == null)
                 return;
+            float movePerc = UpdateMovementProgress(currentSeconds);
+            for (int i = 0; i < this._movementModels.Count; i++)
+            {
+                var modle = this._movementModels[i].Item1;
+                var StartPos = this._movementData[this.eventID].position[i];
+                var EndPos = this._movementData[this.eventID + 1].position[i];
+                var pos = UnityUtility.LerpVector3(StartPos, EndPos, movePerc);
+                var StartRot = this._movementData[this.eventID].rotation[i];
+                var EndRot = this._movementData[this.eventID + 1].rotation[i];
+                var rot = UnityUtility.LerpQuaternion(StartRot, EndRot, movePerc);
+                pos.y += Options.Instance.avatarYoffset;
+                pos *= Options.Instance.avatarCameraScale;
+                pos.y += Options.Instance.originMatchOffsetY;
+                pos.z += Options.Instance.originMatchOffsetZ;
+                modle.position = pos;
+                modle.rotation = rot;
+            }
+        }
+        private float UpdateMovementProgress(float currentSeconds)
+        {
             //this.nextSongTime = _movementData[this.eventID + 1].songTime; これい入れるとインデックス0の位置がなぜかTポーズなので表示が崩れる
             while (this.nextSongTime <= currentSeconds)
             {
@@ -93,23 +113,9 @@ namespace ChroMapper_CameraMovement.Controller
                 movePerc = 1;
             else
                 movePerc = Mathf.Clamp(current / difference, 0, 1);
-            for (int i = 0; i < this._movementModels.Count; i++)
-            {
-                var modle = this._movementModels[i].Item1;
-                var StartPos = this._movementData[this.eventID].position[i];
-                var EndPos = this._movementData[this.eventID + 1].position[i];
-                var pos = UnityUtility.LerpVector3(StartPos, EndPos, movePerc);
-                var StartRot = this._movementData[this.eventID].rotation[i];
-                var EndRot = this._movementData[this.eventID + 1].rotation[i];
-                var rot = UnityUtility.LerpQuaternion(StartRot, EndRot, movePerc);
-                pos.y += Options.Instance.avatarYoffset;
-                pos *= Options.Instance.avatarCameraScale;
-                pos.y += Options.Instance.originMatchOffsetY;
-                pos.z += Options.Instance.originMatchOffsetZ;
-                modle.position = pos;
-                modle.rotation = rot;
-            }
+            return movePerc;
         }
+
         public void MovementPositionReset()
         {
             nextSongTime = 0;

@@ -449,3 +449,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 元製品で29項目を追加して109項目成功後に抽出し、変更後も同じ出力で109項目成功。全v2/v3/v4の既存検査に加え、独立scratchのCSV/script/bookmark/audioの収集、live 4ファイル優先、大小文字、size/UTC ticks、directory末尾separator、previousReadsの参照保持、実Core生成後のRecordReads縮小、未読JSONのlock例外と復旧、過去snapshot不変を保護した。
 - 旧Release（LangVersion=latest）、SDK Release、ScriptMapperInputs buildは警告0・エラー0。検査は隔離Unity EditMode、ログは `artifacts/refactoring/B07-1-20260926/before` と `after`。外部Coreソース/ファイル形式/mtime方式/ホスト実データは変更しない。
 - 次はfrozen/current stampの組立を共通化し、コピーと投影の境界を確認する。実ChroMapper操作・配置・pushは未実施。
+
+## B07-2 / 依存stampの共通組み立て
+
+- frozen辞書から取得するstampと現在diskから取得するstampの共通部分をBuildDependencyStamp(Func<string,string>)へ抽出。IsLive除外、大小文字を無視したpath整列、path:stampと改行の書式、missing値はそのまま。現在値の取得とfrozen値の取得は別に維持する。
+- 変更前は直前B07-1 afterの109項目を基準にし、変更後も109項目・全console一致。関連外の変更がないため重複する変更前実行は行わない。旧Release（LangVersion=latest）、SDK Release、ScriptMapperInputs buildはいずれも警告0・エラー0。
+- ログ: `artifacts/refactoring/B07-2-20260926/after`。単なる重複抽出のため新しい実装追従testを増やさず、B07-1の外部変更/live除外/順序/欠損/RecordReadsによる縮小を使った。次はグラフコピーの専用境界を分離する。

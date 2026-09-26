@@ -244,9 +244,10 @@ namespace ChroMapper_CameraMovement.Util
         }
         private bool IsLive(string path) => Same(path, MapPath) || Same(path, Path.Combine(Directory,"info.dat")) || Same(path, BookmarkPath) || Same(path, AudioPath);
         private IEnumerable<string> ExternalReads => ReadPaths.Where(p => !IsLive(p));
-        private void SetFrozenStamp() => FrozenStamp = string.Join("\n", ExternalReads.OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
-            .Select(p => p + ":" + (stamps.TryGetValue(p, out var stamp) ? stamp : "missing")));
-        internal string DependencyStamp() => string.Join("\n", ExternalReads.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).Select(p => p + ":" + Stamp(p)));
+        private void SetFrozenStamp() => FrozenStamp = BuildDependencyStamp(p => stamps.TryGetValue(p, out var stamp) ? stamp : "missing");
+        internal string DependencyStamp() => BuildDependencyStamp(Stamp);
+        private string BuildDependencyStamp(Func<string, string> getStamp) => string.Join("\n", ExternalReads
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase).Select(p => p + ":" + getStamp(p)));
         private static string Stamp(string path) { if (path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)) return System.IO.Directory.Exists(path) ? "directory" : "missing"; var f = new FileInfo(path); return f.Exists ? f.Length + ":" + f.LastWriteTimeUtc.Ticks : "missing"; }
         private string AudioFilePath()
         {

@@ -294,3 +294,17 @@ InputQueueChecksを追加し、変更前後ともInputNative **465項目成功**
 入力のend/select両フラグがtrueの状態でReleasePluginActionMapLocksForShutdown→ResetTransientStateForShutdownを行うと、5つのplugin ownerのnative blockerが各1件残る。変更前後とも同じ結果。通常フレーム用の早期returnが終了時の送信も遅延させ、Resetが未送信要求を消すため。この検査では理想の終了値をassertせず、状態とpending owner数をOBSERVEとして記録した。実機の発生頻度は未確認。終了処理B19で、他owner保護を維持した修正を別差分として扱う。
 
 次は **B04-2 — 入力欄の数値ステップ計算とフォーカスの検査**。
+
+## B04-2 — 数値ステップ計算と入力欄の操作（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB04-1 `c6485af`。
+
+UI.InputRoundの数値演算だけをprivate StepInputValueへ抽出した。parse、RoundDigits、performed/canceled、押下中の抑止、TMP代入とToStringの文化設定、5つの演算順は維持する。レビュー後、計算→InputField取得→代入の評価順も保持する2行へ調整し、after-finalで再検証した。Focus/Begin/End lockは短く所有関係が明確なため、別managerへ移さない。
+
+TextInputInteractionChecksを追加し、変更前後ともInputNative **506項目成功**（追加41）。実AddTextInputのonSelect/onDeselect/onEndEdit、Tabのリンク・押下解除、scope限定解除、外部/非表示欄のlock解除、正負1/10/100/1000 step、AwayFromZero、RoundDigits=null、無効文字列、押下中の二重入力抑止を確認した。仮InputActionを通し、元のUI辞書・settings・culture・actionをfinallyで復元する。native callback/ownerキューは変更しない。
+
+数値入力は現在、InvariantCultureでparseしてCurrentCultureで表示する。de-DEでは1.25→1,26の後、再度の入力がparse失敗して変更されない既存動作も固定した。このブロックは文化設定の統一を行わず、入力仕様を変える際の判断材料として記録する。
+
+新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。詳細は [B04-2-Result.json](refactoring/B04-2-Result.json)、最終ログは `artifacts/refactoring/B04-2-20260926/{before,after-final}`。実機IME・マウス操作は未確認、配置未実施。
+
+次は **B04-3 — 本体キーの表示・競合判定と実行時の遮断判定の分離**。

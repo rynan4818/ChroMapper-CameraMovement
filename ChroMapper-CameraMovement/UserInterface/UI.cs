@@ -487,14 +487,20 @@ namespace ChroMapper_CameraMovement.UserInterface
                 double value;
                 if (double.TryParse(currentInputTextInput.InputField.text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out value))
                 {
-                    value += Math.Pow(10, -roundDigits) * up;
-                    var digits = roundDigits - (int)Math.Log10(Math.Abs(up));
-                    value *= Math.Pow(10, digits);
-                    value = Math.Round(value, MidpointRounding.AwayFromZero);
-                    value *= Math.Pow(10, -digits);
+                    value = StepInputValue(value, roundDigits, up);
                     currentInputTextInput.InputField.text = value.ToString();
                 }
             }
+        }
+
+        private static double StepInputValue(double value, int roundDigits, int up)
+        {
+            value += Math.Pow(10, -roundDigits) * up;
+            var digits = roundDigits - (int)Math.Log10(Math.Abs(up));
+            value *= Math.Pow(10, digits);
+            value = Math.Round(value, MidpointRounding.AwayFromZero);
+            value *= Math.Pow(10, -digits);
+            return value;
         }
 
         public static UIButton AddButton(Transform parent, string title, string text, UnityAction onClick)

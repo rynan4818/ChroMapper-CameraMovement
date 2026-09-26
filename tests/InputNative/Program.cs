@@ -300,7 +300,7 @@ internal static class Program
         panel.Shutdown(); Check(!CoreInputPolicy.Capturing && !panel.IsOpen, "shutdown releases capture and panel");
         UI._inputSettingsMenu = null;
         InputSettingsApplyChecks.Run(Check, output, Tap);
-        BookmarkDispatch();
+        BookmarkDispatch(); TextInputInteractionChecks.Run(Check, canvas.transform, Keys);
         Application.logMessageReceived -= onLog; Check(errors == 0, "UI logs no errors: " + errors);
     }
     private static void ExpandRow(InputSettingsMenu panel, GameObject canvas, string screenshot)

@@ -676,3 +676,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 隔離Unityで実埋込vrmavatar.shadersをロード。変更前はbundle残留で失敗、変更後は9項目成功。Shader名/参照、生存、再初期化、Shader_FindPatchの辞書hit/未知名fallback、例外後bundle解放を確認。外部由来Shader資産を再生成・変更していない。
 - 31,390項目もB13-5後と一致。両Release/テストbuild警告0/エラー0。[B13-6-Result.json](refactoring/B13-6-Result.json)。
 - **検証環境の限界**: Unity生ログには`Unrecognized InputUpdateType: Editor`が出る。B13-6の変更前/後とB13-5のdeferred検査にも存在し、今回のShader変更起因ではない。resource assertionと各exit codeは成功だが、Editorログ全体が無エラーとは扱わない。B20でdeferred runnerと参照InputSystemの整合性を確認する。実VRM描画は未確認。配置なし。
+
+
+## B13-7: VRM表示オプションとB13到達点（2026-09-27）
+
+- `avatarAnimation && animation`という条件ではOFF時にenabledへ代入されないため、Animationとclipの存在だけを条件にし、ON/OFF双方を反映する。変更は条件式1か所。
+- 実VRMLookAtHead/Blinker/Animation/VRMSpringBoneの有効フラグを8項目追加。Animation OFFは変更前に失敗、変更後CommandCheckNative 31,398項目が成功。VRM読込20項目も成功。両Release/関連テストbuild警告0/エラー0。[B13-7-Result.json](refactoring/B13-7-Result.json)。
+- B13ではpose共通化、通常Avatar/Saber読込後表示、VRM reader/反映/要求所有、表示オプション、Shader資源を整理・検証した。全モデルの実表示はユーザー確認待ち。
+- 継続事項はB19の通常asset callbackとControllerコルーチンの終了世代管理、B20のdeferred Editor入力ログ整合性。現時点で全ライフサイクルが解決済みとはしない。UnityUtilityの補間/階層対応はB14でも検査する。次はMovementRecorder。
+- DLL配置・実ChroMapper操作・サブエージェントなし。

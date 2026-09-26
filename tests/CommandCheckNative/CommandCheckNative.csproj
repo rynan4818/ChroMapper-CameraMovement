@@ -9,6 +9,7 @@
   <Reference Include="Main"><HintPath>$(Host)/Main.dll</HintPath><Private>false</Private></Reference>
   <Reference Include="Plugins"><HintPath>$(Host)/Plugins.dll</HintPath><Private>false</Private></Reference>
   <Reference Include="LiteNetLib"><HintPath>$(Host)/LiteNetLib.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="UnityEngine.AnimationModule"><HintPath>$(Host)/UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
   <Reference Include="UnityEngine.CoreModule"><HintPath>$(Host)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
   <Reference Include="UnityEngine.AudioModule"><HintPath>$(Host)/UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
   <Reference Include="Unity.TextMeshPro"><HintPath>$(Host)/Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>

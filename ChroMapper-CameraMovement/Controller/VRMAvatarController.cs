@@ -159,7 +159,7 @@ namespace ChroMapper_CameraMovement.Controller
                 lookAt.enabled = Options.Instance.avatarLookAt;
             if (m_blink != null)
                 m_blink.enabled = Options.Instance.avatarBlinker;
-            if (Options.Instance.avatarAnimation && animation && animation.clip != null)
+            if (animation && animation.clip != null)
                 animation.enabled = Options.Instance.avatarAnimation;
             defaultTransform = UnityUtility.CaptureTransforms(avatar.Root);
         }

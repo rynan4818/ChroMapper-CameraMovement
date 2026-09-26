@@ -191,6 +191,18 @@ namespace ChroMapper_CameraMovement.Util
         internal ScriptMapperSnapshot Freeze(out string fingerprint, string[] previousReads = null)
         {
             var paths = DependencyPaths().ToArray();
+            ReadDependencyFiles(paths);
+            files[MapPath] = MapJson;
+            files[Path.Combine(Directory,"info.dat")] = InfoJson;
+            if (BookmarkPath != null) files[BookmarkPath] = BookmarkJson;
+            if (AudioPath != null) files[AudioPath] = AudioJson;
+            ReadPaths = previousReads ?? files.Keys.Concat(paths).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            SetFrozenStamp();
+            fingerprint = Fingerprint();
+            return new ScriptMapperSnapshot(MapPath, files, dirs);
+        }
+        private void ReadDependencyFiles(string[] paths)
+        {
             files = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
             stamps = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
             dirs = new List<string>();
@@ -202,15 +214,8 @@ namespace ChroMapper_CameraMovement.Util
             }
             var scriptDir = Path.Combine(Directory,"script");
             if (System.IO.Directory.Exists(scriptDir)) dirs.Add(scriptDir);
-            files[MapPath] = MapJson;
-            files[Path.Combine(Directory,"info.dat")] = InfoJson;
-            if (BookmarkPath != null) files[BookmarkPath] = BookmarkJson;
-            if (AudioPath != null) files[AudioPath] = AudioJson;
-            ReadPaths = previousReads ?? files.Keys.Concat(paths).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            SetFrozenStamp();
-            fingerprint = Fingerprint();
-            return new ScriptMapperSnapshot(MapPath, files, dirs);
         }
+
         internal void RecordReads(ScriptMapperSnapshot snapshot)
         {
             ReadPaths = snapshot.AccessedPaths;

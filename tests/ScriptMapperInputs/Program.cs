@@ -55,6 +55,7 @@ class Program
         song.LoadedSongSamples=48000*120;song.LoadedSongFrequency=48000;
         map.ValidateBpmEventsAndObjectTimes(120);Settings.Instance.MapVersion=version;
         var baseline=ScriptMapperInput.Capture();var original=Generate(baseline);string[] reads=baseline.ReadPaths;
+        if (version == 2) ScriptMapperFreezeChecks.Run(Check, baseline, Scratch);
         string key=baseline.Fingerprint(),editorKey=ScriptMapperInput.ReadEditorSignature();
         map.Time+=50;map.Bookmarks[0].Color=Color.magenta;map.Notes[0].CutDirection=3;
         Check(editorKey==ScriptMapperInput.ReadEditorSignature(),"v"+version+" ignores elapsed mapping time, bookmark color and note direction");

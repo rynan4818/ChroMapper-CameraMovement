@@ -442,3 +442,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - ログ: `artifacts/refactoring/B06-4-20260926/verification-overload`、`milestone`。Command/Input/Bookmark/Inputsは隔離Unity、Runtimeは.NET Framework stub検査。描画精度、DPI、実IME/他プラグインとの共存、URP overlayは実ChroMapper確認待ち。
 - B06-2のRenderTextureはdepth=24を要求し実getter=32を観測。host managed ILでも3int ctorからnative format選択/getterへ委譲することを確認したが、native側の選択条件は断定しない。これは自動検査環境の観測であり実機描画の証明ではない。
 - B04で再現した同フレームend/select時のshutdown解除漏れはB19で独立修正する。自動検証の成功と実機確認待ちを区別し、独立したB07の入力データ境界へ進む。配置・実アプリ操作・pushは行っていない。
+
+## B07-1 / スナップショット用の依存ファイル読み込み
+
+- Freeze内の辞書初期化・disk読取前後stamp確認・script directory収集をprivate ReadDependencyFilesへそのまま抽出。収集するpath決定、live JSONによる上書き、ReadPaths、fingerprint、snapshot作成はFreezeに残した。
+- 元製品で29項目を追加して109項目成功後に抽出し、変更後も同じ出力で109項目成功。全v2/v3/v4の既存検査に加え、独立scratchのCSV/script/bookmark/audioの収集、live 4ファイル優先、大小文字、size/UTC ticks、directory末尾separator、previousReadsの参照保持、実Core生成後のRecordReads縮小、未読JSONのlock例外と復旧、過去snapshot不変を保護した。
+- 旧Release（LangVersion=latest）、SDK Release、ScriptMapperInputs buildは警告0・エラー0。検査は隔離Unity EditMode、ログは `artifacts/refactoring/B07-1-20260926/before` と `after`。外部Coreソース/ファイル形式/mtime方式/ホスト実データは変更しない。
+- 次はfrozen/current stampの組立を共通化し、コピーと投影の境界を確認する。実ChroMapper操作・配置・pushは未実施。

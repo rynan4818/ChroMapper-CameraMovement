@@ -824,3 +824,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 
 - 製品変更なし。実Toggle/UI/Closeの9項目を追加しInputNative全体751成功。1画面の案内、2画面の相互選択、3画面の両選択、生成済み画面の保持を確認。
 - 既存のUI callback規則は維持。productはB16-5の両Release結果、今回はtest buildとUI関連全体を実行。実monitorはfakeで設定保存も実行しない。
+
+## B16-7: レイアウト失敗の反映
+
+- Saveは全windowの寸法取得を確認してからOptionsへ反映。Resetはnative操作成功後に保存値を初期化。rename失敗ではwindowInfosの名前を変更しない。
+- 旧コードで取得失敗後の保存値保持に失敗、修正後32項目と両Release成功。Resetの途中でnative操作が失敗した場合、先に動いた実window自体のrollbackは行わずfalseを返し保存値を維持する。
+- B16全体: Window23、Display32、UI9（Input751）の主要境界を自動確認。実モニター/Win32実動作/全シーン接続はユーザー確認とB19。再開メモ・開発案内を更新。DLL配置なし。

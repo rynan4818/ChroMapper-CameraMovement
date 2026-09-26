@@ -63,6 +63,9 @@ internal static class MultiDisplayChecks
             Check(sub.targetDisplay==1&&layout.targetDisplay==2&&sub.gameObject.activeSelf&&layout.gameObject.activeSelf&&reloads==3,"both placement");
             for(int i=0;i<3;i++)MultiDisplayController.windowInfos[i]=(true,new IntPtr(41+i),1200,800,"fixture"+i);
             Check(multi.SaveWindowLayout()&&saves==1&&Options.Instance.mainDisplayPosX==-100&&Options.Instance.mainDisplayWidth==1200&&Options.Instance.subDisplay1Height==800&&Options.Instance.subDisplay2PosY==80,"saved native geometry");
+            fake.Read=false;Check(!multi.SaveWindowLayout()&&saves==1&&Options.Instance.mainDisplayWidth==1200,"failed geometry read preserves saved layout");
+            Check(!multi.ResetWindowLayout()&&Options.Instance.mainDisplayWidth==1200,"failed reset read preserves saved layout");fake.Read=true;
+            fake.Move=false;Check(!multi.ResetWindowLayout()&&Options.Instance.mainDisplayWidth==1200,"failed reset write preserves saved layout");fake.Move=true;
             int positions=fake.Positions;Check(multi.ResetWindowLayout()&&fake.Positions==positions+3,"reset repositions three windows");
             Check(Options.Instance.mainDisplayWidth==0&&Options.Instance.subDisplay1Width==0&&Options.Instance.subDisplay2Width==0&&fake.Width==600&&fake.Height==400&&saves==1,"reset dimensions and explicit-save contract");
             fake.Window=new IntPtr(42);multi.Update();Check(MultiDisplayController.activeWindowNumber==1,"secondary focus");
@@ -100,6 +103,9 @@ internal static class MultiDisplayChecks
             MultiDisplayController.activeWindow=1;fake.Read=false;Finish(Start());
             Check(MultiDisplayController.activeWindow==1&&!MultiDisplayController.createDisplayActive&&!MultiDisplayController.windowInfos[1].Item1,"missing native window does not mark creation complete");
             fake.Read=true;Finish(Start());Check(MultiDisplayController.activeWindow==2,"native window failure can retry");
+            MultiDisplayController.activeWindow=2;MultiDisplayController.windowInfos[1].Item5=MultiDisplayController.subWindowName;
+            Options.Instance.subWindow=false;Options.Instance.layoutWindow=true;fake.Read=false;Finish(Start());
+            Check(MultiDisplayController.windowInfos[1].Item5==MultiDisplayController.subWindowName&&!MultiDisplayController.createDisplayActive,"failed rename preserves window identity");
             Console.WriteLine("PASS multi display checks="+count);yield break;
         }
         finally

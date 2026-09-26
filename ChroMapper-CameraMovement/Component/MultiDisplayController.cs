@@ -89,7 +89,8 @@ namespace ChroMapper_CameraMovement.Component
                     windowName = layoutWindowName;
                 if (activeWindow == 2 && windowInfos[1].Item5 != windowName)
                 {
-                    WindowController.windowReplace(windowInfos[1].Item5, windowName, 0, 0, 0, 0, null, null);
+                    if (!WindowController.windowReplace(windowInfos[1].Item5, windowName, 0, 0, 0, 0, null, null).Item1)
+                        yield break;
                     windowInfos[1].Item5 = windowName;
                     yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay); //Window操作ディレイ用
                 }
@@ -198,18 +199,20 @@ namespace ChroMapper_CameraMovement.Component
             if (activeWindow < 2)
                 return false;
             var mainDisplay = WindowController.getWindowPosSize(Application.productName);
+            var subDisplay1 = WindowController.getWindowPosSize(windowInfos[1].Item2);
+            var subDisplay2 = activeWindow == 3 ? WindowController.getWindowPosSize(windowInfos[2].Item2) : (0, 0, 0, 0);
+            if (!HasWindowSize(mainDisplay) || !HasWindowSize(subDisplay1) || (activeWindow == 3 && !HasWindowSize(subDisplay2)))
+                return false;
             Options.Instance.mainDisplayPosX = mainDisplay.Item1;
             Options.Instance.mainDisplayPosY = mainDisplay.Item2;
             Options.Instance.mainDisplayWidth = mainDisplay.Item3;
             Options.Instance.mainDisplayHeight = mainDisplay.Item4;
-            var subDisplay1 = WindowController.getWindowPosSize(windowInfos[1].Item2);
             Options.Instance.subDisplay1PosX = subDisplay1.Item1;
             Options.Instance.subDisplay1PosY = subDisplay1.Item2;
             Options.Instance.subDisplay1Width = subDisplay1.Item3;
             Options.Instance.subDisplay1Height = subDisplay1.Item4;
             if (activeWindow == 3)
             {
-                var subDisplay2 = WindowController.getWindowPosSize(windowInfos[2].Item2);
                 Options.Instance.subDisplay2PosX = subDisplay2.Item1;
                 Options.Instance.subDisplay2PosY = subDisplay2.Item2;
                 Options.Instance.subDisplay2Width = subDisplay2.Item3;
@@ -218,9 +221,23 @@ namespace ChroMapper_CameraMovement.Component
             Options.Instance.SettingSave();
             return true;
         }
+        private static bool HasWindowSize((int, int, int, int) rectangle)
+        {
+            return rectangle.Item3 > 0 && rectangle.Item4 > 0;
+        }
+
         public bool ResetWindowLayout()
         {
             if (activeWindow < 2)
+                return false;
+            var mainPosSize = WindowController.getWindowPosSize(Application.productName);
+            if (!HasWindowSize(mainPosSize))
+                return false;
+            if (!WindowController.windowReplace(windowInfos[0].Item2, null, mainPosSize.Item1, mainPosSize.Item2, mainPosSize.Item3, mainPosSize.Item4, false).Item1)
+                return false;
+            if (!WindowController.windowReplace(windowInfos[1].Item2, null, mainPosSize.Item1 + 100, mainPosSize.Item2 + 100, (int)(windowInfos[1].Item3 * 0.5), (int)(windowInfos[1].Item4 * 0.5), false).Item1)
+                return false;
+            if (activeWindow == 3 && !WindowController.windowReplace(windowInfos[2].Item2, null, mainPosSize.Item1 + 100, mainPosSize.Item2 + 300, (int)(windowInfos[2].Item3 * 0.5), (int)(windowInfos[2].Item4 * 0.5), false).Item1)
                 return false;
             Options.Instance.mainDisplayPosX = 0;
             Options.Instance.mainDisplayPosY = 0;
@@ -234,11 +251,6 @@ namespace ChroMapper_CameraMovement.Component
             Options.Instance.subDisplay2PosY = 0;
             Options.Instance.subDisplay2Width = 0;
             Options.Instance.subDisplay2Height = 0;
-            var mainPosSize = WindowController.getWindowPosSize(Application.productName);
-            WindowController.windowReplace(windowInfos[0].Item2, null, mainPosSize.Item1, mainPosSize.Item2, mainPosSize.Item3, mainPosSize.Item4, false);
-            WindowController.windowReplace(windowInfos[1].Item2, null, mainPosSize.Item1 + 100, mainPosSize.Item2 + 100, (int)(windowInfos[1].Item3 * 0.5), (int)(windowInfos[1].Item4 * 0.5), false);
-            if (activeWindow == 3)
-                WindowController.windowReplace(windowInfos[2].Item2, null, mainPosSize.Item1 + 100, mainPosSize.Item2 + 300, (int)(windowInfos[2].Item3 * 0.5), (int)(windowInfos[2].Item4 * 0.5), false);
             return true;
         }
 

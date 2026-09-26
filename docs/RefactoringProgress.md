@@ -366,3 +366,25 @@ BookmarkMoveActionは、対象保護→beat/BPM→安定順→同じcontainer li
 テストbuildは警告0・エラー0。製品はB05-1から不変で新旧Releaseの再ビルドは不要。CoreはB00と同一hash。詳細は [B05-2-Result.json](refactoring/B05-2-Result.json)、ログは `artifacts/refactoring/B05-2-20260926/verification`。実アプリ操作・配置は未実施。
 
 次は **B05-3 — Bookmarkラベルの生成・再利用・削除・範囲と購読寿命の確認**。
+
+
+## B05-3 — ラベルの更新・可視範囲・購読寿命（2026-09-26）
+
+状態: 自動検証・責務レビュー完了。開始点はB05-2 `2984cc6`。製品コードは現状維持。B05の構造整理を完了し、実描画とシーン終了の確認は残件として扱う。
+
+BookmarkLineChecksを追加し、BookmarkNative **73項目成功**（追加22）。実RefreshBookmarkLinesでTMP生成・同じラベルの再利用・再採番・変更反映・削除/再追加、可視範囲の両端と端外、moving beatと保存beatの独立、alphaと位置復元、EditorScale通知の登録/OnDestroy解除を確認した。inactive親のラベル状態を検査し、見た目やPlayModeのフレーム後Destroy完了は主張しない。activeで本物のOnDestroyを通すのは別rootのLinesControllerのみ。host manager/timeはinactiveを保ち、共有設定通知への副作用を避ける。
+
+初回はfixtureがColor.yellowへFFFF00を期待して失敗した。参照UnityEngine.CoreModuleのget_yellow ILは(1, 0.92156863, 0.015686275, 1)、すなわちFFEB04。期待値を緩めず、試験用の色をnew Color(1,1,0,1)へ修正し成功した。製品のFormatLabelは変更していない。初回ログはverification、最終結果はverification-rgbに保存した。
+
+テストbuildは警告0・エラー0。製品はB05-1から不変。CoreはB00と同一hash。詳細は [B05-3-Result.json](refactoring/B05-3-Result.json)、ログは `artifacts/refactoring/B05-3-20260926/verification-rgb`。実アプリ操作・配置は未実施。
+
+### B05で維持した責務と残件
+
+- LinesControllerは既に生成、ラベル文字列、可視範囲、位置、点滅にメソッドを分けている。追加managerを作らず、更新と購読の性質を検査した。
+- RenderingOrderControllerは58行で作成と切替がまとまるため維持。隔離UnityにはURP DLLはあるがrenderer/pipeline assetとBackground sorting layerがない。host cameraStack取得はnull rendererを参照するため、初回overlay生成の実行証拠は未取得。実ChroMapperでShow on Top/FOV/前後関係を確認し、canvas単独破棄・scene終了時のstack所有はB19で扱う。
+- SetGridBookmarkNameColorのpostfixは2設定条件でhost文字列を隠すだけ。単純な処理を分割せずソース確認に留める。
+- BookmarkShortcutsは4つのInputActionの登録/guard/解放を所有し、ボタンと同じExecuteShortcutへ進む。InputNativeのdispatch/文字入力/capture検査を維持。IME、pause/loading、実ダイアログ併用の実機確認はB06後。
+- Controllerの選択優先順位はCommandEditor→Move→現在時刻の短絡評価を維持。Start/OnDestroy購読順はB19まで変更しない。CSV Exportの形式と例外時ログ、Importの既存未実装部分（解析後の適用コードはコメントアウト）は構造整理で機能変更しない。
+- BookmarkMenuUIのMoveとQuickCommandは確認済み。Spline編集の終了と所有はB11、CommandEditorはB06で扱う。
+
+次は **B06-1 — Before/After範囲の表示部品をeditorの状態判断から分離**。

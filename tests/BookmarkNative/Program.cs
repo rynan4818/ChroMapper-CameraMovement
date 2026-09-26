@@ -46,6 +46,7 @@ class Program
   var target=containers[0]; var next=containers[1]; var originalColor=target.Data.Color;var originalName=target.Data.Name;
   var controller=new BookmarkController {bookmarkManager=manager,bookmarkRenderingController=rendering,bookmarkContainers=containers};
   BookmarkMoveHistoryChecks.Run(Check,controller);
+  BookmarkLineChecks.Run(Check);
   foreach(float invalid in new[]{-1f,float.NaN,float.PositiveInfinity,float.NegativeInfinity})
    Check(!controller.MoveBookmark(target,invalid,out var error)&&!string.IsNullOrEmpty(error)&&target.Data.JsonTime==4,"Invalid input changed bookmark");
   var actionType=typeof(BookmarkController).Assembly.GetType("ChroMapper_CameraMovement.Controller.BookmarkMoveAction");

@@ -20,8 +20,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         private readonly UITextInput command;
         private readonly TextMeshProUGUI title, engine, interval, overlay, diagnosticText;
         private readonly UIButton status, apply, transitionButton, restart;
-        private readonly UITextInput beforeInput, afterInput;
-        private readonly UIButton beforeMinus, beforePlus, afterMinus, afterPlus;
+        private readonly BookmarkRangeControlsView rangeControls;
         private int beforeCount, afterCount;
         private bool updatingRangeControls;
         private readonly EasingPicker easingPicker;
@@ -76,16 +75,8 @@ namespace ChroMapper_CameraMovement.UserInterface
             preview = new CommandMiniPreview(image);
             overlay = Label("Preview status", "Checking...", 13, 0, -221, 312, 90);
             overlay.richText = false;
-            Label("Before label", "Before", 11, -140, -340, 48, 24);
-            beforeInput = CountInput("Before", -59, value => CommitCount(true, value));
-            beforeMinus = CountButton("Before minus", "-", -99, () => ChangeCount(true, beforeCount - 1));
-            beforePlus = CountButton("Before plus", "+", -19, () => ChangeCount(true, beforeCount + 1));
-            Label("After label", "After", 11, 28, -340, 48, 24);
-            afterInput = CountInput("After", 109, value => CommitCount(false, value));
-            afterMinus = CountButton("After minus", "-", 69, () => ChangeCount(false, afterCount - 1));
-            afterPlus = CountButton("After plus", "+", 149, () => ChangeCount(false, afterCount + 1));
-            UI.SetTextInputFocusMove(beforeInput, afterInput);
-            UI.SetTextInputFocusMove(afterInput, beforeInput);
+            rangeControls = new BookmarkRangeControlsView(Root.transform, CommitCount,
+                (before, delta) => ChangeCount(before, (before ? beforeCount : afterCount) + delta));
             Label("Range help", "0 = selected only", 10, 0, -362, 328, 16);
             interval = Label("Interval", "", 10, 0, -382, 328, 18);
             interval.richText = false; interval.enableWordWrapping = false;
@@ -124,26 +115,6 @@ namespace ChroMapper_CameraMovement.UserInterface
             UI.MoveTransform(pair.Item1, w, h, 0.5f, 1, x, y);
             pair.Item2.raycastTarget = false; return pair.Item2;
         }
-        private UITextInput CountInput(string name, float x, Action<string> commit)
-        {
-            var input = UI.AddTextInput(Root.transform, name + " count", "0", TextAlignmentOptions.Center, 12, _ => { });
-            UI.MoveTransform(input.transform, 48, 24, 0.5f, 1, x, -340);
-            input.InputField.contentType = TMP_InputField.ContentType.IntegerNumber;
-            input.InputField.lineType = TMP_InputField.LineType.SingleLine;
-            input.InputField.characterLimit = 10;
-            input.InputField.onFocusSelectAll = true;
-            input.InputField.textComponent.richText = false;
-            input.InputField.onEndEdit.AddListener(value => commit(value));
-            UI.RemoveTooltips(input.gameObject);
-            return input;
-        }
-        private UIButton CountButton(string name, string caption, float x, Action click)
-        {
-            var button = UI.AddButton(Root.transform, name, caption, 12, () => click());
-            UI.MoveTransform(button.transform, 22, 24, 0.5f, 1, x, -340);
-            UI.RemoveTooltips(button.gameObject);
-            return button;
-        }
         private void CommitCount(bool before, string text)
         {
             if (updatingRangeControls) return;
@@ -171,17 +142,11 @@ namespace ChroMapper_CameraMovement.UserInterface
             try {
                 var range = result?.Range(beforeCount, afterCount);
                 if (range != null) { beforeCount = range.Before; afterCount = range.After; }
-                beforeInput.InputField.SetTextWithoutNotify(beforeCount.ToString(CultureInfo.InvariantCulture));
-                afterInput.InputField.SetTextWithoutNotify(afterCount.ToString(CultureInfo.InvariantCulture));
+                rangeControls.SetCounts(beforeCount, afterCount);
                 bool ready = active && !conflict && result?.Valid == true;
                 int beforeMax = result?.Draft?.TargetIndex ?? 0;
                 int afterMax = result?.Draft == null ? 0 : result.Draft.Bookmarks.Length - result.Draft.TargetIndex - 1;
-                beforeInput.InputField.interactable = ready && beforeMax > 0;
-                afterInput.InputField.interactable = ready && afterMax > 0;
-                beforeMinus.Button.interactable = ready && beforeCount > 0;
-                beforePlus.Button.interactable = ready && beforeCount < beforeMax;
-                afterMinus.Button.interactable = ready && afterCount > 0;
-                afterPlus.Button.interactable = ready && afterCount < afterMax;
+                rangeControls.SetInteractable(ready, beforeCount, afterCount, beforeMax, afterMax);
             } finally { updatingRangeControls = false; }
         }
         internal void Open(BookmarkContainer bookmark)

@@ -388,3 +388,16 @@ BookmarkLineChecksを追加し、BookmarkNative **73項目成功**（追加22）
 - BookmarkMenuUIのMoveとQuickCommandは確認済み。Spline編集の終了と所有はB11、CommandEditorはB06で扱う。
 
 次は **B06-1 — Before/After範囲の表示部品をeditorの状態判断から分離**。
+
+
+## B06-1 — Before/After範囲の表示部品を分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB05-3 `a5c1edc`。
+
+BookmarkRangeControlsViewが2つのラベルと6個の操作部品を所有し、生成とSetCounts/SetInteractableを担当する。editorはbefore/after count、active/conflict、再入防止、clamp、result.Range、preview更新判断を維持する。Viewは状態モデルやsessionを持たない。privateの互換aliasをeditorに残さず、単一の部品所有にした。
+
+既存PreviewRangeUiChecksの6部品の取得をprivate fieldからRoot直下の実UI名へ変え、まず製品変更前に実行。その後view分離を適用して同じ期待値で再実行し、前後ともCommandCheckNative **31,247項目成功**。検査数は増やしていない。生成順、階層・名称・配置、相互focus、通知なし文字更新→ready/max評価→操作可否更新の順を保持する。クリック時にはeditorの最新countを読む。
+
+新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。静的相互レビューも指摘なし。CoreはB00と同一hash。詳細は [B06-1-Result.json](refactoring/B06-1-Result.json)、ログは `artifacts/refactoring/B06-1-20260926/{before,after}`。実アプリ操作・配置は未実施。
+
+次は **B06-2 — ミニプレビューのGPU資源生成と再生状態設定を分離**。

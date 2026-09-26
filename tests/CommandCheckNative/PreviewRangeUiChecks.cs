@@ -59,12 +59,12 @@ static class PreviewRangeUiChecks
             }
             controller.bookmarkContainers = containers;
             Set(controller.bookmarkManager, "bookmarkContainers", containers);
-            var before = (UITextInput)Field(editor, "beforeInput");
-            var after = (UITextInput)Field(editor, "afterInput");
-            var minusBefore = (UIButton)Field(editor, "beforeMinus");
-            var plusBefore = (UIButton)Field(editor, "beforePlus");
-            var minusAfter = (UIButton)Field(editor, "afterMinus");
-            var plusAfter = (UIButton)Field(editor, "afterPlus");
+            var before = root.transform.Find("Before count").GetComponent<UITextInput>();
+            var after = root.transform.Find("After count").GetComponent<UITextInput>();
+            var minusBefore = root.transform.Find("Before minus").GetComponent<UIButton>();
+            var plusBefore = root.transform.Find("Before plus").GetComponent<UIButton>();
+            var minusAfter = root.transform.Find("After minus").GetComponent<UIButton>();
+            var plusAfter = root.transform.Find("After plus").GetComponent<UIButton>();
             var restart = (UIButton)Field(editor, "restart");
             var command = (UITextInput)Field(editor, "command");
             var preview = Field(editor, "preview");

@@ -68,6 +68,8 @@ internal static class MultiDisplayChecks
             fake.Window=new IntPtr(42);multi.Update();Check(MultiDisplayController.activeWindowNumber==1,"secondary focus");
             fake.Window=new IntPtr(100);multi.Update();Check(MultiDisplayController.activeWindowNumber==-1,"foreign foreground ignored");
             MultiDisplayController.createDisplayActive=true;MultiDisplayController.activeWindowNumber=2;multi.Update();Check(MultiDisplayController.activeWindowNumber==2,"creation suspends focus refresh");
+            Set(typeof(MultiDisplayController),"ownedDisplays",new HashSet<int>());
+            Set(typeof(MultiDisplayController),"activeCreation",null);
             var devices=new FakeDisplays();MultiDisplayController.Displays=devices;
             MultiDisplayController.createDisplayActive=false;MultiDisplayController.activeWindow=1;devices.Count=1;
             multi.CreateDisplay();Check(!MultiDisplayController.createDisplayActive,"insufficient displays decline creation");
@@ -84,15 +86,20 @@ internal static class MultiDisplayChecks
             MultiDisplayController.activeWindow=2;MultiDisplayController.windowInfos[1].Item5=MultiDisplayController.subWindowName;
             Options.Instance.subWindow=false;Options.Instance.layoutWindow=true;Finish(Start());
             Check(MultiDisplayController.windowInfos[1].Item5==MultiDisplayController.layoutWindowName&&fake.Title==MultiDisplayController.layoutWindowName&&devices.Activated.Count==2,"reuse renames existing display");
-            MultiDisplayController.activeWindow=1;devices.Throw=true;bool failed=false;
+            MultiDisplayController.activeWindow=1;devices.Active[1]=false;devices.Throw=true;bool failed=false;
             try{Finish(Start());}catch(InvalidOperationException){failed=true;}
-            Check(failed&&MultiDisplayController.createDisplayActive,"OBSERVE creation failure retains busy");
+            Check(failed&&!MultiDisplayController.createDisplayActive,"creation failure releases busy");
             MultiDisplayController.createDisplayActive=false;devices.Throw=false;
             var canceled=Start();Check(canceled.MoveNext(),"creation yields after activation");(canceled as IDisposable)?.Dispose();
-            Check(MultiDisplayController.createDisplayActive,"OBSERVE canceled creation retains busy");
+            Check(!MultiDisplayController.createDisplayActive,"canceled creation releases busy");
             MultiDisplayController.createDisplayActive=false;MultiDisplayController.activeWindow=1;devices.Count=2;
             Options.Instance.subWindow=true;Options.Instance.layoutWindow=true;Finish(Start());
-            Check(MultiDisplayController.activeWindow==2&&layout.targetDisplay==2,"OBSERVE both options target nonexistent third display");
+                        Check(MultiDisplayController.activeWindow==2&&sub.targetDisplay==1&&!layout.gameObject.activeSelf&&normal.targetCamera[2]==null,"capacity prefers sub and never targets nonexistent display");
+            int activations=devices.Activated.Count;MultiDisplayController.activeWindow=1;Finish(Start());
+            Check(devices.Activated.Count==activations&&!MultiDisplayController.createDisplayActive,"owned active display can be reused after cancellation");
+            MultiDisplayController.activeWindow=1;fake.Read=false;Finish(Start());
+            Check(MultiDisplayController.activeWindow==1&&!MultiDisplayController.createDisplayActive&&!MultiDisplayController.windowInfos[1].Item1,"missing native window does not mark creation complete");
+            fake.Read=true;Finish(Start());Check(MultiDisplayController.activeWindow==2,"native window failure can retry");
             Console.WriteLine("PASS multi display checks="+count);yield break;
         }
         finally

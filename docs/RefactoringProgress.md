@@ -812,3 +812,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 内部IDisplayApiはCount/IsActive/Activateだけを公開、既定実装は元のUnity呼出。UIの画面数も同じ窓口に接続。
 - 生成順、保存layout適用、window再利用、最大/不足画面、例外/取消を追加し25項目成功。両Release成功。実monitor/windowの操作なし。
 - 既存問題: coroutine例外/DisposeでcreateDisplayActiveが残り、Activate済みdisplayで再試行不能。2画面で両optionがtrueだと存在しない3番目へlayoutを送る。後続で正常期待へ修正する。
+
+## B16-5: 画面生成の寿命・失敗・容量
+
+- try/finallyと生成tokenで例外/Dispose/OnDestroy時に自分の生成中状態だけを解除。自身でActivateしたDisplayを記録し再利用、他者が既に使うDisplayは取得しない。
+- Win32側の新規window設定が失敗したらactiveWindowを増やさず終了し再試行可。rename後の位置失敗もknown handleで再試行する。
+- 2画面で両optionが残ってもSubを優先し、存在しない第三targetへ送らない。公開option値自体は変更しない。
+- 旧実装で失敗時busy解除の正常期待が失敗。修正後28項目・両Release成功。実Display/Win32はfake、全シーン終了の結合はB19、実モニターはユーザー確認。

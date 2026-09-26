@@ -1,6 +1,7 @@
 ﻿using UnityEngine;
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using ChroMapper_CameraMovement.Configuration;
 
 namespace ChroMapper_CameraMovement.Component
@@ -32,6 +33,33 @@ namespace ChroMapper_CameraMovement.Component
             public void Activate(int index) => Display.displays[index].Activate();
         }
 
+        private static HashSet<int> ownedDisplays = new HashSet<int>();
+        private static object activeCreation;
+        private object creation;
+
+        private static void ActivateOwnedDisplay(int index)
+        {
+            if (Displays.IsActive(index))
+            {
+                if (!ownedDisplays.Contains(index))
+                    throw new InvalidOperationException("Display is already in use.");
+                return;
+            }
+            Displays.Activate(index);
+            ownedDisplays.Add(index);
+        }
+
+        private void OnDestroy()
+        {
+            StopAllCoroutines();
+            if (creation != null && ReferenceEquals(activeCreation, creation))
+            {
+                activeCreation = null;
+                createDisplayActive = false;
+            }
+            creation = null;
+        }
+
         public void CreateDisplay()
         {
             if (Displays.Count <= 1)
@@ -40,67 +68,91 @@ namespace ChroMapper_CameraMovement.Component
                 return;
             if (createDisplayActive)
                 return;
-            if (activeWindow == 1 && Displays.IsActive(1))
+            if (activeWindow == 1 && Displays.IsActive(1) && !ownedDisplays.Contains(1))
                 return;
             if (Options.Instance.subWindow || Options.Instance.layoutWindow)
                 StartCoroutine("DelayWindow");
         }
         private IEnumerator DelayWindow()
         {
+            if (createDisplayActive)
+                yield break;
+            var token = new object();
+            creation = activeCreation = token;
             createDisplayActive = true;
-            var mainPosSize = WindowController.getWindowPosSize(Application.productName);
-            var beforeActiveWindow = activeWindow;
-            var windowName = subWindowName;
-            if (!Options.Instance.subWindow && Options.Instance.layoutWindow)
-                windowName = layoutWindowName;
-            if (activeWindow == 2 && windowInfos[1].Item5 != windowName)
+            try
             {
-                WindowController.windowReplace(windowInfos[1].Item5, windowName, 0, 0, 0, 0, null, null);
-                windowInfos[1].Item5 = windowName;
-                yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay); //Window操作ディレイ用 
-            }
-            if (activeWindow == 1)
-            {
-                Displays.Activate(1);
-                yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
-                windowInfos[1] = WindowController.windowReplace(defaultWindowName, windowName, mainPosSize.Item1 + 100, mainPosSize.Item2 + 100, 0.5, false);
-                if (Options.Instance.subDisplay1Width != 0)
+                var mainPosSize = WindowController.getWindowPosSize(Application.productName);
+                var beforeActiveWindow = activeWindow;
+                var windowName = subWindowName;
+                if (!Options.Instance.subWindow && Options.Instance.layoutWindow)
+                    windowName = layoutWindowName;
+                if (activeWindow == 2 && windowInfos[1].Item5 != windowName)
                 {
-                    yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
-                    WindowController.windowReplace(windowInfos[1].Item2, null, Options.Instance.subDisplay1PosX, Options.Instance.subDisplay1PosY, Options.Instance.subDisplay1Width, Options.Instance.subDisplay1Height, false);
+                    WindowController.windowReplace(windowInfos[1].Item5, windowName, 0, 0, 0, 0, null, null);
+                    windowInfos[1].Item5 = windowName;
+                    yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay); //Window操作ディレイ用
                 }
-                yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
-                activeWindow = 2;
-            }
-            if (Displays.Count > 2 && activeWindow == 2 && Options.Instance.subWindow && Options.Instance.layoutWindow)
-            {
-                Displays.Activate(2);
-                yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
-                windowInfos[2] = WindowController.windowReplace(defaultWindowName, layoutWindowName, mainPosSize.Item1 + 100, mainPosSize.Item2 + 200, 0.5, false);
-                if (Options.Instance.subDisplay2Width != 0)
+                if (activeWindow == 1)
                 {
+                    ActivateOwnedDisplay(1);
                     yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
-                    WindowController.windowReplace(windowInfos[2].Item2, null, Options.Instance.subDisplay2PosX, Options.Instance.subDisplay2PosY, Options.Instance.subDisplay2Width, Options.Instance.subDisplay2Height, false);
+                    windowInfos[1] = windowInfos[1].Item2 != IntPtr.Zero
+                        ? WindowController.windowReplace(windowInfos[1].Item2, windowName, mainPosSize.Item1 + 100, mainPosSize.Item2 + 100, 0.5, false)
+                        : WindowController.windowReplace(defaultWindowName, windowName, mainPosSize.Item1 + 100, mainPosSize.Item2 + 100, 0.5, false);
+                    if (!windowInfos[1].Item1)
+                        yield break;
+                    if (Options.Instance.subDisplay1Width != 0)
+                    {
+                        yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
+                        WindowController.windowReplace(windowInfos[1].Item2, null, Options.Instance.subDisplay1PosX, Options.Instance.subDisplay1PosY, Options.Instance.subDisplay1Width, Options.Instance.subDisplay1Height, false);
+                    }
+                    yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
+                    activeWindow = 2;
                 }
-                yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
-                activeWindow = 3;
+                if (Displays.Count > 2 && activeWindow == 2 && Options.Instance.subWindow && Options.Instance.layoutWindow)
+                {
+                    ActivateOwnedDisplay(2);
+                    yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
+                    windowInfos[2] = windowInfos[2].Item2 != IntPtr.Zero
+                        ? WindowController.windowReplace(windowInfos[2].Item2, layoutWindowName, mainPosSize.Item1 + 100, mainPosSize.Item2 + 200, 0.5, false)
+                        : WindowController.windowReplace(defaultWindowName, layoutWindowName, mainPosSize.Item1 + 100, mainPosSize.Item2 + 200, 0.5, false);
+                    if (!windowInfos[2].Item1)
+                        yield break;
+                    if (Options.Instance.subDisplay2Width != 0)
+                    {
+                        yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
+                        WindowController.windowReplace(windowInfos[2].Item2, null, Options.Instance.subDisplay2PosX, Options.Instance.subDisplay2PosY, Options.Instance.subDisplay2Width, Options.Instance.subDisplay2Height, false);
+                    }
+                    yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
+                    activeWindow = 3;
+                }
+                if (beforeActiveWindow != activeWindow)
+                {
+                    if (Options.Instance.mainDisplayWidth == 0)
+                        windowInfos[0] = WindowController.windowReplace(Application.productName, null, mainPosSize.Item1, mainPosSize.Item2, mainPosSize.Item3, mainPosSize.Item4, false, 1);
+                    else
+                        windowInfos[0] = WindowController.windowReplace(Application.productName, null, Options.Instance.mainDisplayPosX, Options.Instance.mainDisplayPosY, Options.Instance.mainDisplayWidth, Options.Instance.mainDisplayHeight, false, 1);
+                    yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
+                }
+                SetTargetDisplay();
             }
-            if (beforeActiveWindow != activeWindow)
+            finally
             {
-                if (Options.Instance.mainDisplayWidth == 0)
-                    windowInfos[0] = WindowController.windowReplace(Application.productName, null, mainPosSize.Item1, mainPosSize.Item2, mainPosSize.Item3, mainPosSize.Item4, false, 1);
-                else
-                    windowInfos[0] = WindowController.windowReplace(Application.productName, null, Options.Instance.mainDisplayPosX, Options.Instance.mainDisplayPosY, Options.Instance.mainDisplayWidth, Options.Instance.mainDisplayHeight, false, 1);
-                yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
+                if (ReferenceEquals(activeCreation, token))
+                {
+                    activeCreation = null;
+                    createDisplayActive = false;
+                }
+                if (ReferenceEquals(creation, token))
+                    creation = null;
             }
-            SetTargetDisplay();
-            createDisplayActive = false;
         }
         public void SetTargetDisplay()
         {
             if (activeWindow < 2)
                 return;
-            if (Options.Instance.subWindow && Options.Instance.layoutWindow)
+            if (Options.Instance.subWindow && Options.Instance.layoutWindow && activeWindow >= 3)
             {
                 SetCameraTargets(CameraMovementController.subCamera, CameraMovementController.layoutCamera);
                 CameraMovementController.subCamera.gameObject.SetActive(true);
@@ -121,7 +173,7 @@ namespace ChroMapper_CameraMovement.Component
                 CameraMovementController.layoutCamera.gameObject.SetActive(false);
                 subActive = true;
             }
-            if (Options.Instance.layoutWindow)
+            else if (Options.Instance.layoutWindow)
             {
                 SetCameraTargets(CameraMovementController.layoutCamera, null);
                 CameraMovementController.subCamera.targetDisplay = 0;

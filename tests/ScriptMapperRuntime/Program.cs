@@ -65,8 +65,8 @@ class Program {
   c=new ScriptMapperController();Plugin.movement=new CameraMovementController();ScriptMapperInput.Command="center2";
  }
  static int Main(string[] args){
- if(args.Length==1){if(Path.GetFileName(args[0])=="fail.dat")return 3;File.WriteAllText(Path.Combine(Path.GetDirectoryName(args[0]),"SongScript.json"),"{\"Movements\":[{\"Duration\":1}]}");return 0;}
  string scratch=Path.Combine(Path.GetTempPath(),"MapperRuntime-"+Guid.NewGuid().ToString("N"));try{
+  LoggerWatcherBoundaryChecks.Run(Check, scratch);
   CheckFrameScheduling();
   c.Tick();Pump();Check(Plugin.movement.Applied==1,"Initial generation");
   c.NotifyChanged();Pump();Check(Plugin.movement.Applied==1,"Identical input cache");
@@ -89,10 +89,6 @@ class Program {
   int beforeWriteFailure=Plugin.movement.Applied;
   using(var locked=File.Open(Path.Combine(Path.GetDirectoryName(CameraMovementController.Path),"SongScript.json"),FileMode.Open,FileAccess.Read,FileShare.None)){Manual();Check(c.HasError&&c.ErrorSummary.StartsWith("Write Failed")&&Plugin.movement.Applied==beforeWriteFailure,"Write error reported and camera retained");Check(c.ErrorDetails.Contains("SongScript.json"),"Write target appears in details");}
   Manual();Check(!c.HasError,"Write recovery clears error");
-  Options.Instance.scriptMapperCSharp=false;Options.Instance.scriptMapperExe=System.Reflection.Assembly.GetExecutingAssembly().Location;
-  Manual();Check(c.Status.Contains("Python Output Saved"),"Python exit and fresh output accepted");
-  CameraMovementController.Path=Path.Combine(scratch,"CustomWIPLevels","A","fail.dat");int applied=Plugin.movement.Applied;Manual();Check(Plugin.movement.Applied==applied,"Nonzero Python exit retains camera");
-  Options.Instance.scriptMapperExe=Path.Combine(scratch,"missing.exe");Manual();Check(!c._scriptMapperAlive,"Missing Python exe releases gate");
   var severityLog=new ScriptMapperLogger();severityLog.Log("Normal message!");Check(severityLog.WarningCount==0,"Punctuation is not a warning");severityLog.LogWarning("warning");Check(severityLog.WarningCount==1,"Warning severity counted");
   Options.Instance.scriptMapperCSharp=true;Options.Instance.scriptMapperAutoPreview=true;c.Tick();Pump();
   int beforeWarning=Plugin.movement.Applied;Change("unknown");Pump();
@@ -105,6 +101,7 @@ class Program {
   Change("q_broken");Pump();Options.Instance.scriptMapperShowWarnings=false;Check(c.HasError&&!c.ShowWarningNotification,"Warning setting cannot suppress errors");
   c.Shutdown();Check(!c._scriptMapperAlive,"Shutdown releases manual gate");
   RuntimeBoundaryChecks.Run(Check, scratch);
+  PythonProcessChecks.Run(Check, scratch, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "CameraMovement.PythonProcessFixture.exe"));
   Console.WriteLine("PASS "+checks+" runtime scenarios");return 0;
  }catch(Exception e){Console.WriteLine(e);return 1;}finally{c.Shutdown();ScriptMapperInput.Release.Set();if(Directory.Exists(scratch)&&Path.GetDirectoryName(scratch)==Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar)&&Path.GetFileName(scratch).StartsWith("MapperRuntime-"))Directory.Delete(scratch,true);}}
 }

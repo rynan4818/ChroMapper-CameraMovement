@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>CameraMovement.PythonProcessFixture</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="PythonProcessFixture.cs" /></ItemGroup>
+</Project>

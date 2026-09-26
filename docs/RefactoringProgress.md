@@ -478,3 +478,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - StartJobのTask.Run、requestのrevision/context/readPaths capture、Freeze、同じfingerprint時のreturnを維持。以後のmapper/logger/timer生成、MapSnapshotAsync、例外診断付与、取消確認、RecordReads、fingerprint/JSON/result作成をstatic GenerateSnapshotJobAsyncへそのまま抽出した。helperはjob.Inputを使い共有controller状態に触れない。
 - 直前B08-1 afterを基準に変更後84 Runtime scenario成功・console一致。Inputsも直前B07-3 afterの127項目と一致し、実入力/実patch接続を維持。旧Release（LangVersion=latest）・SDK Release・両test buildは警告0・エラー0。
 - ログ: `artifacts/refactoring/B08-2-20260926/after`、`integration`。変更していないCore回帰はB07-3の成功と同一DLL hashを継承。例外stackには新helper名が入るが診断のmap/command/read/logと公開表示条件は保持する。保存jobとCommandCheckSessionは寿命と副作用が異なるためschedulerを共通化しない。
+
+## B08-3 / Python子process・log・watcherの境界
+
+- 製品変更なし。RunPythonはprocessの開始・待機・fresh output判定・反映・finally解放という同じ寿命のまとまりとして維持。Logger28行、FileWatcher46行、通常版DiagnosticTraceのno-op facadeもこれ以上分割せず現状維持とした。
+- 既存console自exeの子起動6assertを専用WinExe fixture29項目に置換し、Logger/Watcher18項目を追加。Runtime合計は84-6+29+18=125項目成功。helperはRuntimeの非参照ProjectReferenceでbuildし、得られた出力pathからexeのみRuntime出力へcopy。PEのGUI subsystemもfixtureで確認する。
+- processは成功/非zero・freshness・missing/不正JSON・45秒ちょうどと超過・入力変更/Shutdown/iteratorDispose、旧camera維持とFinished・log・gate・wrapper解放・実子終了を検査。固有scratch markerを持つ専用子のみ使用し、実Python/実ChroMapper/ユーザー譜面を操作しない。
+- 最初のfixtureはGetProcessByIdだけで終了コードを読んで失敗した。ローカル.NET Framework ILでExitCodeがhaveProcessHandleを必要とすることを確認し、ready gate中の生きた子のHandleを取得・Disposeまで保持して再実行成功。失敗ログは `verification`、成功ログは `verification-handle` に保全。
+- Loggerは通常log末尾2000、warnings先頭2000、件数/最後のwarning/error・最初の既知診断位置を検査。Watcherは専有FSWのOS通知を止め、登録済callbackをprotected通知入口から呼びrename旧新path・overflow・大小文字・親directory/prefix・queue全消費・Dispose後queue・構築時missingを固定。実OS通知の統合検査はB08-2 Inputs127項目を継承する。
+- Runtime/child build警告0・エラー0。製品はB08-2の両Release buildから未変更。Core Regression/SnapshotRegressionは同一Coreを確認したB07-3の結果を継承。B08自動検証完了、B09再生計算へ進む。実機確認・配置は未実施。

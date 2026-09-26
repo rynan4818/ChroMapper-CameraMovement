@@ -1,1 +1,7 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion></PropertyGroup><ItemGroup><ProjectReference Include="../../../ScriptMapperCSharp/ScriptMapper.Core/ScriptMapper.Core.csproj"/><Compile Include="../../ChroMapper-CameraMovement/Controller/ScriptMapperController.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperLogger.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperFileWatcher.cs"/></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion></PropertyGroup><ItemGroup><ProjectReference Include="../../../ScriptMapperCSharp/ScriptMapper.Core/ScriptMapper.Core.csproj"/><Compile Include="../../ChroMapper-CameraMovement/Controller/ScriptMapperController.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperLogger.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperFileWatcher.cs"/></ItemGroup>  <ItemGroup>
+    <ProjectReference Include="../ScriptMapperPythonChild/PythonProcessFixture.csproj" ReferenceOutputAssembly="false" OutputItemType="PythonProcessFixtureOutput" />
+  </ItemGroup>
+  <Target Name="CopyPythonProcessFixture" AfterTargets="Build">
+    <Copy SourceFiles="@(PythonProcessFixtureOutput)" DestinationFolder="$(TargetDir)" />
+  </Target>
+</Project>

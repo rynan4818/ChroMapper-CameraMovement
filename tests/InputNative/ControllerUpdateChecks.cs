@@ -50,6 +50,7 @@ internal static class ControllerUpdateChecks
             Set(typeof(CameraMovementController),"movementPlayerController",new MovementPlayerController());
             Set(typeof(UI),"_inputSettingsMenu",null);Set(typeof(UI),"_bookmarkMenuUI",null);Set(typeof(UI),"_settingMenuUI",null);
             Set(typeof(UI),"_mainMenuUI",new MainMenuUI());
+            Set(typeof(UI),"_cameraControlMenuUI",new CameraControlMenuUI());
             controller._cameraMovement=new CameraMovement();controller._bookmarkController=new BookmarkController();
             controller.beforePositon=main.transform.position;controller.beforeRotation=main.transform.rotation;
             controller.beforeFOV=Settings.Instance.CameraFOV;
@@ -60,6 +61,7 @@ internal static class ControllerUpdateChecks
             Patch(typeof(BookmarkController),"BookMarkUpdate");
             Patch(typeof(CameraMovement),"CameraUpdate",typeof(float),typeof(GameObject),typeof(Camera),typeof(Vector3));
             Patch(typeof(MovementPlayerController),"MovementUpdate");
+            Patch(typeof(CameraControlMenuUI),"CameraPosRotUpdate");
             Patch(typeof(MainMenuUI),"UpdateCounter");Patch(typeof(CameraMovementController),"OscSend");
             harmony.Patch(typeof(AudioTimeSyncController).GetProperty("CurrentSeconds").GetGetMethod(),
                 new HarmonyMethod(typeof(ControllerUpdateChecks).GetMethod(nameof(Clock),Flags)));
@@ -82,6 +84,11 @@ internal static class ControllerUpdateChecks
             Case("reload at same time",2,2,true,true,false,true,ticks+",BookMarkUpdate,camera@2,MovementUpdate,UpdateCounter,OscSend");
             Case("loading recorder",1,2,false,true,true,true,ticks+",BookMarkUpdate,camera@2,UpdateCounter,OscSend");
             Case("recorder off",1,2,false,true,false,false,ticks+",BookMarkUpdate,camera@2,UpdateCounter,OscSend");
+            main.transform.position=Vector3.right;
+            Case("camera only",2,2,false,true,false,false,ticks+",CameraPosRotUpdate,OscSend");
+            main.transform.position=Vector3.up;
+            Case("time and camera",1,2,false,true,false,false,ticks+",BookMarkUpdate,camera@2,UpdateCounter,OscSend,CameraPosRotUpdate,OscSend");
+            Case("camera stable",2,2,false,true,false,false,ticks);
         }
         finally
         {

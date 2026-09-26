@@ -842,3 +842,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Socket確保後のbroadcast設定/IP解析/port生成/Connectをtry-catchで囲み、例外時はSocketをDisposeして参照を外し同じ例外を再送出。
 - B17-1で実Socketの未解放を観測済み。正常期待へ反転し、port不正/IPv4 socketとIPv6 loopbackの接続失敗も追加して25項目成功。両Release成功。encoder/データ形式/例外の呼出元への伝播は維持。
 - CP932と原出典commentを保持。外部機器・DLL配置なし。
+
+## B17-3: OSC頻度と外部コードの確認
+
+- 製品変更なし。Updateでカメラのみ・時刻とカメラ同時・安定状態を追加し、送信呼出0/1/2回の既存動作を固定。Input760項目成功、product buildはB17-2の両経路を参照。
+- OscControllerは23→25項目の実loopbackで状態遷移と出力が確認でき、現状維持。Encoder/DataTypesは全ソースを確認し外部由来のアルゴリズムを変更しない。ASCII固定送信/単一thread/上限をOscBoundaryに記録。
+- 出典元はCameraPlusとOscJack。現在のupstreamのライセンス表示を参照し、取り込み時のcommit不明は不明のまま保持。ライセンス資産全体の確認はB20。外部機器・broadcast・DLL配置なし。

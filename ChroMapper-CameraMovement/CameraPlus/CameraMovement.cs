@@ -208,25 +208,7 @@ namespace ChroMapper_CameraMovement.CameraPlus
         {
             if (!dataLoaded) return;
 
-            if (!data.durationErrorWarning && Options.Instance.maxDurationErrorOffset && !Options.Instance.movement)
-                currentSeconds += data.MaxDurationError;
-
-            if (!updateMainCamera && (float.IsNaN(currentSeconds) || float.IsInfinity(currentSeconds)))
-                throw new InvalidOperationException("The preview time is not finite.");
-            while (movementNextStartTime <= currentSeconds)
-            {
-                // Independent preview seeks may skip many segments. Carry the completed FOV.
-                if (!updateMainCamera && eventID > 0) NowFOV = EndFOV;
-                float previousTime = movementNextStartTime;
-                UpdatePosAndRot();
-                if (!updateMainCamera && (!(movementNextStartTime > previousTime) || float.IsInfinity(movementNextStartTime)))
-                    throw new InvalidOperationException("The preview timeline cannot advance. Check the generated durations.");
-            }
-
-            float difference = movementEndTime - movementStartTime;
-            float current = currentSeconds - movementStartTime;
-            if (difference != 0)
-                movePerc = Mathf.Clamp(current / difference, 0, 1);
+            UpdateMovementProgress(currentSeconds, updateMainCamera);
 
             Vector3 cameraPos = LerpVector3(StartPos, EndPos, Ease(movePerc));
             Vector3 cameraRot = LerpAngleVector3(StartRot, EndRot, Ease(movePerc));
@@ -279,6 +261,29 @@ namespace ChroMapper_CameraMovement.CameraPlus
                     sub_camera.cullingMask &= ~(1 << CameraMovementController.avatarLayer);
                 }
             }
+        }
+
+        private void UpdateMovementProgress(float currentSeconds, bool updateMainCamera)
+        {
+            if (!data.durationErrorWarning && Options.Instance.maxDurationErrorOffset && !Options.Instance.movement)
+                currentSeconds += data.MaxDurationError;
+
+            if (!updateMainCamera && (float.IsNaN(currentSeconds) || float.IsInfinity(currentSeconds)))
+                throw new InvalidOperationException("The preview time is not finite.");
+            while (movementNextStartTime <= currentSeconds)
+            {
+                // Independent preview seeks may skip many segments. Carry the completed FOV.
+                if (!updateMainCamera && eventID > 0) NowFOV = EndFOV;
+                float previousTime = movementNextStartTime;
+                UpdatePosAndRot();
+                if (!updateMainCamera && (!(movementNextStartTime > previousTime) || float.IsInfinity(movementNextStartTime)))
+                    throw new InvalidOperationException("The preview timeline cannot advance. Check the generated durations.");
+            }
+
+            float difference = movementEndTime - movementStartTime;
+            float current = currentSeconds - movementStartTime;
+            if (difference != 0)
+                movePerc = Mathf.Clamp(current / difference, 0, 1);
         }
 
         protected Vector3 LerpVector3(Vector3 from, Vector3 to, float percent)

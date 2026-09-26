@@ -494,3 +494,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 相対比較だけでは同じ計算の同時変化を捕捉できないため、手書きJSONとliteral値で30項目を追加。offset→scale→match、350→10最短角、linear/cubic四分点、Duration/Delay/等号loop、飛ばし時のpreview/normal FOV差、巻戻し・非有限値・visible layer・JSON省略値/再読込/途中失敗/cultureを元製品で固定した。
 - 前後CommandCheckNative31,339項目・console一致、両Release（旧経路LangVersion=latest）とtest buildは警告0・エラー0。専有disabled Cameraだけを使いOptions/Culture/SettingsFOVを復元。ログは `artifacts/refactoring/B09-1-20260926/before` と `after`。
 - 再現した既存問題: fr-FRでdotted EndPosをnormalizationより前にraw parseしFormatException。TurnToHead fullは計算後Euler回転で上書きされ、horizontalは両transform代入を通らず前位置/回転を保持する。OBSERVEと現行値assertで確認した。構造抽出には修正を混ぜず、B09-3（小数解析）・B09-4（追従分岐）で個別修正と回帰を行う。
+
+## B09-2 / 再生時刻から区間と補間率への計算
+
+- dataLoaded早期return以後の時刻補正・preview有限値検査・区間送りとFOV引継ぎ・進行不能guard・movePerc計算をUpdateMovementProgressへ同本文で抽出。変換後のcurrentSecondsはそれ以降に参照がなく、call位置とCameraUpdateのpublic/virtual入口は変更しない。
+- 直前B09-1 afterから変更後31,339項目・console一致、旧Release（LangVersion=latest）・SDK Release・test build警告0・エラー0。literal期待値に加え既存Range/PreviewContinuityの長い区間・BPM範囲を含めて確認。ログ: `artifacts/refactoring/B09-2-20260926/after`。
+- JSON解析と頭追従の既存問題は引き続きOBSERVEで再現。次の2コミットでは機械的移動と区別し、原因と変更後の期待値を明示して個別修正する。

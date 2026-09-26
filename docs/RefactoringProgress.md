@@ -529,3 +529,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 保全済み検査ドラフトのPlugin型の名前解決とC#14のfield識別子を直し、元製品で32項目を先に実行。未ビルドdraftの修正であり製品不具合ではない。
 - InputNativeは前後630項目・console完全一致。両Release/testは警告0・エラー0。ログ: artifacts/refactoring/B10-1-20260927/{before-repaired,after}。
 - plugin有効・entry押下中のShutdownではcanceledから他モードentryが再有効化されることを3モードで観測した。抽出には混ぜずB19の統括終了で検討。OS cursorはprefixで遮断し、実UIやマウス操作は未検証。
+
+## B10-2 / Plusカメラの一時入力初期化
+
+- Deactivate/Shutdownが共通で行うflag・mouse値の初期化だけResetTransientInputへ抽出。camera対象・FOV・解除順・他モード復帰条件は変更しない。
+- B10-1 afterとInputNative630項目/console完全一致、両Release/testは警告0・エラー0。artifacts/refactoring/B10-2-20260927/after。実機確認・配置なし。

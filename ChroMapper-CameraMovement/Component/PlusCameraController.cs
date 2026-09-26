@@ -90,15 +90,20 @@ namespace ChroMapper_CameraMovement.Component
                 (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
         }
 
-        public void Deactivate()
+        private void ResetTransientInput()
         {
-            var wasActive = canPlusCamera;
-
             canPlusCamera = false;
             canZrotCamera = false;
             canPosCamera = false;
             canRotCamera = false;
             mouseX = mouseY = 0f;
+        }
+
+        public void Deactivate()
+        {
+            var wasActive = canPlusCamera;
+
+            ResetTransientInput();
 
             scrollActiveAction?.Disable();
             moveActiveAction?.Disable();
@@ -118,11 +123,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void Shutdown()
         {
-            canPlusCamera = false;
-            canZrotCamera = false;
-            canPosCamera = false;
-            canRotCamera = false;
-            mouseX = mouseY = 0f;
+            ResetTransientInput();
 
             plusActiveAction?.Disable();
             scrollActiveAction?.Disable();

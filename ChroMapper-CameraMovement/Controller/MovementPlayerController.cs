@@ -133,117 +133,125 @@ namespace ChroMapper_CameraMovement.Controller
             this._loadMovementFileName = null;
             this._init = false;
             this._initActive = true;
-            this._avatarScale = new Vector3(Options.Instance.avatarScale, Options.Instance.avatarScale, Options.Instance.avatarScale) * Options.Instance.avatarCameraScale;
-            this._saberScale = Vector3.one * Options.Instance.avatarCameraScale;
-            this._metaData = await this.ReadMetaDataAsync(CameraMovementController.movementPlayerOptions.movementFileName);
-            if (this._metaData == null)
+            try
             {
-                Debug.Log("Load Movment Data Error");
-                return;
-            }
-            this._movementData = new List<MovementData>();
-            this._movementModels = new List<(Transform, int)>();
-            var deletePattan = new Regex(Options.Instance.deletePattan, RegexOptions.Compiled | RegexOptions.CultureInvariant);
-            if (avatarModel != null)
-            {
-                Debug.Log("Load Movment Data:Avatar");
-                var topObjectPattans = new List<Regex>();
-                var rescalePattans = new List<Regex>();
-                foreach (var setting in this._metaData.Settings)
+                this._avatarScale = new Vector3(Options.Instance.avatarScale, Options.Instance.avatarScale, Options.Instance.avatarScale) * Options.Instance.avatarCameraScale;
+                this._saberScale = Vector3.one * Options.Instance.avatarCameraScale;
+                this._metaData = await this.ReadMetaDataAsync(CameraMovementController.movementPlayerOptions.movementFileName);
+                if (this._metaData == null || this._metaData.recordCount < 2 || this._metaData.objectNames == null || this._metaData.Settings == null)
                 {
-                    if (setting.type == "Avatar")
-                    {
-                        foreach (var topObjectString in setting.topObjectStrings)
-                            topObjectPattans.Add(new Regex(topObjectString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
-                        if (setting.rescaleString != null)
-                            rescalePattans.Add(new Regex(setting.rescaleString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
-                    }
+                    Debug.Log("Load Movment Data Error");
+                    return;
                 }
-                var avatarModelTree = avatarModel.GetComponentsInChildren<Transform>(true);
-                var topNameLength = avatarModelTree[0].name.Length + 1;
-                for (var i = 1; i < avatarModelTree.Length; i++)
+                this._movementData = new List<MovementData>();
+                this._movementModels = new List<(Transform, int)>();
+                var deletePattan = new Regex(Options.Instance.deletePattan, RegexOptions.Compiled | RegexOptions.CultureInvariant);
+                if (avatarModel != null)
                 {
-                    var name = avatarModelTree[i].GetFullPathName().Substring(topNameLength);
-                    for (var j = 0; j < this._metaData.objectNames.Count; j++)
+                    Debug.Log("Load Movment Data:Avatar");
+                    var topObjectPattans = new List<Regex>();
+                    var rescalePattans = new List<Regex>();
+                    foreach (var setting in this._metaData.Settings)
                     {
-                        var objectName = this._metaData.objectNames[j];
-                        foreach (var rescalePattan in rescalePattans)
+                        if (setting.type == "Avatar")
                         {
-                            if (rescalePattan.IsMatch(objectName))
+                            foreach (var topObjectString in setting.topObjectStrings)
+                                topObjectPattans.Add(new Regex(topObjectString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
+                            if (setting.rescaleString != null)
+                                rescalePattans.Add(new Regex(setting.rescaleString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
+                        }
+                    }
+                    var avatarModelTree = avatarModel.GetComponentsInChildren<Transform>(true);
+                    var topNameLength = avatarModelTree[0].name.Length + 1;
+                    for (var i = 1; i < avatarModelTree.Length; i++)
+                    {
+                        var name = avatarModelTree[i].GetFullPathName().Substring(topNameLength);
+                        for (var j = 0; j < this._metaData.objectNames.Count; j++)
+                        {
+                            var objectName = this._metaData.objectNames[j];
+                            foreach (var rescalePattan in rescalePattans)
                             {
-                                this._avatarScale = new Vector3(this._metaData.objectScales[j].x, this._metaData.objectScales[j].y, this._metaData.objectScales[j].z) * Options.Instance.avatarCameraScale;
+                                if (rescalePattan.IsMatch(objectName))
+                                {
+                                    this._avatarScale = new Vector3(this._metaData.objectScales[j].x, this._metaData.objectScales[j].y, this._metaData.objectScales[j].z) * Options.Instance.avatarCameraScale;
+                                    break;
+                                }
+                            }
+                            foreach (var topObjectPattan in topObjectPattans)
+                                objectName = topObjectPattan.Replace(objectName, string.Empty);
+                            objectName = deletePattan.Replace(objectName, string.Empty);
+                            if (objectName == name)
+                            {
+                                this._movementModels.Add((avatarModelTree[i], j));
+    #if DEBUG
+                                Debug.Log(name);
+    #endif
                                 break;
                             }
                         }
-                        foreach (var topObjectPattan in topObjectPattans)
-                            objectName = topObjectPattan.Replace(objectName, string.Empty);
-                        objectName = deletePattan.Replace(objectName, string.Empty);
-                        if (objectName == name)
+                    }
+                }
+                if (saberModel != null)
+                {
+                    Debug.Log("Load Movment Data:Saber");
+                    var topObjectPattans = new List<Regex>();
+                    var rescalePattans = new List<Regex>();
+                    foreach (var setting in this._metaData.Settings)
+                    {
+                        if (setting.type == "Saber")
                         {
-                            this._movementModels.Add((avatarModelTree[i], j));
-#if DEBUG
-                            Debug.Log(name);
-#endif
-                            break;
+                            foreach (var topObjectString in setting.topObjectStrings)
+                                topObjectPattans.Add(new Regex(topObjectString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
+                            if (setting.rescaleString != null)
+                                rescalePattans.Add(new Regex(setting.rescaleString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
                         }
                     }
-                }
-            }
-            if (saberModel != null)
-            {
-                Debug.Log("Load Movment Data:Saber");
-                var topObjectPattans = new List<Regex>();
-                var rescalePattans = new List<Regex>();
-                foreach (var setting in this._metaData.Settings)
-                {
-                    if (setting.type == "Saber")
+                    var saberModelTree = saberModel.GetComponentsInChildren<Transform>(true);
+                    var topNameLength = saberModelTree[0].name.Length + 1;
+                    for (var i = 1; i < saberModelTree.Length; i++)
                     {
-                        foreach (var topObjectString in setting.topObjectStrings)
-                            topObjectPattans.Add(new Regex(topObjectString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
-                        if (setting.rescaleString != null)
-                            rescalePattans.Add(new Regex(setting.rescaleString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
-                    }
-                }
-                var saberModelTree = saberModel.GetComponentsInChildren<Transform>(true);
-                var topNameLength = saberModelTree[0].name.Length + 1;
-                for (var i = 1; i < saberModelTree.Length; i++)
-                {
-                    var name = saberModelTree[i].GetFullPathName().Substring(topNameLength);
-                    for (var j = 0; j < this._metaData.objectNames.Count; j++)
-                    {
-                        var objectName = this._metaData.objectNames[j];
-                        foreach (var rescalePattan in rescalePattans)
+                        var name = saberModelTree[i].GetFullPathName().Substring(topNameLength);
+                        for (var j = 0; j < this._metaData.objectNames.Count; j++)
                         {
-                            if (rescalePattan.IsMatch(objectName))
+                            var objectName = this._metaData.objectNames[j];
+                            foreach (var rescalePattan in rescalePattans)
                             {
-                                this._saberScale = new Vector3(this._metaData.objectScales[j].x, this._metaData.objectScales[j].y, this._metaData.objectScales[j].z) * Options.Instance.avatarCameraScale;
+                                if (rescalePattan.IsMatch(objectName))
+                                {
+                                    this._saberScale = new Vector3(this._metaData.objectScales[j].x, this._metaData.objectScales[j].y, this._metaData.objectScales[j].z) * Options.Instance.avatarCameraScale;
+                                    break;
+                                }
+                            }
+                            foreach (var topObjectPattan in topObjectPattans)
+                                objectName = topObjectPattan.Replace(objectName, string.Empty);
+                            objectName = deletePattan.Replace(objectName, string.Empty);
+                            if (objectName == name)
+                            {
+                                this._movementModels.Add((saberModelTree[i], j));
+    #if DEBUG
+                                Debug.Log(name);
+    #endif
                                 break;
                             }
                         }
-                        foreach (var topObjectPattan in topObjectPattans)
-                            objectName = topObjectPattan.Replace(objectName, string.Empty);
-                        objectName = deletePattan.Replace(objectName, string.Empty);
-                        if (objectName == name)
-                        {
-                            this._movementModels.Add((saberModelTree[i], j));
-#if DEBUG
-                            Debug.Log(name);
-#endif
-                            break;
-                        }
                     }
                 }
+                await this.ReadRecordDataAsync(CameraMovementController.movementPlayerOptions.movementFileName);
+                if (this._movementData.Count != this._metaData.recordCount)
+                    return;
+                Debug.Log($"{this._metaData.recordCount}");
+                Debug.Log($"{this._movementData.Count}");
+                this.nextSongTime = 0;
+                this.eventID = 0;
+                this._init = true;
+                this._loadMovementFileName = CameraMovementController.movementPlayerOptions.movementFileName;
+                if (avatarModel != null) avatarModel.transform.localScale = this._avatarScale;
+                if (saberModel != null) saberModel.transform.localScale = this._saberScale;
             }
-            await this.ReadRecordDataAsync(CameraMovementController.movementPlayerOptions.movementFileName);
-            Debug.Log($"{this._metaData.recordCount}");
-            Debug.Log($"{this._movementData.Count}");
-            this.nextSongTime = 0;
-            this.eventID = 0;
-            this._initActive = false;
-            this._init = true;
-            this._loadMovementFileName = CameraMovementController.movementPlayerOptions.movementFileName;
-            if (avatarModel != null) avatarModel.transform.localScale = this._avatarScale;
-            if (saberModel != null) saberModel.transform.localScale = this._saberScale;
+            finally
+            {
+                this._initActive = false;
+            }
         }
 
         public async Task<MovementJson> ReadMetaDataAsync(string path)

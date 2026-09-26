@@ -45,11 +45,13 @@ internal static class MovementRecordChecks
         var avatar=new GameObject("AvatarRoot");var avatarBone=new GameObject("BoneA");avatarBone.transform.SetParent(avatar.transform,false);
         var saber=new GameObject("SaberRoot");var saberBone=new GameObject("BoneS");saberBone.transform.SetParent(saber.transform,false);
         string path=Path.Combine(args[0],"owned.movement"),bad=Path.Combine(args[0],"bad.movement"),empty=Path.Combine(args[0],"empty.movement");
+        string single=Path.Combine(args[0],"one.movement"),shortFile=Path.Combine(args[0],"short.movement");
         try
         {
             optionField.SetValue(null,new Options {avatarCameraScale=2,avatarScale=3,originXoffset=1,originYoffset=2,originZoffset=3,
                 avatarYoffset=.5f,originMatchOffsetY=10,originMatchOffsetZ=20,deletePattan=""});
             Write(path);Write(bad,0,true);Write(empty,0);
+            Write(single,1);Write(shortFile);using(var file=File.OpenWrite(shortFile))file.SetLength(file.Length-10);
             CameraMovementController.movementPlayerOptions=new MovementPlayerOptions {movementFileName=path};
             var reader=new MovementPlayerController();
             Task<MovementJson> meta=reader.ReadMetaDataAsync(path);while(!meta.IsCompleted)yield return null;
@@ -92,19 +94,33 @@ internal static class MovementRecordChecks
             }
             CameraMovementController.movementPlayerOptions.movementFileName=bad;
             var failed=new MovementPlayerController();Task invalid=failed.SetMovementDataAsync(avatar,saber);while(!invalid.IsCompleted)yield return null;
-            Check(!invalid.IsFaulted&&!failed._init&&failed._initActive,"OBSERVE invalid metadata leaves busy");
-            Console.WriteLine("OBSERVE recorder invalid metadata busy="+failed._initActive);
+            Check(!invalid.IsFaulted&&!failed._init&&!failed._initActive,"invalid metadata releases busy");
+            CameraMovementController.movementPlayerOptions.movementFileName=path;
+            Task retry=failed.SetMovementDataAsync(avatar,saber);while(!retry.IsCompleted)yield return null;
+            Check(!retry.IsFaulted&&failed._init&&!failed._initActive,"retry after invalid metadata");
             CameraMovementController.movementPlayerOptions.movementFileName=empty;
             var emptyPlayer=new MovementPlayerController();Task noFrames=emptyPlayer.SetMovementDataAsync(avatar,saber);while(!noFrames.IsCompleted)yield return null;
-            Check(!noFrames.IsFaulted&&emptyPlayer._init&&emptyPlayer._movementData.Count==0,"OBSERVE empty recording marked ready");
-            Console.WriteLine("OBSERVE recorder empty data ready="+emptyPlayer._init);
+            Check(!noFrames.IsFaulted&&!emptyPlayer._init&&!emptyPlayer._initActive,"empty recording is not ready");
+            Vector3 before=avatarBone.transform.position;emptyPlayer.MovementUpdate(1);
+            Check(avatarBone.transform.position==before,"empty recording update is harmless");
+            foreach(string invalidPath in new[]{single,shortFile})
+            {
+                CameraMovementController.movementPlayerOptions.movementFileName=invalidPath;
+                var partial=new MovementPlayerController();Task load=partial.SetMovementDataAsync(avatar,saber);while(!load.IsCompleted)yield return null;
+                Check(!load.IsFaulted&&!partial._init&&!partial._initActive,"incomplete recording rejected: "+Path.GetFileName(invalidPath));
+            }
+            CameraMovementController.movementPlayerOptions.movementFileName=path;Options.Instance.deletePattan="[";
+            var regexPlayer=new MovementPlayerController();Task regex=regexPlayer.SetMovementDataAsync(avatar,saber);while(!regex.IsCompleted)yield return null;
+            Check(regex.IsFaulted&&!regexPlayer._init&&!regexPlayer._initActive,"mapping exception releases busy");
+            Options.Instance.deletePattan="";regex=regexPlayer.SetMovementDataAsync(avatar,saber);while(!regex.IsCompleted)yield return null;
+            Check(!regex.IsFaulted&&regexPlayer._init&&!regexPlayer._initActive,"mapping exception can retry");
             Console.WriteLine("PASS movement record checks="+count);
         }
         finally
         {
             optionField.SetValue(null,saved);CameraMovementController.movementPlayerOptions=savedPlayer;
             Object.DestroyImmediate(avatar);Object.DestroyImmediate(saber);
-            foreach(var file in new[]{path,bad,empty})if(File.Exists(file))File.Delete(file);
+            foreach(var file in new[]{path,bad,empty,single,shortFile})if(File.Exists(file))File.Delete(file);
         }
     }
 }

@@ -702,3 +702,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - B14-1のOBSERVEを正常期待に変更して旧コードで失敗を確認。修正後35項目成功し、各単一modelの対応index、固定中間pose、再読込まで確認。両modelの既存値も同じ。
 - 両Releaseと直接関連する検査build警告0/エラー0。[B14-2-Result.json](refactoring/B14-2-Result.json)。次は失敗/空recordのready/busy管理。
 - 実binary＋隔離Unityの実Transform検査。実アプリ/配置なし。
+
+
+## B14-3: Recorder読込の失敗状態（2026-09-27）
+
+- SetMovementDataAsyncの読込部分をtry/finallyで囲み、metadata不正returnや対応付け例外でも_initActiveを解除する。公開readerのcatch/log/戻り値の方針はそのまま。
+- recordCountが2未満、必須names/settings欠損では_initを立てない。record本文読取後は実frame数と宣言数の一致を確認してから再生可能にする。部分readの既存catchが握り潰す例外を正常完了扱いしない。
+- 不正metadataで旧コードの回帰検査が失敗。修正後は41項目成功。空・1frame・途中切れの拒否、空データUpdateの無害性、metadata/正規表現失敗後再試行を確認。
+- 両Release/直接関連検査build警告0/エラー0。[B14-3-Result.json](refactoring/B14-3-Result.json)。scene/model切替中の非同期所有はB19で別途扱う。配置なし。

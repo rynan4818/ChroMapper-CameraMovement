@@ -111,11 +111,24 @@ internal static class CameraPlaybackChecks
             Check(check, loaded && Near(data.Movements[0].StartPos.x, 1.5f) && Near(data.Movements[0].EndPos.x, 2.5f),
                 "alternate decimal separator preserves pose in " + row[0]);
         }
-        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
-        Exception asymmetric = Capture(() => data.LoadFromJson(Json(DecimalPose("1.5", "2.5")), false));
-        Console.WriteLine("OBSERVE playback JSON fr-FR dotted EndPos: " + (asymmetric?.GetType().Name ?? "none") + "; entries=" + data.Movements.Count);
-        Check(check, asymmetric is FormatException && data.Movements.Count == 0,
-            "current end-position raw parse precedes separator normalization in fr-FR");
+        foreach (string name in new[] { "ja-JP", "en-US", "de-DE", "fr-FR" })
+        foreach (string separator in new[] { ".", "," })
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name);
+            var root = Newtonsoft.Json.Linq.JObject.Parse(Json(DecimalPose("1" + separator + "5", "2" + separator + "5")));
+            var entry = root["Movements"][0];
+            entry["StartRot"] = new Newtonsoft.Json.Linq.JObject {
+                ["x"] = "12" + separator + "5", ["y"] = "13" + separator + "5", ["z"] = "14" + separator + "5"
+            };
+            entry["EndRot"] = new Newtonsoft.Json.Linq.JObject {
+                ["x"] = "22" + separator + "5", ["y"] = "23" + separator + "5", ["z"] = "24" + separator + "5"
+            };
+            loaded = data.LoadFromJson(root.ToString(Newtonsoft.Json.Formatting.None), false);
+            Check(check, loaded && Near(data.Movements[0].StartPos.x, 1.5f) && Near(data.Movements[0].EndPos.x, 2.5f) &&
+                data.Movements[0].StartRot == new Vector3(12.5f, 13.5f, 14.5f) &&
+                data.Movements[0].EndRot == new Vector3(22.5f, 23.5f, 24.5f),
+                "start/end pose use the same decimal normalization in " + name + " with " + separator);
+        }
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         loaded = data.LoadFromJson(Json("{\"StartPos\":{\"y\":\"bad\"},\"EndPos\":{\"y\":\"bad\"}}"), false);
         Check(check, loaded && data.Movements[0].StartPos == Vector3.zero && data.Movements[0].EndPos == Vector3.zero,

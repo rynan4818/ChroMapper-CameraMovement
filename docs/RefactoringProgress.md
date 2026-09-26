@@ -500,3 +500,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - dataLoaded早期return以後の時刻補正・preview有限値検査・区間送りとFOV引継ぎ・進行不能guard・movePerc計算をUpdateMovementProgressへ同本文で抽出。変換後のcurrentSecondsはそれ以降に参照がなく、call位置とCameraUpdateのpublic/virtual入口は変更しない。
 - 直前B09-1 afterから変更後31,339項目・console一致、旧Release（LangVersion=latest）・SDK Release・test build警告0・エラー0。literal期待値に加え既存Range/PreviewContinuityの長い区間・BPM範囲を含めて確認。ログ: `artifacts/refactoring/B09-2-20260926/after`。
 - JSON解析と頭追従の既存問題は引き続きOBSERVEで再現。次の2コミットでは機械的移動と区別し、原因と変更後の期待値を明示して個別修正する。
+
+## B09-3 / EndPos・EndRotの小数解析不具合修正
+
+- B09-1/2の元製品でfr-FRの正常なdot小数がFormatExceptionになることを再現済み。ReadMovementPoseのEndPos/EndRotには正規化した解析の直前にraw解析が重複しており、その2行だけを削除した。Start側と同じ既存の小数点変換後に一度解析する。
+- 意図的な挙動修正として構造抽出とは別コミット。旧問題1assertをja-JP/en-US/de-DE/fr-FR×dot/commaの8項目へ置換。start/end position/rotationが同じ値となり、既存の不正値例外・途中entry保持・欠損vector処理も成功。総数31,346（純増7）。
+- 旧Release（LangVersion=latest）、SDK Release、CommandCheckNative build警告0・エラー0。隔離Unity検査成功、ログ `artifacts/refactoring/B09-3-20260926/after`。実アプリの言語切替/UI操作は未確認。
+- ユーザーから「今は配置せず作業を続行」と回答済み。今後も本作業中はDLLを配置せず、検証・ローカルコミットを続ける。B08-1に記録した配置確認はこの回答で解決した。

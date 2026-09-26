@@ -1,0 +1,36 @@
+{
+  "Block": "B01-2",
+  "Date": "2026-09-26T14:54:48.0360184+09:00",
+  "BaselineCommit": "3751b65bbfbe30725a64f78d0292f30766f12eda",
+  "ChangedFiles": [
+    {
+      "Path": "ChroMapper-CameraMovement/UserInterface/BookmarkMenuUI.cs",
+      "SHA256": "A7F2B1E70F95FFECB407889477F27784363399F779067CC28B585B0607325314"
+    },
+    {
+      "Path": "tests/CommandCheckNative/UiChecks.cs",
+      "SHA256": "5DE318835FB0F270FAEB341DA86B8EC80EF6C6E8C74E5D70ACF49C639BB841CC"
+    },
+    {
+      "Path": "tests/CommandCheckNative/QuickCommandChecks.cs",
+      "SHA256": "6523315DA942575A60A03EAB73E4A23ED9959F1709C60BE210A5F9B208CDEDBB"
+    }
+  ],
+  "SDKBuild": "PASS 0 warnings 0 errors",
+  "LegacyBuild": "PASS 0 warnings 0 errors; LangVersion=latest",
+  "TestBuilds": "CommandCheckNative and InputNative: PASS 0 warnings 0 errors",
+  "CharacterizationBefore": "PASS command/native checks=31109",
+  "CharacterizationAfter": "PASS command/native checks=31109",
+  "AddedQuickCommandChecks": 46,
+  "InputNativeAfter": "PASS input native checks=106",
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "InstalledPluginSHA256": "3615FDE95A99470E8E58A6A2533403F55ECD716A411C44EF783923B92DFB6DFD",
+  "ValidationDirectory": "artifacts/refactoring/B01-2-20260926",
+  "StaticReview": "PASS; callback order, live field reads, layout and test cleanup preserved",
+  "ValidationBoundary": [
+    "Isolated Unity EditMode/PlayMode with D3D11",
+    "Public buttons exercised before and after product refactor",
+    "No ChroMapper operation, deployment or new package",
+    "Other test suites retain B00 baseline"
+  ]
+}

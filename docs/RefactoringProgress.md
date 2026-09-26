@@ -144,3 +144,15 @@ foreach ($test in @('ScriptMapperInputs','BookmarkNative','CommandCheckNative','
 比較条件を固定するため、旧形式ビルドの後にSDK Rebuildを実施し、CoreのSHA-256がB00と同じ`FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1`になることを確認してから関連2検査を再実行した。最終結果は`sdk-final/`に保存する。上の再現手順にも、最後にSDK Rebuildする手順を反映した。Coreのソース・csprojは変更していない。
 
 次の小ブロック: **B01-2 — BookmarkのQuickCommand重複整理**。B01全体や後続領域は未完了。
+
+## B01-2 — QuickCommandのクリック処理を共通化（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB01-1のコミット`3751b65`。
+
+BookmarkMenuUIの5ボタンで重複していた登録・追記をprivate ApplyQuickCommandへ移した。ボタン名、配置、公開フィールド、設定の6フィールドは維持する。設定とボタンの参照はクリック時に読み、Set解除→checkbox通知→入力の取得→Trimして登録→表示更新の順序も変更しない。通常追記は入力の通知と既存のSpline停止経路を通る。
+
+変更前に実ボタンを押すQuickCommandChecksを追加し、既存31,063項目に46項目を追加した31,109項目が成功した。5スロットの最新値、追記、通知回数、登録順、空白登録、他スロット不変、設定・入力・listenerの後始末を確認する。同じ検査が変更後も31,109項目成功。InputNativeも106項目成功した。
+
+新旧Releaseビルド（旧形式はLangVersion=latest）と関連2テストのビルドは警告0・エラー0。旧形式の後にSDK Rebuildを行い、Core DLLがB00のSHA-256と一致した状態で検証した。別担当の差分レビューは指摘なし。詳細は [B01-2-Result.json](refactoring/B01-2-Result.json)、ログは `artifacts/refactoring/B01-2-20260926/{before,after}`。
+
+検査は隔離Unity上の結果であり、実ChroMapperの操作・配置・package生成は行っていない。導入済みDLLのSHA-256は変更前と一致。次は **B01-3 — テキスト入力の生成と操作登録の分離**。

@@ -159,6 +159,7 @@ static class UiChecks
             check(!restart.Button.interactable, "Restart enabled while checking");
             Call(editor, "Close"); check(Field(preview, "camera") == null && Field(preview, "texture") == null, "Close leaked preview resources");
         }
+        QuickCommandChecks.Run(check, menu);
         EasingChecks.Run(check, editor);
         PreviewRangeUiChecks.Run(check, menu, editor, canvas);
         menu.bookmarkMenuInputText.InputField.text = "original draft";

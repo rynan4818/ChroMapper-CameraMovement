@@ -86,6 +86,7 @@ internal static class Program
             host = new CMInput(); CMInputCallbackInstaller.InputInstance = host; host.Enable();
             installer = Inactive<CMInputCallbackInstaller>("Native installer");
             typeof(CMInputCallbackInstaller).GetField("instance", flags).SetValue(null, installer);
+            ShortcutDisplayChecks.Run(Check);
             Persistence(); InputSettingsPersistenceChecks.Run(Check, output); NativeCallbacks(); PluginBindings(); Panels();
             File.WriteAllText(Path.Combine(output, "result.txt"), "PASS input native checks=" + checks);
             Console.WriteLine("PASS input native checks=" + checks);

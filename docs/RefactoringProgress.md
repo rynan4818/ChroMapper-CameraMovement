@@ -231,3 +231,15 @@ InputSettingsApplyChecksを追加し、InputNativeは **178→207項目成功**�
 保証するのは保存失敗時の非反映であり、保存成功後にReapply/UIが例外を出した場合のrollbackは既存同様に実装しない。実persistentDataPathはfixture対象外。実アプリ操作・配置は未実施。
 
 次は **B03 — キー設定の表示とcapture**。まず表示文字列の互換検査、次にcaptureの解放・取消・非表示時処理を小さく検査・整理する。
+
+## B03-1 — キー定義一覧と割当モデルを分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB02-4のコミット`f0443e4`。
+
+ShortcutCatalog.csに同居していたShortcutBindingを専用ファイルへそのまま移した。キー追加先のcatalogと、割当値の正規化・検証・表示を追う場所が分かれる。型名・namespace・JSONフィールド・内部API・35件の定義は維持し、旧形式csprojにファイルを登録した。
+
+表示変換は短く、独立helperをさらに設ける利点が小さいため、Display/Pretty本体をモデル内に残す判断とした。表示順序・空値・大文字小文字を変更する改善は混ぜない。
+
+ShortcutDisplayChecksで35既定値のliteral path/captionと、旧記法・camelCase・mouse/device case・modifier順/重複・空/null/例外・表示による入力不変を固定。150項目を追加し、変更前後ともInputNative **357項目成功**。新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。CoreはB00と同一hash。
+
+記録は [B03-1-Result.json](refactoring/B03-1-Result.json)、ログは `artifacts/refactoring/B03-1-20260926/{before,after}`。実アプリ操作・配置は未実施。次は **B03-2 — capture中の押下候補取得と状態遷移の整理**。

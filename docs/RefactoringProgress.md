@@ -472,3 +472,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - testはcontrolled stubによるhost Save/candidate/Apply観測と実Coreのscratch出力。stub初期値same/true/nullは従来動作を維持。Coreの原子的保存はfile単位であり複数directory全体のtransactionとは扱わない。旧Release（LangVersion=latest）・SDK Release・Runtime buildは警告0・エラー0。
 - ログ: `artifacts/refactoring/B08-1-20260926/before`、`after`。次はStartJobのスナップショット生成本体を分離する。
 - B07-3コミット78be209の手動確認用結合DLLも配置無効で生成済み: `artifacts/refactoring/B07-3-20260926/review-package/package/Plugins/ChroMapper-CameraMovement.dll`、SHA256 `263115F921652F454C1FE10CF579A0C3B0012A777D54A6546AE6363CE6BA2FED`。配置の扱いをユーザーへ確認中。現ホストDLLは開始時のhashのままで、まだ変更していない。
+
+## B08-2 / job専用の非同期生成本体
+
+- StartJobのTask.Run、requestのrevision/context/readPaths capture、Freeze、同じfingerprint時のreturnを維持。以後のmapper/logger/timer生成、MapSnapshotAsync、例外診断付与、取消確認、RecordReads、fingerprint/JSON/result作成をstatic GenerateSnapshotJobAsyncへそのまま抽出した。helperはjob.Inputを使い共有controller状態に触れない。
+- 直前B08-1 afterを基準に変更後84 Runtime scenario成功・console一致。Inputsも直前B07-3 afterの127項目と一致し、実入力/実patch接続を維持。旧Release（LangVersion=latest）・SDK Release・両test buildは警告0・エラー0。
+- ログ: `artifacts/refactoring/B08-2-20260926/after`、`integration`。変更していないCore回帰はB07-3の成功と同一DLL hashを継承。例外stackには新helper名が入るが診断のmap/command/read/logと公開表示条件は保持する。保存jobとCommandCheckSessionは寿命と副作用が異なるためschedulerを共通化しない。

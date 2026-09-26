@@ -1,0 +1,30 @@
+{
+  "Block": "B08-2",
+  "Date": "2026-09-26T16:53:49.4884601+09:00",
+  "BaselineCommit": "e5663ccb3e1c75a6ada60e04a2009a0a37828fd4",
+  "Builds": "SDK Release / legacy Release (LangVersion=latest) / test: PASS 0 warnings 0 errors",
+  "Tests": [
+    {
+      "Name": "ScriptMapperRuntime",
+      "Before": "PASS 84 runtime scenarios",
+      "After": "PASS 84 runtime scenarios",
+      "BeforePhase": "../B08-1-20260926/after",
+      "AfterPhase": "after"
+    },
+    {
+      "Name": "ScriptMapperInputs",
+      "Before": "PASS input/native checks=127",
+      "After": "PASS input/native checks=127",
+      "BeforePhase": "../B07-3-20260926/after",
+      "AfterPhase": "integration"
+    }
+  ],
+  "AddedChecks": 0,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B08-2-20260926",
+  "ValidationBoundary": [
+    "Task.Run, request capture, Freeze and unchanged key gate remain at original caller positions",
+    "Generation helper owns per-job mapper/logger/timer, retains failure diagnostic order and cancellation before result materialization",
+    "No shared scheduler with CommandCheckSession; no real ChroMapper operation or deployment"
+  ]
+}

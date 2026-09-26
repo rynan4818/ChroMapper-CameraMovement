@@ -204,20 +204,26 @@ namespace ChroMapper_CameraMovement.Controller
                 token.ThrowIfCancellationRequested();var snapshot=input.Freeze(out var fingerprint,previousReads);
                 var job=new Job{Revision=version,Context=requestContext,Fingerprint=fingerprint,Write=write,Input=input};
                 if(!write&&fingerprint==previous){job.Unchanged=true;return job;}
-                var logger=new ScriptMapperLogger();var mapper=new ScriptMapperService(logger);logger.Mapper=mapper;var timer=Stopwatch.StartNew();
-                ScriptMapper.Core.Models.SongScriptData data;
-                try {data=await mapper.MapSnapshotAsync(snapshot,token).ConfigureAwait(false);
-                    if(data.Movements.Count==0)throw new InvalidDataException("Output is empty. Keeping the previous preview.");}
-                catch(Exception e){
-                    input.RecordReads(snapshot);e.Data["ScriptMapperReadPaths"]=input.ReadPaths;
-                    if(mapper.CurrentBookmarkGrid.HasValue)e.Data["ScriptMapperGrid"]=mapper.CurrentBookmarkGrid.Value;
-                    e.Data["ScriptMapperCommand"]=mapper.CurrentBookmarkCommand;e.Data["ScriptMapperMap"]=input.MapPath;
-                    e.Data["ScriptMapperLog"]=logger.Text;e.Data["ScriptMapperReason"]=logger.LastError;throw;}
-                token.ThrowIfCancellationRequested();
-                input.RecordReads(snapshot);job.Fingerprint=input.Fingerprint();
-                job.Json=JsonConvert.SerializeObject(data);job.Mapper=mapper;job.Logger=logger;job.Milliseconds=timer.Elapsed.TotalMilliseconds;return job;
+                return await GenerateSnapshotJobAsync(job, snapshot, token).ConfigureAwait(false);
             },token);
         }
+        private static async Task<Job> GenerateSnapshotJobAsync(Job job, ScriptMapperSnapshot snapshot, CancellationToken token)
+        {
+            var input = job.Input;
+            var logger=new ScriptMapperLogger();var mapper=new ScriptMapperService(logger);logger.Mapper=mapper;var timer=Stopwatch.StartNew();
+            ScriptMapper.Core.Models.SongScriptData data;
+            try {data=await mapper.MapSnapshotAsync(snapshot,token).ConfigureAwait(false);
+                if(data.Movements.Count==0)throw new InvalidDataException("Output is empty. Keeping the previous preview.");}
+            catch(Exception e){
+                input.RecordReads(snapshot);e.Data["ScriptMapperReadPaths"]=input.ReadPaths;
+                if(mapper.CurrentBookmarkGrid.HasValue)e.Data["ScriptMapperGrid"]=mapper.CurrentBookmarkGrid.Value;
+                e.Data["ScriptMapperCommand"]=mapper.CurrentBookmarkCommand;e.Data["ScriptMapperMap"]=input.MapPath;
+                e.Data["ScriptMapperLog"]=logger.Text;e.Data["ScriptMapperReason"]=logger.LastError;throw;}
+            token.ThrowIfCancellationRequested();
+            input.RecordReads(snapshot);job.Fingerprint=input.Fingerprint();
+            job.Json=JsonConvert.SerializeObject(data);job.Mapper=mapper;job.Logger=logger;job.Milliseconds=timer.Elapsed.TotalMilliseconds;return job;
+        }
+
         private static CameraMovement ReadCandidate(string json)
         {
             var candidate=new CameraMovement();

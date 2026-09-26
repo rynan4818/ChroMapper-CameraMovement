@@ -16,15 +16,31 @@ namespace ChroMapper_CameraMovement.Component
         public static int activeWindowNumber = -1;
         public static bool subActive = false;
 
+        internal interface IDisplayApi
+        {
+            int Count { get; }
+            bool IsActive(int index);
+            void Activate(int index);
+        }
+
+        internal static IDisplayApi Displays { get; set; } = new UnityDisplayApi();
+
+        private sealed class UnityDisplayApi : IDisplayApi
+        {
+            public int Count => Display.displays.Length;
+            public bool IsActive(int index) => Display.displays[index].active;
+            public void Activate(int index) => Display.displays[index].Activate();
+        }
+
         public void CreateDisplay()
         {
-            if (Display.displays.Length <= 1)
+            if (Displays.Count <= 1)
                 return;
             if (activeWindow == 3)
                 return;
             if (createDisplayActive)
                 return;
-            if (activeWindow == 1 && Display.displays[1].active)
+            if (activeWindow == 1 && Displays.IsActive(1))
                 return;
             if (Options.Instance.subWindow || Options.Instance.layoutWindow)
                 StartCoroutine("DelayWindow");
@@ -45,7 +61,7 @@ namespace ChroMapper_CameraMovement.Component
             }
             if (activeWindow == 1)
             {
-                Display.displays[1].Activate();
+                Displays.Activate(1);
                 yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
                 windowInfos[1] = WindowController.windowReplace(defaultWindowName, windowName, mainPosSize.Item1 + 100, mainPosSize.Item2 + 100, 0.5, false);
                 if (Options.Instance.subDisplay1Width != 0)
@@ -56,9 +72,9 @@ namespace ChroMapper_CameraMovement.Component
                 yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
                 activeWindow = 2;
             }
-            if (Display.displays.Length > 2 && activeWindow == 2 && Options.Instance.subWindow && Options.Instance.layoutWindow)
+            if (Displays.Count > 2 && activeWindow == 2 && Options.Instance.subWindow && Options.Instance.layoutWindow)
             {
-                Display.displays[2].Activate();
+                Displays.Activate(2);
                 yield return new WaitForSeconds(Options.Instance.multiDislayCreateDelay);
                 windowInfos[2] = WindowController.windowReplace(defaultWindowName, layoutWindowName, mainPosSize.Item1 + 100, mainPosSize.Item2 + 200, 0.5, false);
                 if (Options.Instance.subDisplay2Width != 0)

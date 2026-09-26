@@ -12,6 +12,15 @@ using Object=UnityEngine.Object;
 internal static class MultiDisplayChecks
 {
     private const BindingFlags Flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|BindingFlags.Instance;
+    internal sealed class FakeDisplays : MultiDisplayController.IDisplayApi
+    {
+        public int Count {get;set;}=3;
+        public bool[] Active=new bool[3];
+        public List<int> Activated=new List<int>();
+        public bool Throw;
+        public bool IsActive(int index)=>Active[index];
+        public void Activate(int index){if(Throw)throw new InvalidOperationException("owned activation failure");Active[index]=true;Activated.Add(index);}
+    }
     private static int reloads,saves;
     private static bool Reload(){reloads++;return false;}
     private static bool Save(){saves++;return false;}
@@ -20,6 +29,7 @@ internal static class MultiDisplayChecks
         int count=0;void Check(bool ok,string why){count++;if(!ok)throw new Exception("Multi display: "+why);}
         var saved=new Dictionary<FieldInfo,object>();
         void Set(Type t,string name,object value){var f=t.GetField(name,Flags);saved.Add(f,f.GetValue(null));f.SetValue(null,value);}
+        var savedDisplays=MultiDisplayController.Displays;
         var api=WindowController.Api;var sizes=WindowController.windowSizes;var fake=new WindowChecks.FakeApi();
         var root=new GameObject("Owned multi display fixture");root.SetActive(false);
         var harmony=new Harmony("CameraMovement.Tests.MultiDisplay");reloads=0;saves=0;
@@ -58,12 +68,37 @@ internal static class MultiDisplayChecks
             fake.Window=new IntPtr(42);multi.Update();Check(MultiDisplayController.activeWindowNumber==1,"secondary focus");
             fake.Window=new IntPtr(100);multi.Update();Check(MultiDisplayController.activeWindowNumber==-1,"foreign foreground ignored");
             MultiDisplayController.createDisplayActive=true;MultiDisplayController.activeWindowNumber=2;multi.Update();Check(MultiDisplayController.activeWindowNumber==2,"creation suspends focus refresh");
+            var devices=new FakeDisplays();MultiDisplayController.Displays=devices;
+            MultiDisplayController.createDisplayActive=false;MultiDisplayController.activeWindow=1;devices.Count=1;
+            multi.CreateDisplay();Check(!MultiDisplayController.createDisplayActive,"insufficient displays decline creation");
+            devices.Count=3;MultiDisplayController.activeWindow=3;multi.CreateDisplay();Check(!MultiDisplayController.createDisplayActive,"maximum windows decline creation");
+            MultiDisplayController.activeWindow=1;devices.Active[1]=true;multi.CreateDisplay();Check(!MultiDisplayController.createDisplayActive,"OBSERVE already active display blocks retry");
+            devices.Active[1]=false;Options.Instance.subWindow=true;Options.Instance.layoutWindow=true;
+            Options.Instance.mainDisplayWidth=1000;Options.Instance.mainDisplayHeight=800;
+            Options.Instance.subDisplay1Width=500;Options.Instance.subDisplay1Height=400;Options.Instance.subDisplay2Width=600;Options.Instance.subDisplay2Height=400;
+            IEnumerator Start()=> (IEnumerator)typeof(MultiDisplayController).GetMethod("DelayWindow",Flags).Invoke(multi,null);
+            void Finish(IEnumerator r){int steps=0;while(r.MoveNext()){if(++steps>20)throw new Exception("creation did not terminate");}(r as IDisposable)?.Dispose();}
+            positions=fake.Positions;Finish(Start());
+            Check(MultiDisplayController.activeWindow==3&&!MultiDisplayController.createDisplayActive&&string.Join(",",devices.Activated)=="1,2","three-display creation order and completion");
+            Check(fake.Positions==positions+5&&fake.Width==1000&&fake.Height==800,"saved layout follows scaled window creation");
+            MultiDisplayController.activeWindow=2;MultiDisplayController.windowInfos[1].Item5=MultiDisplayController.subWindowName;
+            Options.Instance.subWindow=false;Options.Instance.layoutWindow=true;Finish(Start());
+            Check(MultiDisplayController.windowInfos[1].Item5==MultiDisplayController.layoutWindowName&&fake.Title==MultiDisplayController.layoutWindowName&&devices.Activated.Count==2,"reuse renames existing display");
+            MultiDisplayController.activeWindow=1;devices.Throw=true;bool failed=false;
+            try{Finish(Start());}catch(InvalidOperationException){failed=true;}
+            Check(failed&&MultiDisplayController.createDisplayActive,"OBSERVE creation failure retains busy");
+            MultiDisplayController.createDisplayActive=false;devices.Throw=false;
+            var canceled=Start();Check(canceled.MoveNext(),"creation yields after activation");(canceled as IDisposable)?.Dispose();
+            Check(MultiDisplayController.createDisplayActive,"OBSERVE canceled creation retains busy");
+            MultiDisplayController.createDisplayActive=false;MultiDisplayController.activeWindow=1;devices.Count=2;
+            Options.Instance.subWindow=true;Options.Instance.layoutWindow=true;Finish(Start());
+            Check(MultiDisplayController.activeWindow==2&&layout.targetDisplay==2,"OBSERVE both options target nonexistent third display");
             Console.WriteLine("PASS multi display checks="+count);yield break;
         }
         finally
         {
             harmony.UnpatchSelf();foreach(var pair in saved)pair.Key.SetValue(null,pair.Value);
-            WindowController.Api=api;WindowController.windowSizes=sizes;Object.DestroyImmediate(root);
+            MultiDisplayController.Displays=savedDisplays;WindowController.Api=api;WindowController.windowSizes=sizes;Object.DestroyImmediate(root);
         }
     }
 }

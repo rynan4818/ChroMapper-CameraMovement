@@ -28,14 +28,14 @@ namespace ChroMapper_CameraMovement.UserInterface
 
             UI.AddLabel(_cameraMovementMultiDisplay.transform, "Multi Display Window", "Multi Display Window", new Vector2(0, -15), 200);
 
-            UI.AddLabel(_cameraMovementMultiDisplay.transform, "Display Counts", $"Display Counts = {Display.displays.Length}", new Vector2(0, -35), 200);
+            UI.AddLabel(_cameraMovementMultiDisplay.transform, "Display Counts", $"Display Counts = {MultiDisplayController.Displays.Count}", new Vector2(0, -35), 200);
 
             _message = UI.AddLabel(_cameraMovementMultiDisplay.transform, "Message", "", new Vector2(0, -100), 300).Item2;
             _message.fontSize = 20;
 
-            if (Display.displays.Length > 1)
+            if (MultiDisplayController.Displays.Count > 1)
             {
-                if (Display.displays.Length == 2 && Options.Instance.subWindow)
+                if (MultiDisplayController.Displays.Count == 2 && Options.Instance.subWindow)
                     Options.Instance.layoutWindow = false;
                 var subWindowCheck = UI.AddCheckbox(_cameraMovementMultiDisplay.transform, "Sub Window", "Sub Window", Options.Instance.subWindow, (check) =>
                 {
@@ -52,7 +52,7 @@ namespace ChroMapper_CameraMovement.UserInterface
                         _layoutWindow.isOn = true;
                         _message.text = deleteDisplayMessage;
                     }
-                    if (Display.displays.Length == 2 && check && Options.Instance.layoutWindow)
+                    if (MultiDisplayController.Displays.Count == 2 && check && Options.Instance.layoutWindow)
                     {
                         Options.Instance.layoutWindow = false;
                         _layoutWindow.isOn = false;
@@ -79,7 +79,7 @@ namespace ChroMapper_CameraMovement.UserInterface
                         _subWindow.isOn = true;
                         _message.text = deleteDisplayMessage;
                     }
-                    if (Display.displays.Length == 2 && check && Options.Instance.subWindow)
+                    if (MultiDisplayController.Displays.Count == 2 && check && Options.Instance.subWindow)
                     {
                         Options.Instance.subWindow = false;
                         _subWindow.isOn = false;

@@ -806,3 +806,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 各ケースで重複する3モード×2slotの代入をSetCameraTargetsへ。同一のカメラ、順序、Reload回数を保持。
 - 新規MultiDisplayChecksで3種の割当/rect、保存/Reset、単一・自plugin・他windowのfocus、生成中の停止を検証。15項目の前後全文一致、両Release成功。
 - native Cameraは隔離Unity内で生成、Win32/Reload/Options保存は代替。実画面・実設定を変更しない。生成coroutineと画面数の条件は後続ブロックで確認。
+
+## B16-4: Displayの生成境界
+
+- 内部IDisplayApiはCount/IsActive/Activateだけを公開、既定実装は元のUnity呼出。UIの画面数も同じ窓口に接続。
+- 生成順、保存layout適用、window再利用、最大/不足画面、例外/取消を追加し25項目成功。両Release成功。実monitor/windowの操作なし。
+- 既存問題: coroutine例外/DisposeでcreateDisplayActiveが残り、Activate済みdisplayで再試行不能。2画面で両optionがtrueだと存在しない3番目へlayoutを送る。後続で正常期待へ修正する。

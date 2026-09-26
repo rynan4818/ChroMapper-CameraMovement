@@ -660,3 +660,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 選択変更の正常期待は修正前に失敗。修正後は専用20項目成功（反映失敗後再試行を含む）。他owner取消、二重取消、旧結果が新要求読込中に完了、旧reader失敗が新model反映後に完了、次frameの破棄を検査。
 - 31,390/733の既存検査console一致、両Release/関連検査警告0/エラー0。[B13-4-Result.json](refactoring/B13-4-Result.json)。
 - 完全なscene teardown、通常assetbundle、実VRM decode/mesh表示はこの検査の範囲外。取消の全シーン所有関係はB19でも再確認する。配置なし。
+
+
+## B13-5: 通常Avatar/Saberの読込後表示（2026-09-27）
+
+- CustomAvatarLoad/CustomrSaberloadの最後の姿勢・表示処理をApplyCustomAvatarDisplay/ApplyCustomSaberDisplayへ同文抽出。公開コルーチン名とFile.Exists/busy条件は保持。
+- asset readerをHarmonyで置換し、実GameObjectを返す18項目を変更前/後で実行。二重要求抑制、読込結果、snapshot、pose/visibility、同一path再利用、reader失敗・旧model破棄・再試行のconsoleが一致。
+- 既存31,390項目もB13-4後と一致。両Release/検査build警告0/エラー0。[B13-5-Result.json](refactoring/B13-5-Result.json)。
+- 実assetbundle decodeはこの検査には含まれない。通常Avatar callbackはOptionsの現在pathを参照し、Controllerコルーチンの世代/終了判定も未整備であるため、B19で共有所有関係とともに扱う。VRMの要求取消と同等に修正済みとは扱わない。配置なし。

@@ -449,6 +449,11 @@ namespace ChroMapper_CameraMovement.Component
                     Debug.LogError("Avatar File ERR!");
                 }
             }
+            ApplyCustomAvatarDisplay();
+        }
+
+        private void ApplyCustomAvatarDisplay()
+        {
             if (avatarModel == null)
             {
                 customAvatarLoad = 0;
@@ -507,6 +512,10 @@ namespace ChroMapper_CameraMovement.Component
                     Debug.LogError("Saber File ERR!");
                 }
             }
+            ApplyCustomSaberDisplay();
+        }
+        private void ApplyCustomSaberDisplay()
+        {
             if (saberModel == null)
             {
                 customSaberLoad = 0;
@@ -530,6 +539,7 @@ namespace ChroMapper_CameraMovement.Component
                 }
             }
         }
+
         public IEnumerator MovementPlayerLoad()
         {
             if (!Options.Instance.movementPlayer || !Options.Instance.cameraMovementEnable)

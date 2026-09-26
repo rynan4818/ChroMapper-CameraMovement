@@ -134,6 +134,7 @@
 "docs/RefactoringCoverage.csv","new-plan","計画・対象一覧","","B20","B00-B19","全追跡対象との照合・計画と進捗の整合性","B00～B04記録済み","","RefactoringProgress.md","各ブロックの進捗と新規ファイルを追記"
 "docs/RefactoringPlan.md","new-plan","計画・対象一覧","","B20","B00-B19","全追跡対象との照合・計画と進捗の整合性","B00～B04記録済み","","RefactoringProgress.md","各ブロックの進捗と新規ファイルを追記"
 "docs/RefactoringProgress.md","new-baseline","検証記録","","B00","B01-B20","実行結果・版・hash・未確認範囲と記録の一致","B00～B04記録済み","","RefactoringProgress.md","後続ブロックと比較する変更前の基準"
+"docs/RefactoringResume.md","new-pause-20260926","文書","","B20","B09;B10;B11;B12;B19","中断時点・再開手順・保全manifest","ユーザー指示で中断・再開資料保存","整理済み","RefactoringProgress.md / RefactoringResume.md","実装最終9bd4f91・未実行stageと検証scriptのローカル保全"
 "docs/ScriptMapper統合.md","e82b6d0","文書","","B20","","両ビルド/package/loader/resource/Shader再現手順/文書整合性","変更未着手","","","該当機能の変更時にも同じブロックで更新"
 "docs/ブックマークのコマンド検証.md","e82b6d0","文書","","B20","","両ビルド/package/loader/resource/Shader再現手順/文書整合性","変更未着手","","","該当機能の変更時にも同じブロックで更新"
 "docs/ブックマーク移動と3Dハイライト.md","e82b6d0","文書","","B20","","両ビルド/package/loader/resource/Shader再現手順/文書整合性","変更未着手","","","該当機能の変更時にも同じブロックで更新"

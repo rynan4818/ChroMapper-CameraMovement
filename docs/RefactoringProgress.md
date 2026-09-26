@@ -507,3 +507,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 意図的な挙動修正として構造抽出とは別コミット。旧問題1assertをja-JP/en-US/de-DE/fr-FR×dot/commaの8項目へ置換。start/end position/rotationが同じ値となり、既存の不正値例外・途中entry保持・欠損vector処理も成功。総数31,346（純増7）。
 - 旧Release（LangVersion=latest）、SDK Release、CommandCheckNative build警告0・エラー0。隔離Unity検査成功、ログ `artifacts/refactoring/B09-3-20260926/after`。実アプリの言語切替/UI操作は未確認。
 - ユーザーから「今は配置せず作業を続行」と回答済み。今後も本作業中はDLLを配置せず、検証・ローカルコミットを続ける。B08-1に記録した配置確認はこの回答で解決した。
+
+## 2026-09-26 / ユーザー指示による中断と再開準備
+
+- 利用枠リセット準備のため作業を中断。最終実装はB09-3の9bd4f91227ba4fcab40c6e8c8a255144c50f4349。31,346 CommandCheck検査と両Release build成功後のcommitで止めた。B09-4の頭方向追従修正は未着手。
+- 並行agentをすべて停止し、未完了fixtureを完成済み/実行済みとして扱わない。停止確認時に検証Unity・専用Python子processの残留なし。製品/テストの未コミット変更なし。
+- 再開情報は [RefactoringResume.md](RefactoringResume.md)。元stageの全ファイルを artifacts/refactoring/resume-20260926-9bd4f91/staging にコピーし、各SHA256照合とmanifest.csvを作成。元stageも維持。Gitには文書のみを追加し、未実行draftを製品/test projectに導入しない。
+- ユーザーの「今は配置せず作業を続行」を継承。配置・push・実機操作は未実施。再開指示が来るまでは追加作業を行わない。

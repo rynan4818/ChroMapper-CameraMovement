@@ -133,10 +133,8 @@ namespace ChroMapper_CameraMovement.Component
                 (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
         }
 
-        public void Deactivate()
+        private void ResetTransientInput()
         {
-            var wasActive = canOrbitCamera;
-
             canOrbitCamera = false;
             canMoveCamera = false;
             canRotCamera = false;
@@ -144,6 +142,13 @@ namespace ChroMapper_CameraMovement.Component
             canOrbitZrotCamera = false;
             cameraUpdate = false;
             mouseX = mouseY = 0f;
+        }
+
+        public void Deactivate()
+        {
+            var wasActive = canOrbitCamera;
+
+            ResetTransientInput();
 
             orbitSubActiveAction?.Disable();
             orbitZrotActiveAction?.Disable();
@@ -166,13 +171,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void Shutdown()
         {
-            canOrbitCamera = false;
-            canMoveCamera = false;
-            canRotCamera = false;
-            canOrbitSubCamera = false;
-            canOrbitZrotCamera = false;
-            cameraUpdate = false;
-            mouseX = mouseY = 0f;
+            ResetTransientInput();
 
             orbitActiveAction?.Disable();
             orbitSubActiveAction?.Disable();

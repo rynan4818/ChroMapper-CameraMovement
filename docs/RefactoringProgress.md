@@ -534,3 +534,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 
 - Deactivate/Shutdownが共通で行うflag・mouse値の初期化だけResetTransientInputへ抽出。camera対象・FOV・解除順・他モード復帰条件は変更しない。
 - B10-1 afterとInputNative630項目/console完全一致、両Release/testは警告0・エラー0。artifacts/refactoring/B10-2-20260927/after。実機確認・配置なし。
+
+## B10-3 / Orbitカメラの一時入力初期化
+
+- Deactivate/Shutdownの一時状態7行のみResetTransientInputへ。marker表示解除・破棄、対象とoffset/距離/角度の保持、各action通知順は変更しない。
+- B10-2 afterとInputNative630項目/console完全一致。両Release/testは警告0・エラー0。artifacts/refactoring/B10-3-20260927/after。次は起動座標計算の検証と分離。

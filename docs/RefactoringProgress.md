@@ -253,3 +253,9 @@ CaptureTickから、押下keyboard/mouseの列挙、modifier候補、通常キ�
 InputCaptureChecksの39項目を追加し、変更前後ともInputNative **396項目成功**。開始前の押下、全解放でarmだけ行うtick、部分解放、Esc、Cancel→別行、Close/外部Hide後の非表示Tick、Shutdown即時解除、4種類の無効組合せ、modifier-onlyの2tick、keyboard/mouse/混在の優先順、BuildRows取消、draft/current非共有を確認。fixtureは入力解放と元の設定・パネル状態をfinallyで復元する。
 
 新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。差分の別担当レビューは指摘なし。CoreはB00と同じhash。ログは `artifacts/refactoring/B03-2-20260926/{before,after}`、要約は [B03-2-Result.json](refactoring/B03-2-Result.json)。実アプリ操作・配置は未実施。次は **B03-3 — 設定行の説明文と描画の分離**。
+
+## D01 — 今後の開発用ソース案内（2026-09-26）
+
+B03-2のコミット`8cf2439`を起点に、製品変更とは別の文書ブロックとして [DevelopmentGuide.md](DevelopmentGuide.md) を追加し、READMEの開発者情報からリンクした。機能8区分の入口・責務・関連検査、B02の保存/失敗方針の相違、ファイル移動時のcsproj・ソースリンク検査、実行検証の境界をまとめた。既存の承認済み作業範囲を変更する規則は追加しない。
+
+文書内の相対リンク55件が存在することと差分を確認した。コード・build・実行結果は変更しないため、テストは再実行していない。B20の最終文書/資産レビュー全体は未完了。次の製品ブロックは予定どおりB03-3。

@@ -395,6 +395,8 @@ ChroMapperのブックマークはMMA2と同じ"B"キーですが、下のタイ
 * ~~VRMとか読み込んでアバター表示したいけど難しそう。 (カスタムアバターには対応しました！)~~
 
 # 開発者情報
+
+機能を追加・修正するときは [開発時のソース案内](docs/DevelopmentGuide.md) を参照してください。機能別の編集先、保存仕様の境界、関連する検査と段階的リファクタリングの記録をまとめています。
 このプロジェクトをビルドするには、ChroMapperのインストールパスを指定する ChroMapper-CameraMovement\ChroMapper-CameraMovement.csproj.user ファイルを作成する必要があります。
 
 ```xml

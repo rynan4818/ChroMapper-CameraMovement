@@ -124,8 +124,8 @@ namespace ChroMapper_CameraMovement.Controller
             {
                 this.nextSongTime = 0;
                 this.eventID = 0;
-                avatarModel.transform.localScale = this._avatarScale;
-                saberModel.transform.localScale = this._saberScale;
+                if (avatarModel != null) avatarModel.transform.localScale = this._avatarScale;
+                if (saberModel != null) saberModel.transform.localScale = this._saberScale;
                 return;
             }
             this._loadAvatarModel = avatarModel;
@@ -242,8 +242,8 @@ namespace ChroMapper_CameraMovement.Controller
             this._initActive = false;
             this._init = true;
             this._loadMovementFileName = CameraMovementController.movementPlayerOptions.movementFileName;
-            avatarModel.transform.localScale = this._avatarScale;
-            saberModel.transform.localScale = this._saberScale;
+            if (avatarModel != null) avatarModel.transform.localScale = this._avatarScale;
+            if (saberModel != null) saberModel.transform.localScale = this._saberScale;
         }
 
         public async Task<MovementJson> ReadMetaDataAsync(string path)

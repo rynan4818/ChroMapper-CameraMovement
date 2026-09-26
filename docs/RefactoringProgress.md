@@ -694,3 +694,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 初期nextSongTime=0から先頭T-poseを飛ばす既存仕様を固定。独立した不具合として単一model読込のNullReferenceException、壊れたmetadata後のbusy残留、空recordのready化を再現・OBSERVE記録。次の小ブロックで修正する。
 - 31,398項目consoleはB13-7後と一致。両Release/関連テストbuild警告0/エラー0。[B14-1-Result.json](refactoring/B14-1-Result.json)。
 - 実ChroMapper再生/配置なし。deferred Editor入力ログの既存互換問題はB13-6記録のとおりB20で扱う。
+
+
+## B14-2: 単一modelのRecorder読込（2026-09-27）
+
+- 初回完了と同一file/model再利用のscale代入にAvatar/Saberそれぞれnull確認を追加（4代入のみ）。存在しない相手側にアクセスしていた例外を修正。
+- B14-1のOBSERVEを正常期待に変更して旧コードで失敗を確認。修正後35項目成功し、各単一modelの対応index、固定中間pose、再読込まで確認。両modelの既存値も同じ。
+- 両Releaseと直接関連する検査build警告0/エラー0。[B14-2-Result.json](refactoring/B14-2-Result.json)。次は失敗/空recordのready/busy管理。
+- 実binary＋隔離Unityの実Transform検査。実アプリ/配置なし。

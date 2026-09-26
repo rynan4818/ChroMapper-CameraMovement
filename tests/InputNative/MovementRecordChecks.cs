@@ -61,8 +61,12 @@ internal static class MovementRecordChecks
                 while(!task.IsCompleted)yield return null;
                 if(mode!=3)
                 {
-                    Check(task.IsFaulted,"OBSERVE single model load faults: "+mode);
-                    Console.WriteLine("OBSERVE single recorder model "+mode+": "+task.Exception.GetBaseException().GetType().Name);
+                    Check(!task.IsFaulted&&player._init&&!player._initActive,"single model ready: "+mode);
+                    Check(player._movementModels.Count==1&&player._movementModels[0].Item2==(mode==1?0:1),"single model mapping: "+mode);
+                    player.MovementUpdate(1.5f);
+                    Check(Vector3.Distance((mode==1?avatarBone:saberBone).transform.position,mode==1?new Vector3(6,23,38):new Vector3(8,25,40))<.001f,"single model playback: "+mode);
+                    task=player.SetMovementDataAsync(mode==1?avatar:null,mode==2?saber:null);while(!task.IsCompleted)yield return null;
+                    Check(!task.IsFaulted&&player.eventID==0,"single model cached reload: "+mode);
                     continue;
                 }
                 task.GetAwaiter().GetResult();
@@ -104,4 +108,3 @@ internal static class MovementRecordChecks
         }
     }
 }
-

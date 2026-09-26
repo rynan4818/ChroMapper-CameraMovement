@@ -41,8 +41,13 @@ namespace ChroMapper_CameraMovement.Util
     public sealed class OscClient : IDisposable
     {
         public OscClient(string destination, int port)
+            : this(destination, port, () => new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
         {
-            _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        }
+
+        internal OscClient(string destination, int port, Func<Socket> createSocket)
+        {
+            _socket = createSocket();
 
             if (destination == "255.255.255.255")
                 _socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.Broadcast, true);

@@ -830,3 +830,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Saveは全windowの寸法取得を確認してからOptionsへ反映。Resetはnative操作成功後に保存値を初期化。rename失敗ではwindowInfosの名前を変更しない。
 - 旧コードで取得失敗後の保存値保持に失敗、修正後32項目と両Release成功。Resetの途中でnative操作が失敗した場合、先に動いた実window自体のrollbackは行わずfalseを返し保存値を維持する。
 - B16全体: Window23、Display32、UI9（Input751）の主要境界を自動確認。実モニター/Win32実動作/全シーン接続はユーザー確認とB19。再開メモ・開発案内を更新。DLL配置なし。
+
+## B17-1: OSC送信契約とtransport境界
+
+- OscClientに内部socket factory constructorを追加、公開constructor・外部由来encoder・元のCP932/出典commentを維持。
+- 127.0.0.1の専用ephemeral portで23項目成功。/camera/info、string Camera、10float、80byte固定golden、5overload、1call1packet、再接続で旧socket破棄、終了後停止、失敗/復旧を確認。
+- 不正IPのconstructor例外後に確保したsocketが開いたままであることを観測し検査側で解放。B17-2で修正する。両Release成功。外部OSC受信機/DLL配置/実アプリ操作なし。

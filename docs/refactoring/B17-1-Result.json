@@ -1,0 +1,23 @@
+{
+  "Block": "B17-1",
+  "Date": "2026-09-27T08:41:29.8604602+09:00",
+  "BaselineCommit": "b88fd12104a7bfcfb5ba963217864612956278f3",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release and related tests: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS OSC checks=23",
+      "BeforePhase": null,
+      "AfterPhase": "osc"
+    }
+  ],
+  "AddedChecks": 23,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B17-1-20260927",
+  "ValidationBoundary": [
+    "UDP loopback 127.0.0.1 ephemeral port only; no external receiver tested.",
+    "Observed constructor parse failure leaves allocated socket open; next block fixes.",
+    "Encoder algorithm and original CP932/source attribution retained; no deployment or subagents."
+  ]
+}

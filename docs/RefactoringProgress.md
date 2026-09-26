@@ -487,3 +487,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 最初のfixtureはGetProcessByIdだけで終了コードを読んで失敗した。ローカル.NET Framework ILでExitCodeがhaveProcessHandleを必要とすることを確認し、ready gate中の生きた子のHandleを取得・Disposeまで保持して再実行成功。失敗ログは `verification`、成功ログは `verification-handle` に保全。
 - Loggerは通常log末尾2000、warnings先頭2000、件数/最後のwarning/error・最初の既知診断位置を検査。Watcherは専有FSWのOS通知を止め、登録済callbackをprotected通知入口から呼びrename旧新path・overflow・大小文字・親directory/prefix・queue全消費・Dispose後queue・構築時missingを固定。実OS通知の統合検査はB08-2 Inputs127項目を継承する。
 - Runtime/child build警告0・エラー0。製品はB08-2の両Release buildから未変更。Core Regression/SnapshotRegressionは同一Coreを確認したB07-3の結果を継承。B08自動検証完了、B09再生計算へ進む。実機確認・配置は未実施。
+
+## B09-1 / CameraPlus poseのJSON変換
+
+- CameraData.LoadFromJsonのposition/rotation/head offset/FOV読取りをReadMovementPoseへ移動。duration/decimal累積誤差・visible/turn/ease flags・Movements追加はcallerに残し、途中例外時の先行entry/統計保持も維持した。新public API・DTO変更なし。
+- 相対比較だけでは同じ計算の同時変化を捕捉できないため、手書きJSONとliteral値で30項目を追加。offset→scale→match、350→10最短角、linear/cubic四分点、Duration/Delay/等号loop、飛ばし時のpreview/normal FOV差、巻戻し・非有限値・visible layer・JSON省略値/再読込/途中失敗/cultureを元製品で固定した。
+- 前後CommandCheckNative31,339項目・console一致、両Release（旧経路LangVersion=latest）とtest buildは警告0・エラー0。専有disabled Cameraだけを使いOptions/Culture/SettingsFOVを復元。ログは `artifacts/refactoring/B09-1-20260926/before` と `after`。
+- 再現した既存問題: fr-FRでdotted EndPosをnormalizationより前にraw parseしFormatException。TurnToHead fullは計算後Euler回転で上書きされ、horizontalは両transform代入を通らず前位置/回転を保持する。OBSERVEと現行値assertで確認した。構造抽出には修正を混ぜず、B09-3（小数解析）・B09-4（追従分岐）で個別修正と回帰を行う。

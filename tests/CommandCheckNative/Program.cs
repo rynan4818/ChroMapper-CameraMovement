@@ -27,7 +27,7 @@ class Program
             OptionsPersistenceChecks.Run(Check, Scratch);
             MovementOptionsPersistenceChecks.Run(Check, Scratch);
             foreach (int version in new[] { 2, 3, 4 }) { Setup(version); LinkedEventChecks(); HostChecks(version); PreviewRanges(); }
-            Setup(3); Diagnostics(); ContextCommands(); Scheduling(); CommandCheckSessionChecks.Run(Check, Scratch); CameraIsolation(); UiChecks.Run(Check);
+            Setup(3); Diagnostics(); ContextCommands(); Scheduling(); CommandCheckSessionChecks.Run(Check, Scratch); CameraIsolation(); CameraPlaybackChecks.Run(Check); UiChecks.Run(Check);
             Console.WriteLine("PASS command/native checks=" + checks); return 0;
         } catch (Exception e) { Console.WriteLine(e); return 1; }
         finally {

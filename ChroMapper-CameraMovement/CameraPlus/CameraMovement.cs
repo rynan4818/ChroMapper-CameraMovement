@@ -97,61 +97,7 @@ namespace ChroMapper_CameraMovement.CameraPlus
 
                     foreach (JSONMovement jsonmovement in movementScriptJson.Jsonmovement)
                     {
-                        Movements newMovement = new Movements();
-
-                        AxizWithFoVElements startPos = jsonmovement.startPos;
-                        AxisElements startRot = new AxisElements();
-                        AxisElements startHeadOffset = new AxisElements();
-                        if (jsonmovement.startRot != null) startRot = jsonmovement.startRot;
-                        if (jsonmovement.startHeadOffset != null) startHeadOffset = jsonmovement.startHeadOffset;
-
-                        if (startPos.x != null) newMovement.StartPos = new Vector3(float.Parse(startPos.x.Contains(sepCheck) ? startPos.x.Replace(sepCheck, sep) : startPos.x),
-                                                                                    float.Parse(startPos.y.Contains(sepCheck) ? startPos.y.Replace(sepCheck, sep) : startPos.y),
-                                                                                    float.Parse(startPos.z.Contains(sepCheck) ? startPos.z.Replace(sepCheck, sep) : startPos.z));
-                        if (startRot.x != null) newMovement.StartRot = new Vector3(float.Parse(startRot.x.Contains(sepCheck) ? startRot.x.Replace(sepCheck, sep) : startRot.x),
-                                                                                    float.Parse(startRot.y.Contains(sepCheck) ? startRot.y.Replace(sepCheck, sep) : startRot.y),
-                                                                                    float.Parse(startRot.z.Contains(sepCheck) ? startRot.z.Replace(sepCheck, sep) : startRot.z));
-                        else
-                            newMovement.StartRot = Vector3.zero;
-
-                        if (startHeadOffset.x != null) newMovement.StartHeadOffset = new Vector3(float.Parse(startHeadOffset.x.Contains(sepCheck) ? startHeadOffset.x.Replace(sepCheck, sep) : startHeadOffset.x),
-                                                                                    float.Parse(startHeadOffset.y.Contains(sepCheck) ? startHeadOffset.y.Replace(sepCheck, sep) : startHeadOffset.y),
-                                                                                    float.Parse(startHeadOffset.z.Contains(sepCheck) ? startHeadOffset.z.Replace(sepCheck, sep) : startHeadOffset.z));
-                        else
-                            newMovement.StartHeadOffset = Vector3.zero;
-
-                        if (startPos.FOV != null)
-                            newMovement.StartFOV = float.Parse(startPos.FOV.Contains(sepCheck) ? startPos.FOV.Replace(sepCheck, sep) : startPos.FOV);
-                        else
-                            newMovement.StartFOV = 0;
-
-                        AxizWithFoVElements endPos = jsonmovement.endPos;
-                        AxisElements endRot = new AxisElements();
-                        AxisElements endHeadOffset = new AxisElements();
-                        if (jsonmovement.endRot != null) endRot = jsonmovement.endRot;
-                        if (jsonmovement.endHeadOffset != null) endHeadOffset = jsonmovement.endHeadOffset;
-
-                        if (endPos.x != null) newMovement.EndPos = new Vector3(float.Parse(endPos.x), float.Parse(endPos.y), float.Parse(endPos.z));
-                        if (endRot.x != null) newMovement.EndRot = new Vector3(float.Parse(endRot.x), float.Parse(endRot.y), float.Parse(endRot.z));
-                        if (endPos.x != null) newMovement.EndPos = new Vector3(float.Parse(endPos.x.Contains(sepCheck) ? endPos.x.Replace(sepCheck, sep) : endPos.x),
-                                                                                    float.Parse(endPos.y.Contains(sepCheck) ? endPos.y.Replace(sepCheck, sep) : endPos.y),
-                                                                                    float.Parse(endPos.z.Contains(sepCheck) ? endPos.z.Replace(sepCheck, sep) : endPos.z));
-                        if (endRot.x != null) newMovement.EndRot = new Vector3(float.Parse(endRot.x.Contains(sepCheck) ? endRot.x.Replace(sepCheck, sep) : endRot.x),
-                                                                                    float.Parse(endRot.y.Contains(sepCheck) ? endRot.y.Replace(sepCheck, sep) : endRot.y),
-                                                                                    float.Parse(endRot.z.Contains(sepCheck) ? endRot.z.Replace(sepCheck, sep) : endRot.z));
-                        else
-                            newMovement.EndRot = Vector3.zero;
-                        if (endHeadOffset.x != null) newMovement.EndHeadOffset = new Vector3(float.Parse(endHeadOffset.x.Contains(sepCheck) ? endHeadOffset.x.Replace(sepCheck, sep) : endHeadOffset.x),
-                                                            float.Parse(endHeadOffset.y.Contains(sepCheck) ? endHeadOffset.y.Replace(sepCheck, sep) : endHeadOffset.y),
-                                                            float.Parse(endHeadOffset.z.Contains(sepCheck) ? endHeadOffset.z.Replace(sepCheck, sep) : endHeadOffset.z));
-                        else
-                            newMovement.EndHeadOffset = Vector3.zero;
-
-
-                        if (endPos.FOV != null)
-                            newMovement.EndFOV = float.Parse(endPos.FOV.Contains(sepCheck) ? endPos.FOV.Replace(sepCheck, sep) : endPos.FOV);
-                        else
-                            newMovement.EndFOV = 0;
+                        Movements newMovement = ReadMovementPose(jsonmovement, sep, sepCheck);
 
                         if (jsonmovement.visibleObject != null) newMovement.SectionVisibleObject = jsonmovement.visibleObject;
                         if (jsonmovement.TurnToHead != null) newMovement.TurnToHead = System.Convert.ToBoolean(jsonmovement.TurnToHead);
@@ -192,6 +138,66 @@ namespace ChroMapper_CameraMovement.CameraPlus
                     return true;
                 }
                 return false;
+            }
+
+            private static Movements ReadMovementPose(JSONMovement jsonmovement, string sep, string sepCheck)
+            {
+                Movements newMovement = new Movements();
+
+                AxizWithFoVElements startPos = jsonmovement.startPos;
+                AxisElements startRot = new AxisElements();
+                AxisElements startHeadOffset = new AxisElements();
+                if (jsonmovement.startRot != null) startRot = jsonmovement.startRot;
+                if (jsonmovement.startHeadOffset != null) startHeadOffset = jsonmovement.startHeadOffset;
+
+                if (startPos.x != null) newMovement.StartPos = new Vector3(float.Parse(startPos.x.Contains(sepCheck) ? startPos.x.Replace(sepCheck, sep) : startPos.x),
+                                                                            float.Parse(startPos.y.Contains(sepCheck) ? startPos.y.Replace(sepCheck, sep) : startPos.y),
+                                                                            float.Parse(startPos.z.Contains(sepCheck) ? startPos.z.Replace(sepCheck, sep) : startPos.z));
+                if (startRot.x != null) newMovement.StartRot = new Vector3(float.Parse(startRot.x.Contains(sepCheck) ? startRot.x.Replace(sepCheck, sep) : startRot.x),
+                                                                            float.Parse(startRot.y.Contains(sepCheck) ? startRot.y.Replace(sepCheck, sep) : startRot.y),
+                                                                            float.Parse(startRot.z.Contains(sepCheck) ? startRot.z.Replace(sepCheck, sep) : startRot.z));
+                else
+                    newMovement.StartRot = Vector3.zero;
+
+                if (startHeadOffset.x != null) newMovement.StartHeadOffset = new Vector3(float.Parse(startHeadOffset.x.Contains(sepCheck) ? startHeadOffset.x.Replace(sepCheck, sep) : startHeadOffset.x),
+                                                                            float.Parse(startHeadOffset.y.Contains(sepCheck) ? startHeadOffset.y.Replace(sepCheck, sep) : startHeadOffset.y),
+                                                                            float.Parse(startHeadOffset.z.Contains(sepCheck) ? startHeadOffset.z.Replace(sepCheck, sep) : startHeadOffset.z));
+                else
+                    newMovement.StartHeadOffset = Vector3.zero;
+
+                if (startPos.FOV != null)
+                    newMovement.StartFOV = float.Parse(startPos.FOV.Contains(sepCheck) ? startPos.FOV.Replace(sepCheck, sep) : startPos.FOV);
+                else
+                    newMovement.StartFOV = 0;
+
+                AxizWithFoVElements endPos = jsonmovement.endPos;
+                AxisElements endRot = new AxisElements();
+                AxisElements endHeadOffset = new AxisElements();
+                if (jsonmovement.endRot != null) endRot = jsonmovement.endRot;
+                if (jsonmovement.endHeadOffset != null) endHeadOffset = jsonmovement.endHeadOffset;
+
+                if (endPos.x != null) newMovement.EndPos = new Vector3(float.Parse(endPos.x), float.Parse(endPos.y), float.Parse(endPos.z));
+                if (endRot.x != null) newMovement.EndRot = new Vector3(float.Parse(endRot.x), float.Parse(endRot.y), float.Parse(endRot.z));
+                if (endPos.x != null) newMovement.EndPos = new Vector3(float.Parse(endPos.x.Contains(sepCheck) ? endPos.x.Replace(sepCheck, sep) : endPos.x),
+                                                                            float.Parse(endPos.y.Contains(sepCheck) ? endPos.y.Replace(sepCheck, sep) : endPos.y),
+                                                                            float.Parse(endPos.z.Contains(sepCheck) ? endPos.z.Replace(sepCheck, sep) : endPos.z));
+                if (endRot.x != null) newMovement.EndRot = new Vector3(float.Parse(endRot.x.Contains(sepCheck) ? endRot.x.Replace(sepCheck, sep) : endRot.x),
+                                                                            float.Parse(endRot.y.Contains(sepCheck) ? endRot.y.Replace(sepCheck, sep) : endRot.y),
+                                                                            float.Parse(endRot.z.Contains(sepCheck) ? endRot.z.Replace(sepCheck, sep) : endRot.z));
+                else
+                    newMovement.EndRot = Vector3.zero;
+                if (endHeadOffset.x != null) newMovement.EndHeadOffset = new Vector3(float.Parse(endHeadOffset.x.Contains(sepCheck) ? endHeadOffset.x.Replace(sepCheck, sep) : endHeadOffset.x),
+                                                    float.Parse(endHeadOffset.y.Contains(sepCheck) ? endHeadOffset.y.Replace(sepCheck, sep) : endHeadOffset.y),
+                                                    float.Parse(endHeadOffset.z.Contains(sepCheck) ? endHeadOffset.z.Replace(sepCheck, sep) : endHeadOffset.z));
+                else
+                    newMovement.EndHeadOffset = Vector3.zero;
+
+
+                if (endPos.FOV != null)
+                    newMovement.EndFOV = float.Parse(endPos.FOV.Contains(sepCheck) ? endPos.FOV.Replace(sepCheck, sep) : endPos.FOV);
+                else
+                    newMovement.EndFOV = 0;
+                return newMovement;
             }
         }
 

@@ -668,3 +668,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - asset readerをHarmonyで置換し、実GameObjectを返す18項目を変更前/後で実行。二重要求抑制、読込結果、snapshot、pose/visibility、同一path再利用、reader失敗・旧model破棄・再試行のconsoleが一致。
 - 既存31,390項目もB13-4後と一致。両Release/検査build警告0/エラー0。[B13-5-Result.json](refactoring/B13-5-Result.json)。
 - 実assetbundle decodeはこの検査には含まれない。通常Avatar callbackはOptionsの現在pathを参照し、Controllerコルーチンの世代/終了判定も未整備であるため、B19で共有所有関係とともに扱う。VRMの要求取消と同等に修正済みとは扱わない。配置なし。
+
+
+## B13-6: Shader読込資源の所有（2026-09-27）
+
+- AddVRMShadersのmanifest streamをusing、取得bundleをfinally/Unload(false)で解放する。Shader辞書とasset参照は残す。正常時だけでなく重複名登録の例外時にも解放する。
+- 隔離Unityで実埋込vrmavatar.shadersをロード。変更前はbundle残留で失敗、変更後は9項目成功。Shader名/参照、生存、再初期化、Shader_FindPatchの辞書hit/未知名fallback、例外後bundle解放を確認。外部由来Shader資産を再生成・変更していない。
+- 31,390項目もB13-5後と一致。両Release/テストbuild警告0/エラー0。[B13-6-Result.json](refactoring/B13-6-Result.json)。
+- **検証環境の限界**: Unity生ログには`Unrecognized InputUpdateType: Editor`が出る。B13-6の変更前/後とB13-5のdeferred検査にも存在し、今回のShader変更起因ではない。resource assertionと各exit codeは成功だが、Editorログ全体が無エラーとは扱わない。B20でdeferred runnerと参照InputSystemの整合性を確認する。実VRM描画は未確認。配置なし。

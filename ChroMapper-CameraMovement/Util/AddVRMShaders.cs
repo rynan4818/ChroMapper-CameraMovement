@@ -16,13 +16,24 @@ namespace ChroMapper_CameraMovement.Util
                 if (installShader.name == installCheckShader)
                     return;
             }
-            var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourcePath);
-            var assetBundle = AssetBundle.LoadFromStream(stream);
-            var assets = assetBundle.LoadAllAssets<Shader>();
-            foreach (var asset in assets)
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourcePath))
             {
-                Debug.Log("Add Shader: " + asset.name);
-                Shaders.Add(asset.name, asset);
+                var assetBundle = AssetBundle.LoadFromStream(stream);
+                try
+                {
+                    var assets = assetBundle.LoadAllAssets<Shader>();
+                    foreach (var asset in assets)
+                    {
+                        Debug.Log("Add Shader: " + asset.name);
+                        Shaders.Add(asset.name, asset);
+                    }
+                }
+                finally
+                {
+                    // Shader references stay alive in Shaders; only release the bundle data.
+                    if (assetBundle != null)
+                        assetBundle.Unload(false);
+                }
             }
         }
     }

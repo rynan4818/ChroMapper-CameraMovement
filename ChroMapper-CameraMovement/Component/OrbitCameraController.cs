@@ -231,6 +231,22 @@ namespace ChroMapper_CameraMovement.Component
             if (MultiDisplayController.activeWindowNumber == -1) return;
             if (targetCamera[MultiDisplayController.activeWindowNumber] == null || targetObject == null) return;
             canOrbitCamera = true;
+            InitializeOrbitCoordinates();
+            CameraMovementController.defaultCamera.defaultActiveAction.Disable();
+            CameraMovementController.plusCamera.plusActiveAction.Disable();
+            orbitSubActiveAction.Enable();
+            orbitZrotActiveAction.Enable();
+            moveActiveAction.Enable();
+            rotActiveAction.Enable();
+            zoomActiveAction.Enable();
+            mouseMoveAction.Enable();
+            if (Options.Instance.orbitTargetObject)
+                targetPosObject.SetActive(true);
+            if (MultiDisplayController.activeWindowNumber == 0)
+                UI.SetLockState(true);
+        }
+        private void InitializeOrbitCoordinates()
+        {
             distance = Vector3.Distance(targetObject.transform.position, targetCamera[MultiDisplayController.activeWindowNumber].transform.position);
             var planeCamera = Vector3.ProjectOnPlane(targetCamera[MultiDisplayController.activeWindowNumber].transform.position, Vector3.up);
             var planeTarget = Vector3.ProjectOnPlane(targetObject.transform.position, Vector3.up);
@@ -248,19 +264,8 @@ namespace ChroMapper_CameraMovement.Component
             }
             diff = targetCamera[MultiDisplayController.activeWindowNumber].transform.position - targetObject.transform.position;
             elevationAngle = Mathf.Clamp(Vector3.Angle(Vector3.up, diff), minElevationAngle, maxElevationAngle);
-            CameraMovementController.defaultCamera.defaultActiveAction.Disable();
-            CameraMovementController.plusCamera.plusActiveAction.Disable();
-            orbitSubActiveAction.Enable();
-            orbitZrotActiveAction.Enable();
-            moveActiveAction.Enable();
-            rotActiveAction.Enable();
-            zoomActiveAction.Enable();
-            mouseMoveAction.Enable();
-            if (Options.Instance.orbitTargetObject)
-                targetPosObject.SetActive(true);
-            if (MultiDisplayController.activeWindowNumber == 0)
-                UI.SetLockState(true);
         }
+
         public void OnOrbitSubActive(InputAction.CallbackContext context)
         {
             canOrbitSubCamera = context.performed;

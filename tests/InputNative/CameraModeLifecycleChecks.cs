@@ -105,6 +105,7 @@ internal static class CameraModeLifecycleChecks
                 new[] { "canOrbitCamera", "canMoveCamera", "canRotCamera", "canOrbitSubCamera", "canOrbitZrotCamera", "cameraUpdate", "mouseX", "mouseY" },
                 orbit.Deactivate, orbit.Shutdown, orbit.DisposeInputActions, orbit.OnOrbitActive));
             foreach (var mode in modes) mode.CreateActions(actions);
+            CameraModeActivationChecks.Run(check, keys, root, standard, plus, orbit);
             var targetReference = orbit.targetObject;
             var targetArrays = modes.Select(mode => mode.Controller.GetType().GetProperty("targetCamera").GetValue(mode.Controller)).ToArray();
             bool PersistentOrbit() => ReferenceEquals(orbit.targetObject, targetReference) && orbit.offset == new Vector3(1, 2, 3) &&

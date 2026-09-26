@@ -539,3 +539,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 
 - Deactivate/Shutdownの一時状態7行のみResetTransientInputへ。marker表示解除・破棄、対象とoffset/距離/角度の保持、各action通知順は変更しない。
 - B10-2 afterとInputNative630項目/console完全一致。両Release/testは警告0・エラー0。artifacts/refactoring/B10-3-20260927/after。次は起動座標計算の検証と分離。
+
+## B10-4 / Orbit起動座標計算
+
+- canOrbitCamera=true後・他mode停止前の距離/方位/仰角計算だけInitializeOrbitCoordinatesへ抽出。評価回数と演算順は保持。
+- 所有InputActionの実performed/canceledで3モード×3画面、座標維持、marker、5つの象限/上下clamp、windowなし/targetなしを34項目追加。UI cursor要求はB10-1 fixtureのprefixで抑制し、OS入力操作はしていない。
+- 元製品と抽出後のInputNative664項目/console一致。両Release/testは警告0・エラー0。artifacts/refactoring/B10-4-20260927/{before,after}。

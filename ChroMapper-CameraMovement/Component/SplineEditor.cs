@@ -473,59 +473,64 @@ namespace ChroMapper_CameraMovement.Component
 
                 if (b > 0) fullSb.Append(" ");
 
-                StringBuilder sb = new StringBuilder(block.CommandType);
-
-                if (block.TargetStartHandle != null)
-                {
-                    sb.Append(",");
-                    Vector3 finalStart = EditorToFinal(block.TargetStartHandle.transform.position);
-
-                    if (block.IsMovingTargetMode && block.TargetEndHandle != null)
-                    {
-                        Vector3 finalEnd = EditorToFinal(block.TargetEndHandle.transform.position);
-                        sb.AppendFormat(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##},{3:0.##},{4:0.##},{5:0.##}",
-                            finalStart.x, finalStart.y, finalStart.z,
-                            finalEnd.x, finalEnd.y, finalEnd.z);
-                    }
-                    else
-                    {
-                        sb.AppendFormat(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##}",
-                            finalStart.x, finalStart.y, finalStart.z);
-                    }
-                }
-
-                for (int i = 0; i < block.Handles.Count; i++)
-                {
-                    sb.Append(",");
-                    Vector3 finalPos = EditorToFinal(block.Handles[i].transform.position);
-                    SplinePointData data = block.PointData[i];
-
-                    string q_str = string.Format(CultureInfo.InvariantCulture,
-                        "q_{0:0.##}_{1:0.##}_{2:0.##}_0_0_{3:0.#}_{4:F0}",
-                        finalPos.x, finalPos.y, finalPos.z, data.rz, data.fov
-                    );
-                    sb.Append(q_str);
-                }
-
-                if (!string.IsNullOrEmpty(block.EaseName))
-                {
-                    sb.Append(",");
-                    sb.Append(block.EaseName);
-                }
-
-                if (block.HasCnct) sb.Append(",cnct");
-                if (block.HasSync) sb.Append(",sync");
-
-                foreach (var p in block.OtherParams)
-                {
-                    sb.Append(",");
-                    sb.Append(p);
-                }
-
-                fullSb.Append(sb.ToString());
+                AppendBlockCommand(fullSb, block);
             }
 
             return fullSb.ToString();
+        }
+
+        private void AppendBlockCommand(StringBuilder fullSb, SplineBlock block)
+        {
+            StringBuilder sb = new StringBuilder(block.CommandType);
+
+            if (block.TargetStartHandle != null)
+            {
+                sb.Append(",");
+                Vector3 finalStart = EditorToFinal(block.TargetStartHandle.transform.position);
+
+                if (block.IsMovingTargetMode && block.TargetEndHandle != null)
+                {
+                    Vector3 finalEnd = EditorToFinal(block.TargetEndHandle.transform.position);
+                    sb.AppendFormat(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##},{3:0.##},{4:0.##},{5:0.##}",
+                        finalStart.x, finalStart.y, finalStart.z,
+                        finalEnd.x, finalEnd.y, finalEnd.z);
+                }
+                else
+                {
+                    sb.AppendFormat(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##}",
+                        finalStart.x, finalStart.y, finalStart.z);
+                }
+            }
+
+            for (int i = 0; i < block.Handles.Count; i++)
+            {
+                sb.Append(",");
+                Vector3 finalPos = EditorToFinal(block.Handles[i].transform.position);
+                SplinePointData data = block.PointData[i];
+
+                string q_str = string.Format(CultureInfo.InvariantCulture,
+                    "q_{0:0.##}_{1:0.##}_{2:0.##}_0_0_{3:0.#}_{4:F0}",
+                    finalPos.x, finalPos.y, finalPos.z, data.rz, data.fov
+                );
+                sb.Append(q_str);
+            }
+
+            if (!string.IsNullOrEmpty(block.EaseName))
+            {
+                sb.Append(",");
+                sb.Append(block.EaseName);
+            }
+
+            if (block.HasCnct) sb.Append(",cnct");
+            if (block.HasSync) sb.Append(",sync");
+
+            foreach (var p in block.OtherParams)
+            {
+                sb.Append(",");
+                sb.Append(p);
+            }
+
+            fullSb.Append(sb.ToString());
         }
 
         private void Cleanup()

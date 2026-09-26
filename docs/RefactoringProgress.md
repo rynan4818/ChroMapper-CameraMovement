@@ -552,3 +552,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 元製品でmain/sub/layout/両flagの4状態×4項目を追加して680項目成功。抽出後にq/tab/label、不正値fallback、en-US/fr-FRの2形式を8項目追加して688項目成功。OS clipboardは読み書きせず文字列境界だけを実行。
 - 既存差異: Pasteはorigin offsetを自前でも加算してから、再びoffsetを加えるcontrollerへ渡す。Copyは現在culture、PasteはInvariantで小数点を解釈する。互換性維持の本ブロックでは両方を保持し、明示した固定値で記録した。実機で期待する操作への修正は別差分の対象。
 - 両Release/testビルド警告0・エラー0。artifacts/refactoring/B10-5-20260927/{before,after}。B10自動検証完了。入力/マウス/表示の実機確認は未実施。次はB11 Spline。
+
+## B11-1 / Splineブロックの出力構築
+
+- 1blockのStringBuilder処理をAppendBlockCommandへそのまま移動。block間space、引数順、q丸め、cnct/syncを保持。
+- 保存draftの出力22項目と資源観測2項目を実行し、元製品と変更後で712項目/console一致。両Release/testは警告0・エラー0。artifacts/refactoring/B11-1-20260927/{before,after}。
+- 正常cleanupで4つのGameObjectに対応する4 Materialが即時観測で残り、invalid rzはblock登録前に生成した1 handleがCleanup対象外。同期観測だけでframe後の解放を主張せず、B11の資源fixで遅延検査を加える。
+- BSPLINE.cnctがspline扱い、de-DE targetの1.5が15となる既存解釈差異を観測。出力抽出とは分離して記録。

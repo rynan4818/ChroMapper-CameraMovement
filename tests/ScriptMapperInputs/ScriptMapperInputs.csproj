@@ -11,6 +11,6 @@
   <Reference Include="netstandard"><HintPath>$(Host)/netstandard.dll</HintPath><Private>false</Private></Reference>
   <Reference Include="0Harmony"><HintPath>$(Host)/0Harmony.dll</HintPath><Private>false</Private></Reference>
   <Reference Include="ChroMapper-CameraMovement"><HintPath>../../build/bin/Release/net48/ChroMapper-CameraMovement.dll</HintPath><Private>false</Private></Reference>
-  <ProjectReference Include="../../../ScriptMapperCSharp/ScriptMapper.Core/ScriptMapper.Core.csproj"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperInput.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperInputProjection.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperFileWatcher.cs"/>
+  <ProjectReference Include="../../../ScriptMapperCSharp/ScriptMapper.Core/ScriptMapper.Core.csproj"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperInput.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperSerializationCopy.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperInputProjection.cs"/><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperFileWatcher.cs"/>
  </ItemGroup>
 <ItemGroup><Compile Include="../../ChroMapper-CameraMovement/Util/ScriptMapperDiagnosticTrace.cs" /></ItemGroup></Project>

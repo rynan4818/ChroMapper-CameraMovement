@@ -20,6 +20,7 @@ class Program
     {
         try {
             foreach (int version in new[] {2,3,4}) HostInputs(version);
+            ScriptMapperBoundaryChecks.Run(Check);
             Projection(); Watcher();
             Console.WriteLine("PASS input/native checks="+checks); return 0;
         } catch(Exception e) {Console.WriteLine(e);return 1;}

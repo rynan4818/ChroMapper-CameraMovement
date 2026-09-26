@@ -455,3 +455,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - frozen辞書から取得するstampと現在diskから取得するstampの共通部分をBuildDependencyStamp(Func<string,string>)へ抽出。IsLive除外、大小文字を無視したpath整列、path:stampと改行の書式、missing値はそのまま。現在値の取得とfrozen値の取得は別に維持する。
 - 変更前は直前B07-1 afterの109項目を基準にし、変更後も109項目・全console一致。関連外の変更がないため重複する変更前実行は行わない。旧Release（LangVersion=latest）、SDK Release、ScriptMapperInputs buildはいずれも警告0・エラー0。
 - ログ: `artifacts/refactoring/B07-2-20260926/after`。単なる重複抽出のため新しい実装追従testを増やさず、B07-1の外部変更/live除外/順序/欠損/RecordReadsによる縮小を使った。次はグラフコピーの専用境界を分離する。
+
+## B07-3 / 譜面コピーの独立境界と入力領域の確認
+
+- IdentityComparer・CopyForSerialization・CheckJsonTreeの本文をScriptMapperSerializationCopyへ移動。型判定順、shell作成後queue投入、callerのseen、辞書key共有、配列順、opaque共有、MemberwiseCloneの取得時機、JSON深さ64・path・診断文言は維持。旧private入口/signatureは委譲facadeとして残す。機械比較でも移動本文はmethod名/access以外一致した。
+- 旧csprojとInputs/CommandCheckの実ソースCompileを同じ差分で追従。SDKのglobも両Releaseビルドで確認し、開発案内にコピー/投影の入口を追加した。
+- 変更前後でInputs127、CommandCheck31,309項目成功、console一致。追加18項目はJSON64/65・循環・host JSON.Cloneの子共有規則、BaseItem/list/dict/arrayの混合共有・元データ不変、bookmarksの同beat順・missing/null/empty、_notes優先、v4filenameの大小文字と順序、canonical化を保護する。
+- Coreの既存SnapshotRegression（前処理・凍結所有・末尾note・非保存・取消）とRegression（285,447 assert・162 Python golden fixtures）も成功。今回は既存goldenを照合し、Python実行の全比較corpusを再生成したものではない。Coreソースの未コミット変更なし・使用DLL hash維持を確認。
+- ScriptMapperInputProjectionは72行の純粋変換として現状維持。Capture/ReadEditorSignatureのhost serializer選択と軽量通知判定も仕様を保持。ScriptMapperInputChangedPatchのRefresh/BPM/Settings3経路は小さく、既存Inputsの実setter通知・同値無視・patch接続検査を維持する。シーン登録解除はB19で扱う。
+- ログ: `artifacts/refactoring/B07-3-20260926/before`、`after`、`core`。旧Release（LangVersion=latest）・SDK Release・両test buildは警告0・エラー0。B07自動検証を完了しB08生成・保存の責務へ進む。実ChroMapper操作・配置・pushは未実施。

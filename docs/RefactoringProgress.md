@@ -749,3 +749,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - JSON fixture＋実VRM clip/Blinkerで18項目。固定9時点、transition speed、noBlink/noDefault設定、Neutral変更、中間強度、末尾、巻戻し、値解析、timestamp cache、空eventsを確認。SetValuesのみspyで実顔描画とは分ける。
 - 既定Listをinstanceへ参照代入してAddするため共有既定が増え、Reset/再読込でも累積する問題を再現。public LoadFromJsonに有効JSON→不正JSONを渡すと前のobjectでtrueになる問題もOBSERVE記録。修正は後続ブロック。
 - 18項目console前後一致。両Release/関連検査build警告0/エラー0。[B15-1-Result.json](refactoring/B15-1-Result.json)。配置なし。
+
+
+## B15-2: Naluluna既定Listの所有（2026-09-27）
+
+- constructor相当field初期化とLoadEventDataの4代入をList copyへ変更。public static readonly List自体の型/内容/外部から既定を設定する入口は維持。
+- B15-1の共有汚染期待を正常期待へ変えて旧コードで失敗を確認。修正後20項目成功し、再読込の非累積、別instanceの初期値、片方のlist変更が他方/既定へ伝播しないことを確認。
+- 正常イベントの固定時刻/強度/補間は同じ。両Release/関連検査build警告0/エラー0。[B15-2-Result.json](refactoring/B15-2-Result.json)。不正JSONの旧object保持は次ブロック。配置なし。

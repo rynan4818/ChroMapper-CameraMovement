@@ -67,11 +67,16 @@ internal static class AvatarEventChecks
             Check(events.GetValue("unknown,.8").Item1.Count==0,"unknown key ignored");
             Check(events.GetValue("JOY,0.25").Item2[0]==.25f,"invariant decimal");
             Check(events.LoadEventData()&&ReferenceEquals(frames,blend.songTimeBlendShapeKeys),"unchanged file timestamp cached");
-            Check(NalulunaAvatarsEventController.DefaultNoBlinkKeys.Count==noBlinkDefault.Length+1&&
-                NalulunaAvatarsEventController.DefaultNoDefaultBlendShapeChangeKeys.Count==noChangeDefault.Length+1,"OBSERVE shared defaults mutated");
+            Check(NalulunaAvatarsEventController.DefaultNoBlinkKeys.Count==noBlinkDefault.Length&&
+                NalulunaAvatarsEventController.DefaultNoDefaultBlendShapeChangeKeys.Count==noChangeDefault.Length,"shared defaults unchanged");
             events.ResetEventData();Check(events.LoadEventData(),"reload");
-            Check(NalulunaAvatarsEventController.DefaultNoBlinkKeys.Count==noBlinkDefault.Length+2,"OBSERVE repeat load accumulates");
-            Console.WriteLine("OBSERVE avatar events: shared default lists grow on repeated load");
+            Check(events.noBlinkKeys.Count==noBlinkDefault.Length+1&&events.noDefaultBlendShapeChangeKeys.Count==noChangeDefault.Length+1,"repeat load does not accumulate");
+            var second=root.AddComponent<NalulunaAvatarsEventController>();
+            Check(second.noBlinkKeys.Count==noBlinkDefault.Length&&second.noDefaultBlendShapeChangeKeys.Count==noChangeDefault.Length,"second instance gets only defaults");
+            events.noBlinkKeys.Add(a);events.noDefaultBlendShapeChangeKeys.Add(joy);
+            Check(second.noBlinkKeys.Count==noBlinkDefault.Length&&NalulunaAvatarsEventController.DefaultNoBlinkKeys.Count==noBlinkDefault.Length&&
+                second.noDefaultBlendShapeChangeKeys.Count==noChangeDefault.Length&&NalulunaAvatarsEventController.DefaultNoDefaultBlendShapeChangeKeys.Count==noChangeDefault.Length,
+                "instance list edits cannot mutate other owner or defaults");
             File.WriteAllText(path,"{\"_events\":[]}");events.ResetEventData();Check(!events.LoadEventData(),"empty event file rejected");
             Check(events.LoadFromJson("{}"),"public JSON valid empty model");
             Check(events.LoadFromJson("{"),"OBSERVE malformed JSON retains prior parsed object");
@@ -88,4 +93,3 @@ internal static class AvatarEventChecks
         }
     }
 }
-

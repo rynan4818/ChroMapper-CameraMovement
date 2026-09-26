@@ -70,8 +70,8 @@ namespace ChroMapper_CameraMovement.Component
             BlendShapeKey.CreateFromPreset(BlendShapePreset.Blink_R),
         };
         public static readonly float DefaultTransitionSpeed = 10f;
-        public List<BlendShapeKey> noDefaultBlendShapeChangeKeys = DefaultNoDefaultBlendShapeChangeKeys;
-        public List<BlendShapeKey> noBlinkKeys = DefaultNoBlinkKeys;
+        public List<BlendShapeKey> noDefaultBlendShapeChangeKeys = new List<BlendShapeKey>(DefaultNoDefaultBlendShapeChangeKeys);
+        public List<BlendShapeKey> noBlinkKeys = new List<BlendShapeKey>(DefaultNoBlinkKeys);
         public float transitionSpeed = DefaultTransitionSpeed;
 
         private void Start()
@@ -123,8 +123,8 @@ namespace ChroMapper_CameraMovement.Component
                 Debug.Log("No NalulunaAvatars Event data!");
                 return false;
             }
-            noBlinkKeys = DefaultNoBlinkKeys;
-            noDefaultBlendShapeChangeKeys = DefaultNoDefaultBlendShapeChangeKeys;
+            noBlinkKeys = new List<BlendShapeKey>(DefaultNoBlinkKeys);
+            noDefaultBlendShapeChangeKeys = new List<BlendShapeKey>(DefaultNoDefaultBlendShapeChangeKeys);
             this.transitionSpeed = DefaultTransitionSpeed;
             if (this._nalulunaAvatarsEvents._settings != null)
             {

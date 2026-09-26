@@ -685,3 +685,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - B13ではpose共通化、通常Avatar/Saber読込後表示、VRM reader/反映/要求所有、表示オプション、Shader資源を整理・検証した。全モデルの実表示はユーザー確認待ち。
 - 継続事項はB19の通常asset callbackとControllerコルーチンの終了世代管理、B20のdeferred Editor入力ログ整合性。現時点で全ライフサイクルが解決済みとはしない。UnityUtilityの補間/階層対応はB14でも検査する。次はMovementRecorder。
 - DLL配置・実ChroMapper操作・サブエージェントなし。
+
+
+## B14-1: Recorder解析の同期境界（2026-09-27）
+
+- ReadMetaDataAsync/ReadRecordDataAsync内の同期BinaryReader処理をprivate helperへ抽出。Task.Run、catch/log、公開DTO名（NUllObject/searchStirngs含む）、public入口、Options読取位置、frame/対応Transformの順を維持。
+- 実binary fixtureとGameObjectで29項目。metadata、Avatar/Saberのindex対応、記録scale、offset、負時刻/0/1/1.5/2/末尾超過、角度、巻戻しreset、cache再読込のconsoleが変更前後一致。
+- 初期nextSongTime=0から先頭T-poseを飛ばす既存仕様を固定。独立した不具合として単一model読込のNullReferenceException、壊れたmetadata後のbusy残留、空recordのready化を再現・OBSERVE記録。次の小ブロックで修正する。
+- 31,398項目consoleはB13-7後と一致。両Release/関連テストbuild警告0/エラー0。[B14-1-Result.json](refactoring/B14-1-Result.json)。
+- 実ChroMapper再生/配置なし。deferred Editor入力ログの既存互換問題はB13-6記録のとおりB20で扱う。

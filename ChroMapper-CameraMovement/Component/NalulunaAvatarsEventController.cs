@@ -99,6 +99,7 @@ namespace ChroMapper_CameraMovement.Component
             }
             catch (Exception ex)
             {
+                this._nalulunaAvatarsEvents = null;
                 Debug.LogError($"NalulunaAvatarsEvents JSON file Error:{ex.Message}");
             }
             if (this._nalulunaAvatarsEvents == null)
@@ -133,6 +134,7 @@ namespace ChroMapper_CameraMovement.Component
                 {
                     foreach (var a in blendShapesNoBlinkUser)
                     {
+                        if (string.IsNullOrWhiteSpace(a)) continue;
                         var b = VRMAvatarController.blendShapeController.GetBlendShapeKeys(new List<string>() { a.Trim().ToUpper() }, new List<float>() { 0 }).Item1;
                         if (b.Count > 0)
                             noBlinkKeys.Add(b[0]);
@@ -143,6 +145,7 @@ namespace ChroMapper_CameraMovement.Component
                 {
                     foreach (var a in noChangeKeys)
                     {
+                        if (string.IsNullOrWhiteSpace(a)) continue;
                         var b = VRMAvatarController.blendShapeController.GetBlendShapeKeys(new List<string>() { a.Trim().ToUpper() }, new List<float>() { 0 }).Item1;
                         if (b.Count > 0)
                             noDefaultBlendShapeChangeKeys.Add(b[0]);
@@ -162,6 +165,7 @@ namespace ChroMapper_CameraMovement.Component
         }
         private List<(float, Dictionary<BlendShapeKey, float>, bool)> BuildEventTimeline()
         {
+            this._nalulunaAvatarsEvents._events.RemoveAll(eventData => eventData == null);
             this._nalulunaAvatarsEvents._events.Sort((a, b) => a._time.CompareTo(b._time));
             var tempEventData = new List<(float, string, BlendShapeKey, float)>();
             (List<BlendShapeKey>, List<float>) blendValue;
@@ -292,6 +296,8 @@ namespace ChroMapper_CameraMovement.Component
 
         public (List<BlendShapeKey>, List<float>) GetValue(string value)
         {
+            if (string.IsNullOrWhiteSpace(value))
+                return (new List<BlendShapeKey>(), new List<float>());
             var setData = value.Split(',');
             var strength = 1f;
             if (setData.Length >= 2 && !float.TryParse(setData[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture.NumberFormat, out strength))

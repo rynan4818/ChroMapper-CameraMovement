@@ -756,3 +756,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - constructor相当field初期化とLoadEventDataの4代入をList copyへ変更。public static readonly List自体の型/内容/外部から既定を設定する入口は維持。
 - B15-1の共有汚染期待を正常期待へ変えて旧コードで失敗を確認。修正後20項目成功し、再読込の非累積、別instanceの初期値、片方のlist変更が他方/既定へ伝播しないことを確認。
 - 正常イベントの固定時刻/強度/補間は同じ。両Release/関連検査build警告0/エラー0。[B15-2-Result.json](refactoring/B15-2-Result.json)。不正JSONの旧object保持は次ブロック。配置なし。
+
+
+## B15-3: 不正JSONと欠損イベント（2026-09-27）
+
+- LoadFromJsonのcatchで前回objectを破棄しfalseを返す。null event、空の設定key、欠損valueは無効項目として無視し、有効な項目の変換を継続する。数値のfallbackやunknown keyの扱いは維持。
+- public JSONの正常→不正入力で旧コード失敗を確認。修正後23項目成功し、null混在でも元の9時点を維持、次の正常JSONで回復する。両Release/関連検査build警告0/エラー0。[B15-3-Result.json](refactoring/B15-3-Result.json)。
+- LoadEventDataが空/欠損fileでfalseを返した後も既に適用したtimelineを保持する既存方針は、この修正では変更していない（_nalulunaAvatarsEventEnableは再生側で参照されていない）。削除時にNeutralへ戻す等の仕様を推測で混ぜない。描画・配置なし。

@@ -79,8 +79,13 @@ internal static class AvatarEventChecks
                 "instance list edits cannot mutate other owner or defaults");
             File.WriteAllText(path,"{\"_events\":[]}");events.ResetEventData();Check(!events.LoadEventData(),"empty event file rejected");
             Check(events.LoadFromJson("{}"),"public JSON valid empty model");
-            Check(events.LoadFromJson("{"),"OBSERVE malformed JSON retains prior parsed object");
-            Console.WriteLine("OBSERVE public LoadFromJson malformed input retains previous object");
+            Check(!events.LoadFromJson("{")&&events._nalulunaAvatarsEvents==null,"malformed JSON clears prior parsed object");
+            Check(events.GetValue(null).Item1.Count==0&&events.GetValue(" ").Item1.Count==0,"missing value is ignored");
+            data._events.Insert(0,null);data._events.Add(new Events {_time=10,_duration=1,_key="BlendShape",_value=null});
+            data._settings.blendShapesNoBlinkUser.Add(null);data._settings.noDefaultBlendShapeChangeKeys.Add(" ");
+            File.WriteAllText(path,JsonConvert.SerializeObject(data));events.ResetEventData();
+            Check(events.LoadEventData()&&blend.songTimeBlendShapeKeys.Count==times.Length,"null entries and missing values do not break valid events");
+            Check(events.LoadFromJson("{}"),"valid JSON succeeds after parse failure");
             Console.WriteLine("PASS avatar event checks="+count);
             yield break;
         }

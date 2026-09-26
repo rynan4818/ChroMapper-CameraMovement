@@ -819,3 +819,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Win32側の新規window設定が失敗したらactiveWindowを増やさず終了し再試行可。rename後の位置失敗もknown handleで再試行する。
 - 2画面で両optionが残ってもSubを優先し、存在しない第三targetへ送らない。公開option値自体は変更しない。
 - 旧実装で失敗時busy解除の正常期待が失敗。修正後28項目・両Release成功。実Display/Win32はfake、全シーン終了の結合はB19、実モニターはユーザー確認。
+
+## B16-6: 複数画面UI
+
+- 製品変更なし。実Toggle/UI/Closeの9項目を追加しInputNative全体751成功。1画面の案内、2画面の相互選択、3画面の両選択、生成済み画面の保持を確認。
+- 既存のUI callback規則は維持。productはB16-5の両Release結果、今回はtest buildとUI関連全体を実行。実monitorはfakeで設定保存も実行しない。

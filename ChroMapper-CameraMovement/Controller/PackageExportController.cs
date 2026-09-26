@@ -67,13 +67,6 @@ namespace ChroMapper_CameraMovement.Controller
             public string PackagingMode = PackagingFolderKeepOriginalJson;
         }
 
-        private sealed class ExportItem
-        {
-            public string FolderName = "";
-            public string FileName = "SongScript.json";
-            public string JsonContent = "";
-        }
-
         public bool TryBuildDefaultFormData(out PackageExportFormData formData, out string errorMessage)
         {
             formData = new PackageExportFormData();
@@ -314,7 +307,7 @@ namespace ChroMapper_CameraMovement.Controller
 
         public string ExportToDirectory(PackageExportRequest request, string rootDirectoryPath)
         {
-            ExportItem item = BuildExportItem(request);
+            PackageExportPlan item = BuildExportItem(request);
             string outputDirectoryPath = CreateTimestampedOutputDirectory(rootDirectoryPath);
             string targetDirectory = string.IsNullOrWhiteSpace(item.FolderName)
                 ? outputDirectoryPath
@@ -328,7 +321,7 @@ namespace ChroMapper_CameraMovement.Controller
 
         public void ExportToZip(PackageExportRequest request, string zipFilePath)
         {
-            ExportItem item = BuildExportItem(request);
+            PackageExportPlan item = BuildExportItem(request);
             using (var zipStream = File.Create(zipFilePath))
             using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Create))
             {
@@ -378,95 +371,9 @@ namespace ChroMapper_CameraMovement.Controller
             }
         }
 
-        private ExportItem BuildExportItem(PackageExportRequest request)
+        private PackageExportPlan BuildExportItem(PackageExportRequest request)
         {
-            string originalJson = File.ReadAllText(request.ScriptPath);
-            string outputJson = PrepareJsonWithMetadata(originalJson, request);
-            string configuredName = GetConfiguredName(
-                request.NamingMode,
-                request.CustomFormat,
-                request.MapId,
-                request.SongName,
-                request.SongSubName,
-                request.SongAuthorName,
-                request.LevelAuthorName,
-                request.CameraScriptAuthorName,
-                request.OriginalFileName,
-                request.Bpm.ToString(CultureInfo.InvariantCulture));
-            string originalFileName = Path.GetFileName(request.OriginalFileName);
-            if (string.IsNullOrWhiteSpace(originalFileName))
-                originalFileName = "SongScript.json";
-
-            switch (NormalizePackagingMode(request.PackagingMode))
-            {
-                case PackagingFlatRenameJson:
-                    return new ExportItem
-                    {
-                        FolderName = "",
-                        FileName = EnsureJsonFileName(configuredName),
-                        JsonContent = outputJson
-                    };
-                case PackagingFolderSongScriptJson:
-                    return new ExportItem
-                    {
-                        FolderName = configuredName,
-                        FileName = "SongScript.json",
-                        JsonContent = outputJson
-                    };
-                default:
-                    return new ExportItem
-                    {
-                        FolderName = configuredName,
-                        FileName = SanitizeFileName(originalFileName),
-                        JsonContent = outputJson
-                    };
-            }
-        }
-
-        private static string PrepareJsonWithMetadata(string originalJson, PackageExportRequest request)
-        {
-            var root = JObject.Parse(originalJson);
-            var result = new JObject();
-            result["metadata"] = BuildMetadataObject(request);
-
-            foreach (var property in root.Properties())
-            {
-                if (property.Name == "metadata" ||
-                    property.Name == "mapId" ||
-                    property.Name == "hash" ||
-                    property.Name == "songScriptAuthor" ||
-                    property.Name == "cameraScriptAuthor" ||
-                    property.Name == "cameraScriptAuthorName")
-                {
-                    continue;
-                }
-
-                result[property.Name] = property.Value.DeepClone();
-            }
-
-            return result.ToString(Formatting.Indented);
-        }
-
-        private static JObject BuildMetadataObject(PackageExportRequest request)
-        {
-            var metadata = new JObject
-            {
-                ["mapId"] = request.MapId,
-                ["hash"] = request.Hash,
-                ["cameraScriptAuthorName"] = request.CameraScriptAuthorName,
-                ["bpm"] = request.Bpm,
-                ["duration"] = request.Duration,
-                ["songName"] = request.SongName,
-                ["songSubName"] = request.SongSubName,
-                ["songAuthorName"] = request.SongAuthorName,
-                ["levelAuthorName"] = request.LevelAuthorName,
-                ["description"] = request.Description
-            };
-
-            if (request.AvatarHeight.HasValue)
-                metadata["avatarHeight"] = request.AvatarHeight.Value;
-
-            return metadata;
+            return PackageExportPlan.Create(request, File.ReadAllText(request.ScriptPath));
         }
 
         private static string ExtractHashFromBeatSaverJson(string jsonText)

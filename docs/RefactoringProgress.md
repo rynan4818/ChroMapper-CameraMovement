@@ -854,3 +854,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 名前・タグ置換・拡張子・Map ID抽出をPackageExportNamingへ同文移動。公開定数/DTO/Controller入口は維持、旧csproj Compileを同時更新。
 - 新規PackageExportChecks 39項目の前後全文一致。3形式の配置、ZIPとfolderのJSON byte一致、UTF8 BOM、metadata先頭/既存値除去、Movementsと未知値保持、元file不変、parse失敗で既存ZIP保護を確認。両Release成功。
 - 観測: previewは未正規化Map ID、NaN BPMが通る、名前..が通る。現時点では既存動作として固定し、出力計画分離後に別修正する。隔離fixtureのみ使用。
+
+## B18-2: パッケージ出力計画
+
+- BuildExportItemは元fileの読み込みだけを担当し、JSON文字列とrequestからの3形式の相対名/metadata JSON生成をPackageExportPlan.Createへ同文移動。計画は作成後に外部から書き換えできない値を保持。
+- 新規planはI/Oを持たず、未使用metadata除去/未知値DeepClone/Formatting.Indented/BOMを従来どおりに維持。39項目はB18-1と全文一致、両Release成功、旧Compile追従。

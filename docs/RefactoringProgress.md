@@ -559,3 +559,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 保存draftの出力22項目と資源観測2項目を実行し、元製品と変更後で712項目/console一致。両Release/testは警告0・エラー0。artifacts/refactoring/B11-1-20260927/{before,after}。
 - 正常cleanupで4つのGameObjectに対応する4 Materialが即時観測で残り、invalid rzはblock登録前に生成した1 handleがCleanup対象外。同期観測だけでframe後の解放を主張せず、B11の資源fixで遅延検査を加える。
 - BSPLINE.cnctがspline扱い、de-DE targetの1.5が15となる既存解釈差異を観測。出力抽出とは分離して記録。
+
+## B11-2 / Spline描画点列
+
+- PathLineRendererへの代入は呼出元に残し、点列計算だけBuildPathLinePointsへ。前後blockのcnctガイドと1区間21点、共有端点の重複を維持。
+- B11-1 afterとInputNative712項目/console完全一致。両Release/test警告0・エラー0。artifacts/refactoring/B11-2-20260927/after。次は資源所有/遅延解放の修正。

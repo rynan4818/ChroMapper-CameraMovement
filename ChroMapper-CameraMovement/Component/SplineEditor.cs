@@ -381,72 +381,7 @@ namespace ChroMapper_CameraMovement.Component
                 }
                 else
                 {
-                    List<Vector3> linePoints = new List<Vector3>();
-                    int numSegments = drawPoints.Count - 1;
-                    int samplesPerSegment = 20;
-                    bool isBSpline = (block.CommandType == "bspline");
-
-                    for (int i = 0; i < numSegments; i++)
-                    {
-                        Vector3 p1 = drawPoints[i];
-                        Vector3 p2 = drawPoints[i + 1];
-
-                        // ガイド点 p0 の計算 (始点側)
-                        Vector3 p0;
-                        if (i > 0)
-                        {
-                            p0 = drawPoints[i - 1];
-                        }
-                        else
-                        {
-                            // 最初の区間の場合
-                            if (block.HasCnct && prevBlock != null && prevBlock.Handles.Count >= 2)
-                            {
-                                // cnct時は、前のブロックの「後ろから2番目」をガイドにする
-                                p0 = prevBlock.Handles[prevBlock.Handles.Count - 2].transform.position;
-                            }
-                            else
-                            {
-                                p0 = p1;
-                            }
-                        }
-
-                        // ガイド点 p3 の計算 (終点側)
-                        Vector3 p3;
-                        if (i < numSegments - 1)
-                        {
-                            p3 = drawPoints[i + 2];
-                        }
-                        else
-                        {
-                            // ★修正: 最後の区間の処理
-                            // 「次のブロック」が存在し、かつ「次のブロックがcnct (接続) モード」である場合、
-                            // 現在の軌道は次のブロックの始点へ向かって滑らかに繋がるべきなので、
-                            // 次のブロックの最初のハンドルを P3 (ガイド点) として参照する。
-                            if (nextBlock != null && nextBlock.HasCnct && nextBlock.Handles.Count > 0)
-                            {
-                                p3 = nextBlock.Handles[0].transform.position;
-                            }
-                            else
-                            {
-                                // 接続がない場合は従来どおり p2 を代用 (あるいは p2 + (p2-p1) 等で外挿)
-                                p3 = p2;
-                            }
-                        }
-
-                        for (int j = 0; j <= samplesPerSegment; j++)
-                        {
-                            float t = j / (float)samplesPerSegment;
-                            if (isBSpline)
-                            {
-                                linePoints.Add(GetBSplinePosition(p0, p1, p2, p3, t));
-                            }
-                            else
-                            {
-                                linePoints.Add(GetCatmullRomPosition(p0, p1, p2, p3, t));
-                            }
-                        }
-                    }
+                    var linePoints = BuildPathLinePoints(block, prevBlock, nextBlock, drawPoints);
                     block.PathLineRenderer.positionCount = linePoints.Count;
                     block.PathLineRenderer.SetPositions(linePoints.ToArray());
                 }
@@ -459,6 +394,80 @@ namespace ChroMapper_CameraMovement.Component
                 block.TargetLineRenderer.SetPosition(0, block.TargetStartHandle.transform.position);
                 block.TargetLineRenderer.SetPosition(1, block.TargetEndHandle.transform.position);
             }
+        }
+
+        // --- 描画点列 ---
+
+        private static List<Vector3> BuildPathLinePoints(SplineBlock block, SplineBlock prevBlock,
+            SplineBlock nextBlock, List<Vector3> drawPoints)
+        {
+            List<Vector3> linePoints = new List<Vector3>();
+            int numSegments = drawPoints.Count - 1;
+            int samplesPerSegment = 20;
+            bool isBSpline = (block.CommandType == "bspline");
+
+            for (int i = 0; i < numSegments; i++)
+            {
+                Vector3 p1 = drawPoints[i];
+                Vector3 p2 = drawPoints[i + 1];
+
+                // ガイド点 p0 の計算 (始点側)
+                Vector3 p0;
+                if (i > 0)
+                {
+                    p0 = drawPoints[i - 1];
+                }
+                else
+                {
+                    // 最初の区間の場合
+                    if (block.HasCnct && prevBlock != null && prevBlock.Handles.Count >= 2)
+                    {
+                        // cnct時は、前のブロックの「後ろから2番目」をガイドにする
+                        p0 = prevBlock.Handles[prevBlock.Handles.Count - 2].transform.position;
+                    }
+                    else
+                    {
+                        p0 = p1;
+                    }
+                }
+
+                // ガイド点 p3 の計算 (終点側)
+                Vector3 p3;
+                if (i < numSegments - 1)
+                {
+                    p3 = drawPoints[i + 2];
+                }
+                else
+                {
+                    // ★修正: 最後の区間の処理
+                    // 「次のブロック」が存在し、かつ「次のブロックがcnct (接続) モード」である場合、
+                    // 現在の軌道は次のブロックの始点へ向かって滑らかに繋がるべきなので、
+                    // 次のブロックの最初のハンドルを P3 (ガイド点) として参照する。
+                    if (nextBlock != null && nextBlock.HasCnct && nextBlock.Handles.Count > 0)
+                    {
+                        p3 = nextBlock.Handles[0].transform.position;
+                    }
+                    else
+                    {
+                        // 接続がない場合は従来どおり p2 を代用 (あるいは p2 + (p2-p1) 等で外挿)
+                        p3 = p2;
+                    }
+                }
+
+                for (int j = 0; j <= samplesPerSegment; j++)
+                {
+                    float t = j / (float)samplesPerSegment;
+                    if (isBSpline)
+                    {
+                        linePoints.Add(GetBSplinePosition(p0, p1, p2, p3, t));
+                    }
+                    else
+                    {
+                        linePoints.Add(GetCatmullRomPosition(p0, p1, p2, p3, t));
+                    }
+                }
+            }
+            return linePoints;
         }
 
         // --- コマンド再構築 ---

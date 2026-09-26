@@ -1094,27 +1094,7 @@ namespace ChroMapper_CameraMovement.Component
             UI._settingMenuUI?.UpdateScriptMapperStatus();
             UI.QueuedActionMaps();
             if (!Options.Instance.cameraMovementEnable) return;
-            if (_reload || beforeSeconds != atsc.CurrentSeconds)
-            {
-                _reload = false;
-                if (beforeSeconds > atsc.CurrentSeconds)
-                {
-                    _cameraMovement.MovementPositionReset();
-                    movementPlayerController.MovementPositionReset();
-                    if (VRMAvatarController.avatar != null && VRMAvatarController.avatar.Root.activeSelf && VRMAvatarController.blendShapeController != null)
-                        VRMAvatarController.blendShapeController.SongTimeReset();
-                    beforeSeconds = 0;
-                }
-                beforeSeconds = atsc.CurrentSeconds;
-                _bookmarkController?.BookMarkUpdate();
-                _cameraMovement.CameraUpdate(atsc.CurrentSeconds, cm_MapEditorCamera, subCamera , AvatarPositionGet());
-                if (!movementPlayerLoadActive && Options.Instance.movementPlayer)
-                    movementPlayerController.MovementUpdate(atsc.CurrentSeconds);
-                if (VRMAvatarController.avatar != null && VRMAvatarController.avatar.Root.activeSelf && VRMAvatarController.blendShapeController != null)
-                    VRMAvatarController.blendShapeController.SongTimeUpdate(atsc.CurrentSeconds);
-                UI._mainMenuUI.UpdateCounter();
-                OscSend();
-            }
+            UpdatePlaybackAtCurrentTime();
             GameObject targetCamera;
             float targetFOV;
             if (Options.Instance.cameraControlSub)
@@ -1161,6 +1141,31 @@ namespace ChroMapper_CameraMovement.Component
                     PrecisionScrollSet(!Options.Instance.defaultInvertScrollTime);
                 else
                     PrecisionScrollSet(Options.Instance.defaultInvertScrollTime);
+            }
+        }
+
+        private void UpdatePlaybackAtCurrentTime()
+        {
+            if (_reload || beforeSeconds != atsc.CurrentSeconds)
+            {
+                _reload = false;
+                if (beforeSeconds > atsc.CurrentSeconds)
+                {
+                    _cameraMovement.MovementPositionReset();
+                    movementPlayerController.MovementPositionReset();
+                    if (VRMAvatarController.avatar != null && VRMAvatarController.avatar.Root.activeSelf && VRMAvatarController.blendShapeController != null)
+                        VRMAvatarController.blendShapeController.SongTimeReset();
+                    beforeSeconds = 0;
+                }
+                beforeSeconds = atsc.CurrentSeconds;
+                _bookmarkController?.BookMarkUpdate();
+                _cameraMovement.CameraUpdate(atsc.CurrentSeconds, cm_MapEditorCamera, subCamera , AvatarPositionGet());
+                if (!movementPlayerLoadActive && Options.Instance.movementPlayer)
+                    movementPlayerController.MovementUpdate(atsc.CurrentSeconds);
+                if (VRMAvatarController.avatar != null && VRMAvatarController.avatar.Root.activeSelf && VRMAvatarController.blendShapeController != null)
+                    VRMAvatarController.blendShapeController.SongTimeUpdate(atsc.CurrentSeconds);
+                UI._mainMenuUI.UpdateCounter();
+                OscSend();
             }
         }
 

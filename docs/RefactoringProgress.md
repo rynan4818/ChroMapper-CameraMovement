@@ -592,3 +592,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 両Release・関連テストは警告0/エラー0、Core hash維持。記録: [B12-1-Result.json](refactoring/B12-1-Result.json)。
 - `reload=false` の保存/復元を隔離Unityで確認。完全なStart/Reload、本体UIModeと実画面は未確認。DLL配置・サブエージェントなし。
 - 次はUpdateの巻戻し/更新順を固定して、一責務ずつ整理する。
+
+
+## B12-2: 再生更新の呼出境界（2026-09-27）
+
+- Update内の再生更新条件と本体を`UpdatePlaybackAtCurrentTime`へ同文抽出。時刻getterの評価位置・回数、巻戻し時のcamera→recorder→blendshape、Bookmark→camera→recorder→blendshape→counter→OSCの順を保持。
+- 無効/同時刻/前進/巻戻し/強制reload/Recorder読込中/Recorder無効の7ケース×3項目を変更前で固定し、変更後もInputNative 733項目のconsole全体が一致。
+- 境界spyで呼出順・beforeSeconds・reload状態を検査。個々の再生計算は既存検査、VRM実モデルと本体シーン操作は未検証。VRM条件部は同文移動。
+- 両Releaseとテストbuildは警告0/エラー0。検査初版はHarmony旧解除APIのcompile errorがあり、現DLLのUnpatchSelfへ修正後に前後検査を実施。製品差分は抽出のみ。
+- [B12-2-Result.json](refactoring/B12-2-Result.json)。DLL配置・サブエージェントなし。

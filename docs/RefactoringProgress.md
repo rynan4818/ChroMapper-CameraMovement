@@ -351,3 +351,18 @@ BookmarkHostChecksを追加し、変更前後ともCommandCheckNative **31,247�
 新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。反映後の静的レビューも指摘なし、CoreはB00と同一hash。詳細は [B05-1-Result.json](refactoring/B05-1-Result.json)、ログは `artifacts/refactoring/B05-1-20260926/{before,after}`。実アプリ操作・配置は未実施。
 
 次は **B05-2 — public Moveから実ホストUndo/Redoまでの検査**。
+
+
+## B05-2 — public Moveから実Undo/Redoまでを検査（2026-09-26）
+
+状態: 自動検証・責務レビュー完了。開始点はB05-1 `4a93654`。製品コードは現状維持。
+
+BookmarkMoveHistoryChecksを追加し、BookmarkNative **51項目成功**（追加22）。public MoveBookmark→実BeatmapActionContainer.AddAction→instance Undo/Redoを抑止なしで通した。同時刻no-op、履歴1件、BPM換算、名前/色/Data/list参照、Undo済み分岐の破棄、元順序と後から追加した同時刻Bookmark、非nullの別map/nullmap、mapから削除したData、消えたcontainer、差し替わったmanager listを確認した。
+
+map guardで編集を止めた場合も、ホストはaction.ActiveとUndo/Redo通知を進める。そのためBookmark更新通知と履歴通知を別々に検査する。fixtureは元イベントと履歴instanceを退避し、元テストのupdates変数を増やさず、map/list/data/位置/tooltip/cache/staticとowned objectをfinally復元する。
+
+BookmarkMoveActionは、対象保護→beat/BPM→安定順→同じcontainer list更新→UI/cache/eventという短い一連の処理。独立クラスとして既に責務がまとまっているため追加の分割はしない。ControllerのGetTypeによる検索と異なるtypeof(BookmarkManager)検索も保持した。Moveメニューも対象/譜面を固定し、previewとApplyの時刻を分ける現在の構造を維持する。既存BookmarkNativeが対象固定・Cancel・譜面変更・パネル閉鎖を検査するが、実機ホイール操作は未確認。
+
+テストbuildは警告0・エラー0。製品はB05-1から不変で新旧Releaseの再ビルドは不要。CoreはB00と同一hash。詳細は [B05-2-Result.json](refactoring/B05-2-Result.json)、ログは `artifacts/refactoring/B05-2-20260926/verification`。実アプリ操作・配置は未実施。
+
+次は **B05-3 — Bookmarkラベルの生成・再利用・削除・範囲と購読寿命の確認**。

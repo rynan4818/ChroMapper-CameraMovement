@@ -836,3 +836,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - OscClientに内部socket factory constructorを追加、公開constructor・外部由来encoder・元のCP932/出典commentを維持。
 - 127.0.0.1の専用ephemeral portで23項目成功。/camera/info、string Camera、10float、80byte固定golden、5overload、1call1packet、再接続で旧socket破棄、終了後停止、失敗/復旧を確認。
 - 不正IPのconstructor例外後に確保したsocketが開いたままであることを観測し検査側で解放。B17-2で修正する。両Release成功。外部OSC受信機/DLL配置/実アプリ操作なし。
+
+## B17-2: OSC構築失敗時の解放
+
+- Socket確保後のbroadcast設定/IP解析/port生成/Connectをtry-catchで囲み、例外時はSocketをDisposeして参照を外し同じ例外を再送出。
+- B17-1で実Socketの未解放を観測済み。正常期待へ反転し、port不正/IPv4 socketとIPv6 loopbackの接続失敗も追加して25項目成功。両Release成功。encoder/データ形式/例外の呼出元への伝播は維持。
+- CP932と原出典commentを保持。外部機器・DLL配置なし。

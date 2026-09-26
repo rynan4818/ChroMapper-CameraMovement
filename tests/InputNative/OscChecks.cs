@@ -62,7 +62,15 @@ internal static class OscChecks
                 bool failed=false;
                 try{new OscClient("invalid-address",port,()=>captured=new Socket(AddressFamily.InterNetwork,SocketType.Dgram,ProtocolType.Udp));}
                 catch(FormatException){failed=true;}
-                Check(failed&&captured!=null&&!Closed(captured),"OBSERVE constructor failure retains open socket");captured.Dispose();captured=null;
+                Check(failed&&captured!=null&&Closed(captured),"constructor parse failure releases socket");captured.Dispose();captured=null;
+                failed=false;
+                try{new OscClient("127.0.0.1",-1,()=>captured=new Socket(AddressFamily.InterNetwork,SocketType.Dgram,ProtocolType.Udp));}
+                catch(ArgumentOutOfRangeException){failed=true;}
+                Check(failed&&captured!=null&&Closed(captured),"constructor port failure releases socket");captured=null;
+                failed=false;
+                try{new OscClient("::1",port,()=>captured=new Socket(AddressFamily.InterNetwork,SocketType.Dgram,ProtocolType.Udp));}
+                catch(SocketException){failed=true;}
+                Check(failed&&captured!=null&&Closed(captured),"constructor connect failure releases socket");captured=null;
                 Check(receiver.Available==0,"no background transmission");
                 Console.WriteLine("PASS OSC checks="+count);yield break;
             }

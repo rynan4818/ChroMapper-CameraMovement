@@ -49,11 +49,20 @@ namespace ChroMapper_CameraMovement.Util
         {
             _socket = createSocket();
 
-            if (destination == "255.255.255.255")
-                _socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.Broadcast, true);
+            try
+            {
+                if (destination == "255.255.255.255")
+                    _socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.Broadcast, true);
 
-            var dest = new IPEndPoint(IPAddress.Parse(destination), port);
-            _socket.Connect(dest);
+                var dest = new IPEndPoint(IPAddress.Parse(destination), port);
+                _socket.Connect(dest);
+            }
+            catch
+            {
+                _socket?.Dispose();
+                _socket = null;
+                throw;
+            }
         }
 
         public void Dispose()

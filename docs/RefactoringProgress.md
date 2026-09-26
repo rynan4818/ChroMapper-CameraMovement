@@ -10,6 +10,8 @@
 
 状態: 基準取得完了。旧形式ビルドの既存問題1件は、下記の明示条件で切り分け済み。
 
+復帰先コミット: `1b69863b9e6ddd1da9ada80ec7d5644dd8e21c68`（計画・基準記録のみ、製品コード変更なし）。
+
 製品ソースは開始コミット `e82b6d0b47160e64459771101fd1b6ba80351755` のまま。テストやcsprojも変更せずに実施した。依存DLLと成果物のSHA-256、環境、各結果は [B00-Baseline.json](refactoring/B00-Baseline.json) に保存した。
 
 | 検証 | 結果 |
@@ -66,6 +68,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Package failed' }
 & $msbuild ChroMapper-CameraMovement/ChroMapper-CameraMovement.csproj -restore -t:Rebuild -p:Configuration=Release -p:Platform=AnyCPU "-p:ChroMapperDir=$chro" -p:DeployToChroMapper=false -p:NuGetAudit=false -p:LangVersion=latest
 if ($LASTEXITCODE -ne 0) { throw 'Legacy build failed' }
 
+# 旧形式が共有Core出力を再生成するため、検査用DLLは最後にSDKで揃える。
+dotnet build build/Release.csproj -c Release -t:Rebuild "-p:ChroMapperDir=$chro" -p:DeployToChroMapper=false -p:NuGetAudit=false -p:RestoreForce=true
+if ($LASTEXITCODE -ne 0) { throw 'Final SDK rebuild failed' }
+
 foreach ($test in @('ScriptMapperRuntime','ScriptMapperInputs','BookmarkNative','CommandCheckNative','InputNative')) {
     dotnet build "tests/$test/$test.csproj" -c Release "-p:Host=$hostManaged" -p:DeployToChroMapper=false -p:NuGetAudit=false -p:RestoreForce=true
     if ($LASTEXITCODE -ne 0) { throw "Test build failed: $test" }
@@ -101,4 +107,40 @@ foreach ($test in @('ScriptMapperInputs','BookmarkNative','CommandCheckNative','
 
 同じ隔離プロジェクトは順番に使用する。`-quit`はRunnerの完了前に終了し得るため付けず、Runner自身の終了を待つ。描画検査には`-nographics`を付けない。実行用ChroMapperは起動しない。
 
-次の小ブロックはB01-1（Tooltip除去の共通化）。B00のコミットを完了してから製品コードを変更する。
+## B01-1 — Tooltip除去の共通化（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB00のコミット`1b69863`。
+
+### 変更した責務
+
+`BookmarkCommandEditor`と`EasingPicker`がそれぞれ持っていた、同一のTooltip除去処理を削除し、既存の`UI.RemoveTooltips`を呼ぶようにした。製品の差分は2ファイル、6行追加・22行削除。共通メソッド本体・公開API・テスト・csprojは変更していない。
+
+- Bookmark側の5箇所は、Transition、Status、Restart、Before/After入力と増減ボタンという従来の対象を維持。
+- Easing側はUI構築後のPicker Rootを対象にする従来の1箇所を維持。
+- 非表示の子を含む全件取得、即時の無効化、PlayModeではDestroy、それ以外ではDestroyImmediateという順序を保持。
+- 診断lampのTooltipは従来どおり残す。エディターRoot全体へ除去範囲を広げていない。
+
+### 検証結果
+
+| 検証 | B00 | B01-1 |
+| --- | --- | --- |
+| SDK Releaseビルド | 警告0・エラー0 | 警告0・エラー0 |
+| 旧形式 Releaseビルド（LangVersion=latest） | 警告0・エラー0 | 警告0・エラー0 |
+| CommandCheckNative / EditMode・D3D11 | 31,063項目成功 | 31,063項目成功 |
+| InputNative / PlayMode・D3D11 | 106項目成功 | 106項目成功 |
+
+関連テスト2本のReleaseビルドも警告0・エラー0。両検査のUnity終了コード・検査側exitは0。非表示の子のTooltip除去、診断lampの保持、Easing/Power/Drift、Before/After部品、設定パネルの入力・描画を既存検査で確認した。差分の別担当レビューでも指摘なし。
+
+設定パネルの通常表示・詳細表示のPNG4枚はB00とSHA-256が一致。ミニプレビュー画像は640×570のうち1,683画素に最大1/255のRGB差があり、完全一致とは扱わない。画像を目視確認し、既存のレイアウト・カメラ数値・clip・描画検査も通過した。基準と同じ隔離環境での確認であり、実ChroMapperの操作確認ではない。
+
+今回の差分に関係しないRuntime・Inputs・BookmarkNativeの再実行、パッケージの再生成、実環境への配置は行っていない。これらの変更前基準はB00に保持する。実アプリ確認は計画のB06の区切りにまとめる。
+
+詳細ログ・画像は `artifacts/refactoring/B01-1-20260926/`。最終結果の要約とハッシュは [B01-1-Result.json](refactoring/B01-1-Result.json) を参照する。再現手順はB00と同じ配置無効のビルドと、CommandCheckNative/EditMode・InputNative/PlayModeを使用する。旧形式ビルドの言語指定条件と隔離Unityの開始時ログはB00と同じ扱いとする。
+
+### ビルド順による依存DLL差の切り分け
+
+初回の比較でScriptMapper.Core DLLのhash差を検出した。SDKのRoslyn 5.9.0と旧形式のRoslyn 5.10.0が共有bin/objを生成するためで、Coreソース・公開属性・参照先と521メソッドのIL/locals/例外ハンドラーは同一、差はMVID・時刻・PDB識別情報の72 byteだった。
+
+比較条件を固定するため、旧形式ビルドの後にSDK Rebuildを実施し、CoreのSHA-256がB00と同じ`FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1`になることを確認してから関連2検査を再実行した。最終結果は`sdk-final/`に保存する。上の再現手順にも、最後にSDK Rebuildする手順を反映した。Coreのソース・csprojは変更していない。
+
+次の小ブロック: **B01-2 — BookmarkのQuickCommand重複整理**。B01全体や後続領域は未完了。

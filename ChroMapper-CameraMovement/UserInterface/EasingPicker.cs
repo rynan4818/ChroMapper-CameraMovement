@@ -153,7 +153,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             var close = UI.AddButton(Root.transform, "Close easing", "Close", 11, Hide);
             UI.MoveTransform(close.transform, 72, 24, 0, 1, 166, -382, 0, .5f);
             powerView.SetActive(false); back.gameObject.SetActive(false);
-            RemoveTooltips(Root);
+            UI.RemoveTooltips(Root);
             Root.SetActive(false);
         }
         private GameObject View(string name)
@@ -162,14 +162,6 @@ namespace ChroMapper_CameraMovement.UserInterface
             view.transform.SetParent(Root.transform, false);
             UI.MoveTransform(view.transform, Width, Height, 0, 1, 0, 0, 0, 1);
             return view;
-        }
-        private static void RemoveTooltips(GameObject root)
-        {
-            foreach (var tooltip in root.GetComponentsInChildren<Tooltip>(true)) {
-                tooltip.enabled = false;
-                if (Application.isPlaying) UnityEngine.Object.Destroy(tooltip);
-                else UnityEngine.Object.DestroyImmediate(tooltip);
-            }
         }
         private static TextMeshProUGUI Label(Transform parent, string name, string value, int size, float x, float y, float w, float h)
         {

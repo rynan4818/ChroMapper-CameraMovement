@@ -1,0 +1,115 @@
+{
+  "Block": "B01-1",
+  "Date": "2026-09-26T14:36:56.8256301+09:00",
+  "BaselineCommit": "1b69863b9e6ddd1da9ada80ec7d5644dd8e21c68",
+  "BaselineManifest": "B00-Baseline.json",
+  "ChangedProductFiles": [
+    {
+      "Path": "ChroMapper-CameraMovement\\UserInterface\\BookmarkCommandEditor.cs",
+      "BeforeSHA256": "3A8153B63C253EACABC7069F733B39EA2CAF07821DFD52616E2C68AE23B22A37",
+      "AfterSHA256": "E70E1B046E2662A6771B4A3B34CF653A8985844B6EFA19061EAD11C554E5008C",
+      "Calls": 5
+    },
+    {
+      "Path": "ChroMapper-CameraMovement\\UserInterface\\EasingPicker.cs",
+      "BeforeSHA256": "9A0480EF43235C8B17612CA5F155B78373330B9E0EC781156BCC6C910590BE07",
+      "AfterSHA256": "060FE3D7B33756326A353893DC556335C6D4C870A2ABEF7A6864319BB0B915D3",
+      "Calls": 1
+    }
+  ],
+  "SourceDiff": {
+    "Files": 2,
+    "Added": 6,
+    "Deleted": 22,
+    "SharedHelperUnchanged": true,
+    "TestSourcesUnchanged": true,
+    "ProjectFilesUnchanged": true
+  },
+  "SDKBuild": "PASS 0 warnings 0 errors",
+  "LegacyBuild": "PASS 0 warnings 0 errors; LangVersion=latest",
+  "TestResults": [
+    {
+      "Name": "CommandCheckNative",
+      "Mode": "EditMode",
+      "BaselineChecks": 31063,
+      "FinalChecks": 31063,
+      "ExitCode": 0,
+      "Result": "PASS command/native checks=31063",
+      "AssemblySHA256": "47CCAED78714251FD5AF9AEABE9C353717A8B9582878F03D8421F3AE9DD5F979"
+    },
+    {
+      "Name": "InputNative",
+      "Mode": "PlayMode",
+      "BaselineChecks": 106,
+      "FinalChecks": 106,
+      "ExitCode": 0,
+      "Result": "PASS input native checks=106",
+      "AssemblySHA256": "EE419F840B1D817E612B4AE74CF4B2EF7BF435472F67EC6B7C2185D2C9695011"
+    }
+  ],
+  "ImageHashes": [
+    {
+      "Path": "validation-CommandCheckNative/preview-range.png",
+      "BaselineSHA256": "EE990C53B124517AD909611D0AF481E43A0B1C85977B3CF9A6B243580163CCCF",
+      "FinalSHA256": "AC4CF0E18D7E5B756EA0B4F84439694B5E167C3B71055EF4654777537AAA834E",
+      "Equal": false
+    },
+    {
+      "Path": "validation-InputNative/keybind-details.png",
+      "BaselineSHA256": "E9FED32853F13316903D929159E4437A436C20441093161A85D8D43A44D6C607",
+      "FinalSHA256": "E9FED32853F13316903D929159E4437A436C20441093161A85D8D43A44D6C607",
+      "Equal": true
+    },
+    {
+      "Path": "validation-InputNative/keybind-panel.png",
+      "BaselineSHA256": "E658A31FA5F9E00AAD7E9BB10E0D682CFE934BFB72C5619952884A5A347CA197",
+      "FinalSHA256": "E658A31FA5F9E00AAD7E9BB10E0D682CFE934BFB72C5619952884A5A347CA197",
+      "Equal": true
+    },
+    {
+      "Path": "validation-InputNative/mapping-details.png",
+      "BaselineSHA256": "709EE1130F39F4616021C98E029DF4BF6C2F7009D2147DD087895DE8A46E4139",
+      "FinalSHA256": "709EE1130F39F4616021C98E029DF4BF6C2F7009D2147DD087895DE8A46E4139",
+      "Equal": true
+    },
+    {
+      "Path": "validation-InputNative/mapping-panel.png",
+      "BaselineSHA256": "BA15442129895CA11447B5C9B465379ECFF4B41134962AA4129AC8694C2C90C6",
+      "FinalSHA256": "BA15442129895CA11447B5C9B465379ECFF4B41134962AA4129AC8694C2C90C6",
+      "Equal": true
+    }
+  ],
+  "PreviewImagePixelComparison": {
+    "size": [
+      640,
+      570
+    ],
+    "bbox": [
+      127,
+      141,
+      352,
+      384
+    ],
+    "different_pixels": 1683,
+    "max_channel_delta": 1
+  },
+  "DependencyChanges": [
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\build\\bin\\Release\\net48\\ChroMapper-CameraMovement.dll",
+      "BeforeSHA256": "9A6F952BAAE078B6E1E1F8C86F05409A23F16CC50ED3A59DFB1CD15BE51D2556",
+      "AfterSHA256": "B3215B7D3E38E1FD08DA95381467DBEB80355FE76EFD0E90176E3BAC0557A3B0"
+    }
+  ],
+  "Other43DependencyHashesMatchBaseline": true,
+  "CoreBaselineAndFinalSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "BuildOrderNote": "Legacy MSBuild and dotnet use different Roslyn versions and share Core bin/obj. Final SDK Rebuild restores the exact baseline Core DLL before final tests.",
+  "InitialValidationDirectory": "artifacts/refactoring/B01-1-20260926",
+  "FinalValidationDirectory": "artifacts/refactoring/B01-1-20260926/sdk-final",
+  "ValidationBoundary": [
+    "Unmerged SDK DLL in isolated Unity; graphics enabled",
+    "No new tests for identical helper delegation",
+    "No ChroMapper launch, UI operation, or deployment",
+    "Runtime/Inputs/BookmarkNative not rerun; B00 retains their baseline",
+    "Package not rebuilt after product change"
+  ]
+}

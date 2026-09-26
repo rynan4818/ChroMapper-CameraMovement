@@ -51,12 +51,12 @@ namespace ChroMapper_CameraMovement.UserInterface
             transitionButton = UI.AddButton(Root.transform, "Transition", "Transition: Linear", 11, () => easingPicker.Toggle());
             UI.MoveTransform(transitionButton.transform, 148, 25, 0.5f, 1, -90, -114);
             transitionButton.Text.overflowMode = TextOverflowModes.Ellipsis;
-            RemoveTooltips(transitionButton.gameObject);
+            UI.RemoveTooltips(transitionButton.gameObject);
             status = UI.AddButton(Root.transform, "Command status", "Checking...", 12, () => ShowDetails(!details.activeSelf));
             UI.MoveTransform(status.transform, 78, 25, 0.5f, 1, 51, -114);
             status.Text.richText = false;
             status.Text.overflowMode = TextOverflowModes.Ellipsis;
-            RemoveTooltips(status.gameObject);
+            UI.RemoveTooltips(status.gameObject);
             var lampObject = new GameObject("Status lamp", typeof(RectTransform), typeof(Image));
             lampObject.transform.SetParent(Root.transform, false);
             UI.MoveTransform(lampObject.transform, 18, 18, 0.5f, 1, -1, -114);
@@ -68,7 +68,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             restart = UI.AddButton(Root.transform, "Restart preview", "Restart", 12, RestartPreview);
             UI.MoveTransform(restart.transform, 68, 25, 0.5f, 1, 130, -114);
             restart.Button.interactable = false;
-            RemoveTooltips(restart.gameObject);
+            UI.RemoveTooltips(restart.gameObject);
             var imageObject = new GameObject("Mini preview", typeof(RectTransform), typeof(RawImage));
             imageObject.transform.SetParent(Root.transform, false);
             UI.MoveTransform(imageObject.transform, 328, 184.5f, 0.5f, 1, 0, -221.25f);
@@ -118,14 +118,6 @@ namespace ChroMapper_CameraMovement.UserInterface
             details.SetActive(false); Root.SetActive(false);
         }
         private readonly Tooltip lampTooltip;
-        private static void RemoveTooltips(GameObject button)
-        {
-            foreach (var tip in button.GetComponentsInChildren<Tooltip>(true)) {
-                tip.enabled = false;
-                if (Application.isPlaying) UnityEngine.Object.Destroy(tip);
-                else UnityEngine.Object.DestroyImmediate(tip);
-            }
-        }
         private TextMeshProUGUI Label(string name, string value, int size, float x, float y, float w, float h)
         {
             var pair = UI.AddLabel(Root.transform, name, value, TextAlignmentOptions.Center, size);
@@ -142,14 +134,14 @@ namespace ChroMapper_CameraMovement.UserInterface
             input.InputField.onFocusSelectAll = true;
             input.InputField.textComponent.richText = false;
             input.InputField.onEndEdit.AddListener(value => commit(value));
-            RemoveTooltips(input.gameObject);
+            UI.RemoveTooltips(input.gameObject);
             return input;
         }
         private UIButton CountButton(string name, string caption, float x, Action click)
         {
             var button = UI.AddButton(Root.transform, name, caption, 12, () => click());
             UI.MoveTransform(button.transform, 22, 24, 0.5f, 1, x, -340);
-            RemoveTooltips(button.gameObject);
+            UI.RemoveTooltips(button.gameObject);
             return button;
         }
         private void CommitCount(bool before, string text)

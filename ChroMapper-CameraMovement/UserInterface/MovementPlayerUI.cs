@@ -40,6 +40,19 @@ namespace ChroMapper_CameraMovement.UserInterface
             Options.Instance.movementPlayerUIAnchoredPosX = _movementPlayerMenu.GetComponent<RectTransform>().anchoredPosition.x;
             Options.Instance.movementPlayerUIAnchoredPosY = _movementPlayerMenu.GetComponent<RectTransform>().anchoredPosition.y;
         }
+        private void CancelEditing()
+        {
+            CameraMovementController.movementPlayerOptions.saberFileName = _movementFileNameBackup;
+            _movementFileInputText.InputField.text = _movementFileNameBackup;
+            CameraMovementController.movementPlayerOptions.saberFileName = _saberFileNameBackup;
+            _saberFileInputText.InputField.text = _saberFileNameBackup;
+            CameraMovementController.movementPlayerOptions.playersPlaceOffset = _playersPlaceBackup;
+            _playersPlaceOffsetCheck.InputField.text = _playersPlaceBackup.ToString();
+            _setDefaultSaberCheck.isOn = false;
+            _setDefaultSaber = false;
+            UI.HideMenu(_movementPlayerMenu);
+        }
+
         public void AddMenu(CanvasGroup topBarCanvas)
         {
             movementController = Plugin.movement;
@@ -149,18 +162,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             });
             UI.MoveTransform(saveButton.transform, 70, 25, 0, 1, 250, -134);
 
-            var cancelButton = UI.AddButton(_movementPlayerMenu.transform, "Cancel", "Cancel", () =>
-            {
-                CameraMovementController.movementPlayerOptions.saberFileName = _movementFileNameBackup;
-                _movementFileInputText.InputField.text = _movementFileNameBackup;
-                CameraMovementController.movementPlayerOptions.saberFileName = _saberFileNameBackup;
-                _saberFileInputText.InputField.text = _saberFileNameBackup;
-                CameraMovementController.movementPlayerOptions.playersPlaceOffset = _playersPlaceBackup;
-                _playersPlaceOffsetCheck.InputField.text = _playersPlaceBackup.ToString();
-                _setDefaultSaberCheck.isOn = false;
-                _setDefaultSaber = false;
-                UI.HideMenu(_movementPlayerMenu);
-            });
+            var cancelButton = UI.AddButton(_movementPlayerMenu.transform, "Cancel", "Cancel", CancelEditing);
             UI.MoveTransform(cancelButton.transform, 70, 25, 0, 1, 339.8f, -134);
 
             var openButton = UI.AddButton(_movementPlayerMenu.transform, "Open", "Open", () =>

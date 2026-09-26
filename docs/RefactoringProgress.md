@@ -724,3 +724,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - MovementUpdateのframe選択と補間率計算をUpdateMovementProgressへ同文抽出。呼出は従来の初期化確認直後。Transform適用とoffset/scaleの演算順は移動していない。
 - 先頭T-poseを飛ばす進行、負時刻/境界/中間/末尾、reset後巻戻しは実binary41項目でB14-4後とconsole一致。両Release/関連検査build警告0/エラー0。[B14-5-Result.json](refactoring/B14-5-Result.json)。
 - UnityUtility.GetFullPathName/LerpVector3/LerpQuaternionは既存の小さな境界を維持し、Recorder経由の対応付けとpose検査で確認した。公開DTOも型/名前変更の利益がないため維持する。次はMovementPlayerUI。配置なし。
+
+
+## B14-6: MovementPlayerUIの編集操作境界（2026-09-27）
+
+- Cancel listener本体をCancelEditingへ同文抽出。Save/Openや公開settingBackupの順序は保持。
+- 実UI部品のonValueChangedとボタン経由で9項目追加。通常編集→Cancelのpath/offset/PlayersPlace復元、SaveのMovementPlayerOptions→Options順、Openのdefault SaberとReload1回、Close状態を検査。保存とReload境界だけspyで実設定に書かない。
+- 既存不整合を再現: CancelがSaber Enabledを復元しない。またmovement backupの代入先がsaberFileNameで、通常はInputField.text変更callbackが正しいpathを戻すため目立たないが、表示文字がbackupと同じ状態でmodel側pathが変更されていると戻らない。OBSERVEとして固定し次ブロックで修正。
+- 入力742項目のconsoleが変更前後一致、両Release/検査build警告0/エラー0。検査初版のPlugin型衝突は明示aliasで修正してから実行。[B14-6-Result.json](refactoring/B14-6-Result.json)。配置なし。

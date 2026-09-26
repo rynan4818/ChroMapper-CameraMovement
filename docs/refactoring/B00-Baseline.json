@@ -1,0 +1,561 @@
+{
+  "Created": "2026-09-26T14:12:18.3967544+09:00",
+  "Branch": "refactor/cameramovement-incremental",
+  "CameraMovement": "e82b6d0b47160e64459771101fd1b6ba80351755",
+  "Core": "9e15ab3509d3793f4cac7fb5757ae2b389244875",
+  "ChroMapper": "0d67a67d9b6ee750c412660a43ce34aa889378ae",
+  "Python": "2258f2db4b9ed00759bc9d9c1b689ae495b156a6",
+  "DotNetSdk": "10.0.401",
+  "MSBuild": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\MSBuild\\Current\\Bin\\MSBuild.exe",
+  "UnityEditor": "C:\\Program Files\\Unity\\Hub\\Editor\\2021.3.45f2\\Editor\\Unity.exe",
+  "UnityProject": "C:\\Users\\Ryuichi\\.codex\\visualizations\\2026\\09\\23\\01a0ce09-66e7-7303-83ad-7c2d5a324228\\UnityInputValidation",
+  "Dependencies": [
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\0Harmony.dll",
+      "Bytes": 264192,
+      "SHA256": "6C898933B52149E8BCF6722305C7E4D94ADD47C9E53B364096F91721624C0877",
+      "FileVersion": "2.10.2.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\FileBrowser.dll",
+      "Bytes": 7680,
+      "SHA256": "80653140F29ECDFB0015FABFDAE8B67C2FE95911A381E3CD2333CB0C64EF5A86",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\Input.dll",
+      "Bytes": 502784,
+      "SHA256": "DC8402CF5C0809E93F7DD1CA85CAFBBAB77A6B42C6AD012A50CC10B5E83C7BAF",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\LiteNetLib.dll",
+      "Bytes": 98304,
+      "SHA256": "77B72E6128FF6622BBDFF25486B4D988035D66BBF660E1CB7CEE46557A52C61B",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\Main.dll",
+      "Bytes": 1117184,
+      "SHA256": "CD97B0056ECBB30170B494A1D733D0E143807F0B7B2DE0A5377DD8482C1FC3C7",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\netstandard.dll",
+      "Bytes": 90112,
+      "SHA256": "6AE62E082DC494A2433984177F60CA4DB5FAE69B1F360A8B33754172B310B8C5",
+      "FileVersion": "2.1.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\Newtonsoft.Json.dll",
+      "Bytes": 691712,
+      "SHA256": "A56146202232958F46BD6A28B5A7DA166AEA123EE0D646735A46E5C341DFBF1F",
+      "FileVersion": "13.0.2"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\Plugins.dll",
+      "Bytes": 118784,
+      "SHA256": "218C74FD695247E2084AC7D4D8E529482937A9B4C0CD1836A2A36A2F96C0EB9E",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\Unity.InputSystem.dll",
+      "Bytes": 1050624,
+      "SHA256": "FA06C843935957112EB19A1B9CFCAA63E3BA6AFC1D2CB50CE16B4036C8DBD45D",
+      "FileVersion": "1.7.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\Unity.Localization.dll",
+      "Bytes": 245760,
+      "SHA256": "969711D10358A14D7CE837263B3BFEECF7FBA27ABA940139A9827927A9F493F6",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\Unity.RenderPipelines.Universal.Runtime.dll",
+      "Bytes": 624128,
+      "SHA256": "D5FCB30A0850D0865AAAC12086D609B129137A1A9C0E8A325F69B7B81DCACF68",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\Unity.TextMeshPro.dll",
+      "Bytes": 370176,
+      "SHA256": "AE7CBE7120383CE494166D75E6FD1C07EDCC4CA3CD262BB3A9CBD98434DE6117",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.AnimationModule.dll",
+      "Bytes": 160440,
+      "SHA256": "A59D6647B943A70A654C0BFAC6408035FB2D2821B21666229855AC4012DBF857",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.AssetBundleModule.dll",
+      "Bytes": 31928,
+      "SHA256": "D5796D4E93E57B0FAE19F7D3CC9416311F20B792AA6F5A12E992357F33984BD3",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.AudioModule.dll",
+      "Bytes": 69304,
+      "SHA256": "BF7F8EF17298C0D409220016E2CBA54F76E489FAAEEA07A19CE8BBFFC789CC76",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.CoreModule.dll",
+      "Bytes": 1275576,
+      "SHA256": "385052E26A9CC73C79C9063B9A0F183C77D2445EE82EA6907C63D1CCE3CE03DB",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.dll",
+      "Bytes": 111288,
+      "SHA256": "CC3FB6CEDC9896900016F48A07D5960DA328ABCE2BA4CE7C3F1E52B94F43B521",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.ImageConversionModule.dll",
+      "Bytes": 22712,
+      "SHA256": "59B3A4F1293681D3D638E1D15B434ED841522CD7092FF017A01F356FA1BE4F88",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.IMGUIModule.dll",
+      "Bytes": 172216,
+      "SHA256": "8737F7DFA09E6FE3AC89B49FA4CA5189CF8262EF37D871E356249E0B462F9660",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.InputLegacyModule.dll",
+      "Bytes": 36024,
+      "SHA256": "F7BF7A828A91A4801BB80427218CBE5771B23D0BF3E127B89CC26EDFE9B18EDF",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.PhysicsModule.dll",
+      "Bytes": 113336,
+      "SHA256": "EFE84654A1EB19F313443A9E320E3B2EA49A35981AF50B78065018D7AEB17BBE",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.TextRenderingModule.dll",
+      "Bytes": 37560,
+      "SHA256": "AFF8923F13C55A845B914F04D6EF91BAA9DD5330FBEB2900973EDCC133EC79D8",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.UI.dll",
+      "Bytes": 247808,
+      "SHA256": "4CC24E93F7E481BD68B25F231FD1629A804D295D35247BED0A1106ADBB4DE244",
+      "FileVersion": "1.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.UIElementsModule.dll",
+      "Bytes": 1237688,
+      "SHA256": "560862A964E614543E95DF7F7D4A22343CBF66726186424A974F26E3236965E7",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.UIModule.dll",
+      "Bytes": 34488,
+      "SHA256": "D7D52CE82BA527A6860F61365A0B469BBACB9AAF9E4385CD729844778F92D84F",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.UnityWebRequestModule.dll",
+      "Bytes": 55480,
+      "SHA256": "53259B18A1622F985F8AF0F37C3F08C5BE3F4D20A15E670C158E98E9383CA67C",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.UnityWebRequestTextureModule.dll",
+      "Bytes": 20664,
+      "SHA256": "A29267CBA56A6B3FB5232C5BFB43FEF194166F2E6BB088459D08D60E38CD08E9",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\ChroMapper_Data\\Managed\\UnityEngine.VRModule.dll",
+      "Bytes": 25272,
+      "SHA256": "DD8620A9FD8D7908EA7EA2E06915A7BB9D72D0682E8FD3577DAE50087F818584",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "C:\\TOOL\\ChroMapper\\ChroMapper\\chromapper\\Plugins\\ChroMapper-CameraMovement.dll",
+      "Bytes": 2454016,
+      "SHA256": "3615FDE95A99470E8E58A6A2533403F55ECD716A411C44EF783923B92DFB6DFD",
+      "FileVersion": "1.14.1.4"
+    },
+    {
+      "Path": "C:\\Users\\Ryuichi\\.codex\\visualizations\\2026\\09\\23\\01a0ce09-66e7-7303-83ad-7c2d5a324228\\UnityInputValidation\\Assets\\Editor\\InputValidation.cs",
+      "Bytes": 3315,
+      "SHA256": "2134BA96E9DA5803ADE7A867A687F8278E44FED1F290B14FA5071FE736B50FBE",
+      "FileVersion": null
+    },
+    {
+      "Path": "C:\\Users\\Ryuichi\\.codex\\visualizations\\2026\\09\\23\\01a0ce09-66e7-7303-83ad-7c2d5a324228\\UnityInputValidation\\Assets\\TestFont.ttc",
+      "Bytes": 9527428,
+      "SHA256": "457B306F719A002F1D037B2A3942F2ABFA8A55D7BB109BF8950341A3129ADB46",
+      "FileVersion": null
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\build\\bin\\Release\\net48\\ChroMapper-CameraMovement.dll",
+      "Bytes": 1526272,
+      "SHA256": "9A6F952BAAE078B6E1E1F8C86F05409A23F16CC50ED3A59DFB1CD15BE51D2556",
+      "FileVersion": "1.14.1.4"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\build\\bin\\Release\\net48\\ScriptMapper.Core.dll",
+      "Bytes": 294912,
+      "SHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+      "FileVersion": "1.0.0.0"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\DLL\\FastSpringBone.dll",
+      "Bytes": 20992,
+      "SHA256": "2A3DFB80867E9B418FD65E69E3386F98B0CBE7540F1200D7400DE6EFD7A8809B",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\DLL\\MToon.dll",
+      "Bytes": 16896,
+      "SHA256": "CC779EB95783F8FEB553794AF49BE0A70BD0A346787A70C84585EAD08EAD7327",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\DLL\\UniGLTF.dll",
+      "Bytes": 312320,
+      "SHA256": "C50BED0C2C6D9C15E554F23ABB15C2F267246FF94B7B575211CF6AFB91254A6F",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\DLL\\UniHumanoid.dll",
+      "Bytes": 75264,
+      "SHA256": "D0505F0EEA7B58DC2DBAEFA8C1BC78C4A90B31A699457A9644E25BC2EC462603",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\DLL\\VRM.dll",
+      "Bytes": 154112,
+      "SHA256": "FDB450461E85BE51609C9B010E662676453AC223B755D3B523E7A5FDC3740DFA",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\DLL\\VRMShaders.GLTF.IO.Runtime.dll",
+      "Bytes": 35840,
+      "SHA256": "07C397E16BFD1F19BB29779A53B04BECB8FBF4283772ADC1468E67231B7444E6",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\DLL\\VRMShaders.GLTF.UniUnlit.Runtime.dll",
+      "Bytes": 6144,
+      "SHA256": "EBE05B44542EBB4995B211F00863358ACA9DE343FEEC36DC2E64113B29C8B084",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\DLL\\VRMShaders.VRM.IO.Runtime.dll",
+      "Bytes": 10240,
+      "SHA256": "28746ED33805B9EA4AF7CA24B0BE495885B8608D73358083FBE5095F2D8A273B",
+      "FileVersion": "0.0.0.0"
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\Resources\\commandpreview.shaders",
+      "Bytes": 18654,
+      "SHA256": "503EA1D4FD98C7C1B705E8F587BBB8984BF80F62D47C86616DD959B76FE0AAE7",
+      "FileVersion": null
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\Resources\\Icon.png",
+      "Bytes": 1050873,
+      "SHA256": "7787520BCA87B0B8B6A9B71F2F120A648628710FD92CF3F0CAE318D07190C72C",
+      "FileVersion": null
+    },
+    {
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\Resources\\vrmavatar.shaders",
+      "Bytes": 90096,
+      "SHA256": "178E6AD3F72561F6C41C528504C657BAF8F4BAECD6E1DD0DC27023A542E3FC79",
+      "FileVersion": null
+    }
+  ],
+  "MSBuildVersion": "18.10.1.42706",
+  "UnityVersion": "2021.3.45f2 (88f88f591b2e)",
+  "Results": [
+    {
+      "Name": "ScriptMapperRuntime",
+      "Mode": "NET48",
+      "Checks": 60,
+      "ExitCode": 0,
+      "Result": "PASS 60 runtime scenarios"
+    },
+    {
+      "Name": "ScriptMapperInputs",
+      "Mode": "Unity EditMode D3D11",
+      "Checks": 80,
+      "ExitCode": 0,
+      "Result": "PASS input/native checks=80"
+    },
+    {
+      "Name": "BookmarkNative",
+      "Mode": "Unity PlayMode D3D11",
+      "Checks": 29,
+      "ExitCode": 0,
+      "Result": "PASS bookmark native checks=29"
+    },
+    {
+      "Name": "CommandCheckNative",
+      "Mode": "Unity EditMode D3D11",
+      "Checks": 31063,
+      "ExitCode": 0,
+      "Result": "PASS command/native checks=31063"
+    },
+    {
+      "Name": "InputNative",
+      "Mode": "Unity PlayMode D3D11",
+      "Checks": 106,
+      "ExitCode": 0,
+      "Result": "PASS input native checks=106"
+    }
+  ],
+  "BuildResults": [
+    {
+      "Name": "SDK Release Rebuild",
+      "Result": "PASS",
+      "Warnings": 0,
+      "Errors": 0
+    },
+    {
+      "Name": "Legacy Release Rebuild default language",
+      "Result": "FAIL existing CS0136 BookmarkMenuUI.cs:173",
+      "Warnings": 0,
+      "Errors": 1
+    },
+    {
+      "Name": "Legacy Release Rebuild LangVersion=latest",
+      "Result": "PASS",
+      "Warnings": 0,
+      "Errors": 0
+    },
+    {
+      "Name": "Five test project builds",
+      "Result": "PASS",
+      "Warnings": 0,
+      "Errors": 0
+    },
+    {
+      "Name": "Package ILRepack and ZIP",
+      "Result": "PASS",
+      "Warnings": 0,
+      "Errors": 0
+    }
+  ],
+  "AssemblyMetadata": [
+    {
+      "Kind": "Sdk",
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\build\\bin\\Release\\net48\\ChroMapper-CameraMovement.dll",
+      "SHA256": "9A6F952BAAE078B6E1E1F8C86F05409A23F16CC50ED3A59DFB1CD15BE51D2556",
+      "Assembly": "ChroMapper-CameraMovement, Version=1.14.1.4, Culture=neutral, PublicKeyToken=null",
+      "Types": 92,
+      "Resources": [
+        "ChroMapper_CameraMovement.Resources.commandpreview.shaders",
+        "ChroMapper_CameraMovement.Resources.Icon.png",
+        "ChroMapper_CameraMovement.Resources.vrmavatar.shaders"
+      ],
+      "References": [
+        "0Harmony, Version=2.10.2.0, Culture=neutral, PublicKeyToken=null",
+        "FileBrowser, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Input, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "LiteNetLib, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Main, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed",
+        "Plugins, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "ScriptMapper.Core, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "System, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "System.Core, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "System.IO.Compression, Version=4.2.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "UniGLTF, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Unity.InputSystem, Version=1.7.0.0, Culture=neutral, PublicKeyToken=null",
+        "Unity.RenderPipelines.Universal.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.AnimationModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.AssetBundleModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.ImageConversionModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.IMGUIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.InputLegacyModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.PhysicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.UI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.UIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.UnityWebRequestModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "VRM, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "VRMShaders.GLTF.IO.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"
+      ]
+    },
+    {
+      "Kind": "Legacy",
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\ChroMapper-CameraMovement\\bin\\Release\\ChroMapper-CameraMovement.dll",
+      "SHA256": "D9F8E5F2DB78C6107B8E8E97ED6689AA0A2D1791F4512B4E24C86D24BEA0EB86",
+      "Assembly": "ChroMapper-CameraMovement, Version=1.14.1.4, Culture=neutral, PublicKeyToken=null",
+      "Types": 92,
+      "Resources": [
+        "ChroMapper_CameraMovement.Resources.commandpreview.shaders",
+        "ChroMapper_CameraMovement.Resources.Icon.png",
+        "ChroMapper_CameraMovement.Resources.vrmavatar.shaders"
+      ],
+      "References": [
+        "0Harmony, Version=2.10.2.0, Culture=neutral, PublicKeyToken=null",
+        "FileBrowser, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Input, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "LiteNetLib, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Main, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed",
+        "Plugins, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "ScriptMapper.Core, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "System, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "System.Core, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "System.IO.Compression, Version=4.2.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "UniGLTF, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Unity.InputSystem, Version=1.7.0.0, Culture=neutral, PublicKeyToken=null",
+        "Unity.RenderPipelines.Universal.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.AnimationModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.AssetBundleModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.ImageConversionModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.IMGUIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.InputLegacyModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.PhysicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.UI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.UIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.UnityWebRequestModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "VRM, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "VRMShaders.GLTF.IO.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"
+      ]
+    },
+    {
+      "Kind": "Package",
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\artifacts\\refactoring\\B00-20260926\\package\\Plugins\\ChroMapper-CameraMovement.dll",
+      "SHA256": "4CC718D960F997E87F1B12552D82F075D048CD463F91ACB8AA768D6CAA80612B",
+      "Assembly": "ChroMapper-CameraMovement, Version=1.14.1.4, Culture=neutral, PublicKeyToken=null",
+      "Types": 567,
+      "Resources": [
+        "ChroMapper_CameraMovement.Resources.commandpreview.shaders",
+        "ChroMapper_CameraMovement.Resources.Icon.png",
+        "ChroMapper_CameraMovement.Resources.vrmavatar.shaders",
+        "ILRepack.List",
+        "ScriptMapper.Core.Resources.shake_data.json"
+      ],
+      "References": [
+        "0Harmony, Version=2.10.2.0, Culture=neutral, PublicKeyToken=null",
+        "FileBrowser, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Input, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "LiteNetLib, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Main, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "netstandard, Version=2.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51",
+        "Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed",
+        "Plugins, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "System, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "System.Core, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "System.IO.Compression, Version=4.2.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "System.Numerics, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "System.Numerics.Vectors, Version=4.1.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+        "Unity.InputSystem, Version=1.7.0.0, Culture=neutral, PublicKeyToken=null",
+        "Unity.RenderPipelines.Universal.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.AnimationModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.AssetBundleModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.ImageConversionModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.IMGUIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.InputLegacyModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.PhysicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.UI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.UIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine.UnityWebRequestModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"
+      ]
+    }
+  ],
+  "EvidenceDirectory": "artifacts/refactoring/B00-20260926",
+  "VerificationBoundary": [
+    "Native tests load unmerged SDK DLL",
+    "Package metadata inspected; no live ChroMapper load",
+    "No ChroMapper launch, UI operation, or deployment",
+    "Core Regression and SnapshotRegression deferred to B07/B08"
+  ],
+  "EnvironmentDiagnostics": [
+    "Legacy default language CS0136; LangVersion=latest succeeds without source changes",
+    "Unity license client startup diagnostics followed by successful license update",
+    "PlayMode transition reports Unrecognized InputUpdateType: Editor; test completion and UI error check pass"
+  ],
+  "ImageHashes": [
+    {
+      "Path": "validation-CommandCheckNative/preview-range.png",
+      "SHA256": "EE990C53B124517AD909611D0AF481E43A0B1C85977B3CF9A6B243580163CCCF"
+    },
+    {
+      "Path": "validation-InputNative/keybind-details.png",
+      "SHA256": "E9FED32853F13316903D929159E4437A436C20441093161A85D8D43A44D6C607"
+    },
+    {
+      "Path": "validation-InputNative/keybind-panel.png",
+      "SHA256": "E658A31FA5F9E00AAD7E9BB10E0D682CFE934BFB72C5619952884A5A347CA197"
+    },
+    {
+      "Path": "validation-InputNative/mapping-details.png",
+      "SHA256": "709EE1130F39F4616021C98E029DF4BF6C2F7009D2147DD087895DE8A46E4139"
+    },
+    {
+      "Path": "validation-InputNative/mapping-panel.png",
+      "SHA256": "BA15442129895CA11447B5C9B465379ECFF4B41134962AA4129AC8694C2C90C6"
+    }
+  ],
+  "TestAssemblies": [
+    {
+      "Name": "ScriptMapperRuntime",
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\tests\\ScriptMapperRuntime\\bin\\Release\\net48\\ScriptMapperRuntime.exe",
+      "SHA256": "32246AF90379E243D068C7CC27C1CE6C33DD7F290AC8F5915F4C7B97F58FB8FA"
+    },
+    {
+      "Name": "ScriptMapperInputs",
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\tests\\ScriptMapperInputs\\bin\\Release\\net48\\ScriptMapperInputs.exe",
+      "SHA256": "B8E9E75ABCAA803BC32BB2DCDC1D992C858E97DF765FE0EA29588FFB31147FC7"
+    },
+    {
+      "Name": "BookmarkNative",
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\tests\\BookmarkNative\\bin\\Release\\net48\\BookmarkNative.exe",
+      "SHA256": "DA8C01AEC1C4883D4AED7EE52734B81C806F74A8654B7DE2E3A89F0357D14643"
+    },
+    {
+      "Name": "CommandCheckNative",
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\tests\\CommandCheckNative\\bin\\Release\\net48\\CommandCheckNative.exe",
+      "SHA256": "15A84B420BC764C6991BFBD0BA675F64F6AB24AED04241FC81AD242ACE7D9457"
+    },
+    {
+      "Name": "InputNative",
+      "Path": "D:\\PROGRAM\\C#\\ScriptMapper\\ChroMapper-CameraMovement\\tests\\InputNative\\bin\\Release\\net48\\InputNative.exe",
+      "SHA256": "A0A10CFA5AF94FD42D6E5E883E9E7932A0664081B3F9105392428A6C87E11E28"
+    }
+  ],
+  "IsolatedProjectLibraries": [
+    {
+      "Name": "Input.dll",
+      "SHA256": "DC8402CF5C0809E93F7DD1CA85CAFBBAB77A6B42C6AD012A50CC10B5E83C7BAF",
+      "MatchesHost": true
+    },
+    {
+      "Name": "Unity.InputSystem.dll",
+      "SHA256": "FA06C843935957112EB19A1B9CFCAA63E3BA6AFC1D2CB50CE16B4036C8DBD45D",
+      "MatchesHost": true
+    },
+    {
+      "Name": "UnityEngine.UI.dll",
+      "SHA256": "4CC24E93F7E481BD68B25F231FD1629A804D295D35247BED0A1106ADBB4DE244",
+      "MatchesHost": true
+    },
+    {
+      "Name": "Unity.TextMeshPro.dll",
+      "SHA256": "AE7CBE7120383CE494166D75E6FD1C07EDCC4CA3CD262BB3A9CBD98434DE6117",
+      "MatchesHost": true
+    }
+  ]
+}

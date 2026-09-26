@@ -173,3 +173,17 @@ UI.AddTextInputから、選択・選択解除・編集終了とfocusMoveListへ�
 - UI.cs全体の入力状態・終了処理は未完了。B04 / B19で扱う。Bookmark本体・エディターの責務も各担当ブロックに残す。
 
 次は **B02-1 — Optionsの保存モデルと読み書き境界の分離**。既存ファイル形式と不正値の処理を変更前に検査する。
+
+## B02-1 — Optionsの読み書き境界を分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB01-3のコミット`c84f5d6`。
+
+Optionsは公開フィールド・既定値・singleton・既存のSettingLoad/SettingSave入口を保持し、ファイル読込とJSON変換をinternal OptionsPersistenceへ移した。旧形式csprojにも新規ソースを登録した。公開instance fieldの列挙順、全値をJSON文字列で保存する形式、CurrentCultureでの数値変換、不正項目だけを既定値にする処理、I/O例外と親directory未作成の動作を維持する。異なる失敗方針を持つMovement設定との統合はしない。
+
+変更前にOptionsPersistenceChecksを追加し、公開API経由で一意temp directoryだけを使用する。Unity/Monoでreadonlyパスを差し替え、reflectionと通常読取を確認し、sentinelを製品readerで取得できた場合だけwriter検査へ進む。finallyでパス・singleton・Culture・ログ購読を復元する。実際の設定ファイルをfixtureとして使わない。
+
+49項目を追加し、変更前後ともCommandCheckNative **31,158項目成功**。欠損、未知/不正/null/コンテナ、JSONルート、parse失敗、read/write lock、保存前のnull例外、親directoryなし、全field schema、文字列escape、en-US/de-DE往復を確認した。意図したfield変換エラー4件は期待ログとして識別し、それ以外のError/Exceptionは失敗扱いにする。
+
+新旧Release（旧形式はLangVersion=latest）とテストのビルドは警告0・エラー0。Core DLLはB00と同一。詳細は [B02-1-Result.json](refactoring/B02-1-Result.json)、ログは `artifacts/refactoring/B02-1-20260926/{before,after}`。今回の製品差分は入出力移動だけなので、他の検査系統の再実行は行わない。実ChroMapperの操作・設定変更・配置は行っていない。
+
+次は **B02-2 — MovementPlayerOptionsの読み書き境界**。不正値で全設定が初期化され、その後のfieldは反映される既存動作を別に固定する。

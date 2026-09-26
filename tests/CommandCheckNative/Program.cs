@@ -24,6 +24,7 @@ class Program
         try {
             typeof(Options).GetField("instance", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, new Options());
             PreviewRangeUiChecks.OutputDirectory = args.FirstOrDefault();
+            OptionsPersistenceChecks.Run(Check, Scratch);
             foreach (int version in new[] { 2, 3, 4 }) { Setup(version); LinkedEventChecks(); HostChecks(version); PreviewRanges(); }
             Setup(3); Diagnostics(); ContextCommands(); Scheduling(); CameraIsolation(); UiChecks.Run(Check);
             Console.WriteLine("PASS command/native checks=" + checks); return 0;

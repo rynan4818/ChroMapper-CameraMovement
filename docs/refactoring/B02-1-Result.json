@@ -1,0 +1,33 @@
+{
+  "Block": "B02-1",
+  "Date": "2026-09-26T15:02:08.4791947+09:00",
+  "BaselineCommit": "c84f5d6eeff96cf399f4023f7039a93878e6c6ce",
+  "ProductFiles": [
+    "Configuration/Options.cs",
+    "Configuration/OptionsPersistence.cs",
+    "ChroMapper-CameraMovement.csproj"
+  ],
+  "SDKBuild": "PASS 0 warnings 0 errors",
+  "LegacyBuild": "PASS 0 warnings 0 errors; LangVersion=latest",
+  "TestBuild": "CommandCheckNative: PASS 0 warnings 0 errors",
+  "Results": [
+    {
+      "Phase": "before",
+      "Result": "PASS command/native checks=31158",
+      "ExpectedConversionErrors": 4
+    },
+    {
+      "Phase": "after",
+      "Result": "PASS command/native checks=31158",
+      "ExpectedConversionErrors": 4
+    }
+  ],
+  "AddedOptionsChecks": 49,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B02-1-20260926",
+  "ValidationBoundary": [
+    "Public load/save facade; unique temporary settings file in isolated Unity",
+    "Readonly path redirection must be proved by reader before writer runs; fixture restores path, singleton and culture",
+    "No real settings, ChroMapper operation, deployment or package rebuild"
+  ]
+}

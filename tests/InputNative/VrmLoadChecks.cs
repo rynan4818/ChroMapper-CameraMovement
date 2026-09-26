@@ -72,6 +72,39 @@ internal static class VrmLoadChecks
             var recovered=Model();Task recovery=loader.LoadModelAsync(p=>Task.FromResult(recovered));
             while(!recovery.IsCompleted)yield return null;
             Check(!recovery.IsFaulted&&VRMAvatarController.avatar==recovered&&!VRMAvatarController.loadActive,"retry after apply failure succeeds");
+            calls.Clear();
+            var replaced=new TaskCompletionSource<RuntimeGltfInstance>();
+            Task replacedTask=loader.LoadModelAsync(p=>replaced.Task);
+            Options.Instance.avatarFileName=path+".changed";
+            var stale=Model();replaced.SetResult(stale);
+            while(!replacedTask.IsCompleted)yield return null;
+            Check(!replacedTask.IsFaulted&&VRMAvatarController.avatar==null&&calls.Count==0&&!VRMAvatarController.loadActive,
+                "changed path cannot apply old result");
+            yield return null;Check(stale==null,"changed-path result destroyed");
+            Options.Instance.avatarFileName=path;
+            void Cancel(VRMAvatarController target)=>typeof(VRMAvatarController).GetMethod("CancelPendingLoad",flags).Invoke(target,null);
+            var pending=new TaskCompletionSource<RuntimeGltfInstance>();
+            Task canceled=loader.LoadModelAsync(p=>pending.Task);
+            var nextLoader=new VRMAvatarController();Cancel(nextLoader);
+            Check(VRMAvatarController.loadActive,"another owner cannot cancel pending load");
+            Cancel(loader);Cancel(loader);
+            Check(!VRMAvatarController.loadActive,"owner cancel releases busy and is repeatable");
+            var nextCompletion=new TaskCompletionSource<RuntimeGltfInstance>();
+            Task nextTask=nextLoader.LoadModelAsync(p=>nextCompletion.Task);
+            var late=Model();pending.SetResult(late);
+            while(!canceled.IsCompleted)yield return null;
+            Check(!canceled.IsFaulted&&VRMAvatarController.loadActive&&VRMAvatarController.avatar==null,"old completion preserves next request busy");
+            yield return null;Check(late==null,"canceled late model destroyed");
+            var next=Model();nextCompletion.SetResult(next);
+            while(!nextTask.IsCompleted)yield return null;
+            Check(!nextTask.IsFaulted&&!VRMAvatarController.loadActive&&VRMAvatarController.avatar==next,"next owner can apply");
+            var oldFailure=new TaskCompletionSource<RuntimeGltfInstance>();
+            Task oldTask=nextLoader.LoadModelAsync(p=>oldFailure.Task);Cancel(nextLoader);
+            var last=Model();Task latest=loader.LoadModelAsync(p=>Task.FromResult(last));
+            while(!latest.IsCompleted)yield return null;
+            oldFailure.SetException(new IOException("expected obsolete failure"));
+            while(!oldTask.IsCompleted)yield return null;
+            Check(!oldTask.IsFaulted&&VRMAvatarController.avatar==last&&!VRMAvatarController.loadActive,"obsolete failure preserves newer model");
             Console.WriteLine("PASS VRM load checks="+count);
         }
         finally

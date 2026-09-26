@@ -651,3 +651,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 正常期待に変更した検査は修正前に失敗（`before`）。修正後は専用12項目成功し、次frameでのmodel破棄と再試行成功まで確認した。
 - CommandCheckNative 31,390項目consoleはB13-2後と一致。両Releaseと関連検査build警告0/エラー0。[B13-3-Result.json](refactoring/B13-3-Result.json)。
 - 外部VRM reader/mesh/option適用は制御された境界。実ファイルのdecodeや実画面ではない。次はシーン終了と遅延完了の所有関係。配置なし。
+
+
+## B13-4: VRM遅延結果の所有と取消（2026-09-27）
+
+- 読込開始時にpathと要求tokenを保存。別pathへ変更された結果/取消済み要求のmodelはDestroyし、共有avatarへ反映しない。読込ownerだけが自分の要求を取消でき、古い成功/失敗/finallyが後続要求のbusy/modelを変更しない。
+- ShutdownPluginRuntimeState/OnDestroyの先頭からVRMのCancelPendingLoadを呼ぶ。外部readerの実行自体は中断できず、到着した結果の破棄で安全性を確保する。
+- 選択変更の正常期待は修正前に失敗。修正後は専用20項目成功（反映失敗後再試行を含む）。他owner取消、二重取消、旧結果が新要求読込中に完了、旧reader失敗が新model反映後に完了、次frameの破棄を検査。
+- 31,390/733の既存検査console一致、両Release/関連検査警告0/エラー0。[B13-4-Result.json](refactoring/B13-4-Result.json)。
+- 完全なscene teardown、通常assetbundle、実VRM decode/mesh表示はこの検査の範囲外。取消の全シーン所有関係はB19でも再確認する。配置なし。

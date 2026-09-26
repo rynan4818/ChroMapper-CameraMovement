@@ -34,52 +34,83 @@ namespace ChroMapper_CameraMovement.Controller
             return VrmUtility.LoadAsync(path, new RuntimeOnlyAwaitCaller(), materialCallback);
         }
 
+        private static object activeRequest;
+        private object pendingRequest;
+
+        internal void CancelPendingLoad()
+        {
+            if (pendingRequest == null)
+                return;
+            if (ReferenceEquals(activeRequest, pendingRequest))
+            {
+                activeRequest = null;
+                loadActive = false;
+            }
+            pendingRequest = null;
+        }
+
         internal async Task LoadModelAsync(Func<string, Task<RuntimeGltfInstance>> loadModel)
         {
             if (loadActive)
                 return;
-            if (!File.Exists(Options.Instance.avatarFileName))
+            string path = Options.Instance.avatarFileName;
+            if (!File.Exists(path))
             {
                 Debug.LogError("Avatar File ERR!");
                 return;
             }
+            var request = new object();
+            activeRequest = pendingRequest = request;
             loadActive = true;
-            if (avatar != null)
-            {
-                GameObject.Destroy(avatar.gameObject);
-                avatar = null;
-            }
             try
             {
-                avatar = await loadModel(Options.Instance.avatarFileName);
-            }
-            catch
-            {
-                Debug.LogWarning("VRM Avatar Load Error!");
                 if (avatar != null)
                 {
                     GameObject.Destroy(avatar.gameObject);
                     avatar = null;
                 }
-                loadActive = false;
-                return;
-            }
-            try
-            {
-                ApplyLoadedModel();
-            }
-            catch
-            {
-                if (avatar != null)
-                    GameObject.Destroy(avatar.gameObject);
-                avatar = null;
-                throw;
+                RuntimeGltfInstance loaded;
+                try
+                {
+                    loaded = await loadModel(path);
+                }
+                catch
+                {
+                    Debug.LogWarning("VRM Avatar Load Error!");
+                    return;
+                }
+                if (!ReferenceEquals(activeRequest, request) ||
+                    !string.Equals(path, Options.Instance.avatarFileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (loaded != null)
+                        GameObject.Destroy(loaded.gameObject);
+                    return;
+                }
+                avatar = loaded;
+                try
+                {
+                    ApplyLoadedModel();
+                }
+                catch
+                {
+                    if (avatar != null)
+                        GameObject.Destroy(avatar.gameObject);
+                    avatar = null;
+                    throw;
+                }
             }
             finally
             {
-                loadActive = false;
+                if (ReferenceEquals(activeRequest, request))
+                {
+                    activeRequest = null;
+                    loadActive = false;
+                }
+                if (ReferenceEquals(pendingRequest, request))
+                    pendingRequest = null;
             }
         }
+
 
         private static void ApplyLoadedModel()
         {

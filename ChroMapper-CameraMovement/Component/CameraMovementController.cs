@@ -679,6 +679,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void ShutdownPluginRuntimeState(bool disposeActions)
         {
+            vrmAvatarController?.CancelPendingLoad();
             UI._inputSettingsMenu?.Shutdown();
             if (disposeActions) BookmarkShortcuts.Dispose(); else BookmarkShortcuts.Suspend();
             ScriptMapperController.Instance.Shutdown();
@@ -1166,6 +1167,7 @@ namespace ChroMapper_CameraMovement.Component
 
         private void OnDestroy()
         {
+            vrmAvatarController?.CancelPendingLoad();
             oscController.Disconnect();
             _bookmarkController?.OnDestroy();
             SpectrogramSideSwapper_SwapSidesPatch.OnSwapSides -= WaveFormOffset;

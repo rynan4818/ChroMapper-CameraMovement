@@ -21,6 +21,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         public string _saberFileNameBackup;
         public bool _setDefaultSaber;
         public float _playersPlaceBackup;
+        private bool saberEnabledBackup;
 
         public void settingBackup()
         {
@@ -31,7 +32,8 @@ namespace ChroMapper_CameraMovement.UserInterface
                _saberFileNameBackup = CameraMovementController.movementPlayerOptions.saberFileName;
             _movementFileInputText.InputField.text = _movementFileNameBackup;
             _saberFileInputText.InputField.text = _saberFileNameBackup;
-            _saberEnabledCheck.isOn = CameraMovementController.movementPlayerOptions.saberEnabled;
+            saberEnabledBackup = CameraMovementController.movementPlayerOptions.saberEnabled;
+            _saberEnabledCheck.isOn = saberEnabledBackup;
             _playersPlaceBackup = CameraMovementController.movementPlayerOptions.playersPlaceOffset;
             _playersPlaceOffsetCheck.InputField.text = _playersPlaceBackup.ToString();
         }
@@ -42,7 +44,9 @@ namespace ChroMapper_CameraMovement.UserInterface
         }
         private void CancelEditing()
         {
-            CameraMovementController.movementPlayerOptions.saberFileName = _movementFileNameBackup;
+            CameraMovementController.movementPlayerOptions.movementFileName = _movementFileNameBackup;
+            CameraMovementController.movementPlayerOptions.saberEnabled = saberEnabledBackup;
+            _saberEnabledCheck.isOn = saberEnabledBackup;
             _movementFileInputText.InputField.text = _movementFileNameBackup;
             CameraMovementController.movementPlayerOptions.saberFileName = _saberFileNameBackup;
             _saberFileInputText.InputField.text = _saberFileNameBackup;

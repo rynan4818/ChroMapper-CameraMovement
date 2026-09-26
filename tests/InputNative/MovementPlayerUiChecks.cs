@@ -47,11 +47,10 @@ internal static class MovementPlayerUiChecks
             Assert(CameraMovementController.movementPlayerOptions.movementFileName=="before.mvrec"&&CameraMovementController.movementPlayerOptions.saberFileName=="before.saber"&&
                 CameraMovementController.movementPlayerOptions.playersPlaceOffset==3&&place.transform.position.y==8,"ordinary text changes restore via callbacks");
             Assert(!menu._movementPlayerMenu.activeSelf&&!menu._setDefaultSaber&&!menu._setDefaultSaberCheck.isOn,"cancel closes and clears default choice");
-            Assert(!CameraMovementController.movementPlayerOptions.saberEnabled,"OBSERVE cancel leaves edited saber enable");
+            Assert(CameraMovementController.movementPlayerOptions.saberEnabled&&menu._saberEnabledCheck.isOn,"cancel restores Saber Enabled");
             menu._movementPlayerMenu.SetActive(true);
             CameraMovementController.movementPlayerOptions.movementFileName="model-only.mvrec";Click("Cancel");
-            Assert(CameraMovementController.movementPlayerOptions.movementFileName=="model-only.mvrec","OBSERVE unchanged text masks wrong cancel assignment");
-            Console.WriteLine("OBSERVE Movement UI Cancel: unchanged text keeps model-only path; Saber Enabled remains edited");
+            Assert(CameraMovementController.movementPlayerOptions.movementFileName=="before.mvrec","cancel restores model even when text is unchanged");
             calls.Clear();Click("Save");
             Assert(string.Join(",",calls)=="MovementPlayerOptions,Options","save order through real button");
             menu._movementPlayerMenu.SetActive(true);menu._saberFileInputText.InputField.text="selected.saber";menu._setDefaultSaberCheck.isOn=true;

@@ -732,3 +732,12 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 実UI部品のonValueChangedとボタン経由で9項目追加。通常編集→Cancelのpath/offset/PlayersPlace復元、SaveのMovementPlayerOptions→Options順、Openのdefault SaberとReload1回、Close状態を検査。保存とReload境界だけspyで実設定に書かない。
 - 既存不整合を再現: CancelがSaber Enabledを復元しない。またmovement backupの代入先がsaberFileNameで、通常はInputField.text変更callbackが正しいpathを戻すため目立たないが、表示文字がbackupと同じ状態でmodel側pathが変更されていると戻らない。OBSERVEとして固定し次ブロックで修正。
 - 入力742項目のconsoleが変更前後一致、両Release/検査build警告0/エラー0。検査初版のPlugin型衝突は明示aliasで修正してから実行。[B14-6-Result.json](refactoring/B14-6-Result.json)。配置なし。
+
+
+## B14-7: Cancel復元の修正とB14到達点（2026-09-27）
+
+- Cancelのmovement backup代入先をmovementFileNameに修正。Saber EnabledはsettingBackupで開始値を保存し、Cancelでmodelとcheckboxの両方へ復元する。Save/Openの作用順は変更しない。
+- B14-6のOBSERVEを正常期待に変更し、旧コードでSaber Enabled復元の失敗を確認。修正後InputNative 742項目成功、表示文字が変わらない場合のmodel-only pathも復元。Recorder41項目はB14-5後とconsole一致。
+- 両Release/関連テストbuild警告0/エラー0。[B14-7-Result.json](refactoring/B14-7-Result.json)。
+- B14ではbinary解析、Transform対応付け、時刻進行、UI編集境界を整理。単独model、失敗/空/短い/途中切れデータ、Cancelの既存不具合を個別コミットで修正した。scene離脱・model交換中のawait結果反映とControllerのloading flagはB19の所有関係整理へ残す。
+- 実ChroMapper操作/設定書込/配置なし。次はB15のNaluluna/BlendShape。

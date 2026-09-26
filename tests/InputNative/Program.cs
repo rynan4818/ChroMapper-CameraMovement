@@ -294,6 +294,7 @@ internal static class Program
         ExpandRow(panel, canvas, "keybind-details.png");
         panel.Shutdown(); Check(!CoreInputPolicy.Capturing && !panel.IsOpen, "shutdown releases capture and panel");
         UI._inputSettingsMenu = null;
+        InputSettingsApplyChecks.Run(Check, output, Tap);
         BookmarkDispatch();
         Application.logMessageReceived -= onLog; Check(errors == 0, "UI logs no errors: " + errors);
     }

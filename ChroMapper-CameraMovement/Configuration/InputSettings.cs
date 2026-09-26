@@ -67,8 +67,13 @@ namespace ChroMapper_CameraMovement.Configuration
 
         internal static bool Apply(InputSettings draft, out string error)
         {
+            return Apply(draft, FilePath, out error);
+        }
+
+        internal static bool Apply(InputSettings draft, string path, out string error)
+        {
             var replacement = draft.Copy();
-            if (!replacement.Save(FilePath, out error)) return false;
+            if (!replacement.Save(path, out error)) return false;
             current = replacement;
             CameraInputBindings.Reapply();
             UIRefresh();

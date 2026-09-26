@@ -217,3 +217,17 @@ JSONのVersion/Bindings rootによる全体エラー、個別binding/ruleのfall
 新旧Release（旧形式はLangVersion=latest）とテストのビルドは警告0・エラー0。CoreはB00と同じhash。ログは `artifacts/refactoring/B02-3-20260926/{before,after}`、要約は [B02-3-Result.json](refactoring/B02-3-Result.json)。実アプリ操作・配置は行っていない。
 
 次は **B02-4 — 設定Applyの保存境界を検査可能にする**。保存先を渡すinternal overloadを設け、既存入口・成功時の反映順序は維持する。実設定を使わず、失敗時のcurrent・キー・表示の不変を確認する。
+
+## B02-4 — 設定Applyの保存先境界を検査可能にする（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB02-3のコミット`7e9fa38`。B02の設定責務整理は完了。
+
+既存Apply(draft, out error)からFilePathを渡すinternal overloadを追加した。元の7行の反映処理は、保存先引数以外を維持する。外部呼出側・UIは変更しない。既定保存先FilePathの読取は既存入口でCopy前に行う形となるため、パス取得自体の例外とCopy失敗が同時に起きる場合まで評価順が同一とは扱わない。保存・current・キー・UI反映の順序は保持する。短いApply全体をサービス階層へ分けず、Copy→保存成功→current交換→Reapply→UIRefreshという順序を一か所で追えるように残す。
+
+InputSettingsApplyChecksを追加し、InputNativeは **178→207項目成功**。有効draftを既存directoryへ保存して失敗させ、currentの参照と値、draft、キー割当、有効状態、load warning、3画面のlabelが不変であることを確認。成功時は保存完了・current交換がReapplyより先で、Reapply→UIRefreshが各1回、実F9からCtrl+F8への切替、Main/Preview/Bookmark表示更新、draftのdeep copyを確認した。Harmony観測は原処理を実行し、fixtureはaction登録・global設定・UI参照をfinallyで復元する。
+
+新旧Release（旧形式はLangVersion=latest）は警告0・エラー0。最初の追加テストのビルドでは同名Pluginの参照違いがあり、完全修飾名へ修正後、テストビルドも警告0・エラー0。最終ログは `artifacts/refactoring/B02-4-20260926/after-fixture-fix`、製品buildは同じ親directoryの`after`。詳細は [B02-4-Result.json](refactoring/B02-4-Result.json)。
+
+保証するのは保存失敗時の非反映であり、保存成功後にReapply/UIが例外を出した場合のrollbackは既存同様に実装しない。実persistentDataPathはfixture対象外。実アプリ操作・配置は未実施。
+
+次は **B03 — キー設定の表示とcapture**。まず表示文字列の互換検査、次にcaptureの解放・取消・非表示時処理を小さく検査・整理する。

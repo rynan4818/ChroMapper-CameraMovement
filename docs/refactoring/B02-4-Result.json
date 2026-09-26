@@ -1,0 +1,21 @@
+{
+  "Block": "B02-4",
+  "Date": "2026-09-26T15:16:35.0631904+09:00",
+  "BaselineCommit": "7e9fa38b0c806c92f001ad927310f660dfcc498e",
+  "SDKBuild": "PASS 0 warnings 0 errors",
+  "LegacyBuild": "PASS 0 warnings 0 errors; LangVersion=latest",
+  "TestBuild": "InputNative: PASS 0 warnings 0 errors after fixture type qualification",
+  "BaselineInputNativeChecks": 178,
+  "Final": "PASS input native checks=207",
+  "AddedApplyChecks": 29,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B02-4-20260926",
+  "FixtureBuildCorrection": "Test resolved global ChroMapper Plugin instead of CameraMovement Plugin; qualified the product type. No product correction.",
+  "ValidationBoundary": [
+    "Production Apply entry still resolves FilePath; new internal overload receives an explicit scratch path",
+    "Save failure and real input/label refresh exercised in isolated Unity",
+    "Post-save callback failures still propagate; no new rollback behavior",
+    "No ChroMapper operation, deployment or package rebuild"
+  ],
+  "PathResolutionNote": "The default FilePath is now evaluated in the forwarding entry before Copy. Save/current/reapply/UI order is preserved; simultaneous path getter and Copy exceptions are not claimed equivalent."
+}

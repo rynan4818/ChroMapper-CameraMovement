@@ -286,6 +286,7 @@ internal static class Program
         InputSystem.Update(); InputState.Change(mouse, new MouseState().WithButton(MouseButton.Right), InputUpdateType.Dynamic); Call(panel, "CaptureTick");
         InputSystem.Update(); InputState.Change(mouse, new MouseState(), InputUpdateType.Dynamic); Call(panel, "CaptureTick");
         Check(draft.Binding("splineDrag").Key == "<Mouse>/rightButton", "UI captures mouse button");
+        InputSettingsRowChecks.Run(Check, panel);
         panel.Close(); Check(!panel.IsOpen, "cancel closes panel");
         panel.Open(true); Check(panel.Root.GetComponentsInChildren<Toggle>().Length > 250, "native per-action rule rows");
         Check(panel.Root.GetComponentsInChildren<Toggle>().All(t => t.graphic.gameObject.activeSelf == t.isOn), "checkbox marks visibly match initial rule values");

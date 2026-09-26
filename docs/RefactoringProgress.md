@@ -259,3 +259,22 @@ InputCaptureChecksの39項目を追加し、変更前後ともInputNative **396�
 B03-2のコミット`8cf2439`を起点に、製品変更とは別の文書ブロックとして [DevelopmentGuide.md](DevelopmentGuide.md) を追加し、READMEの開発者情報からリンクした。機能8区分の入口・責務・関連検査、B02の保存/失敗方針の相違、ファイル移動時のcsproj・ソースリンク検査、実行検証の境界をまとめた。既存の承認済み作業範囲を変更する規則は追加しない。
 
 文書内の相対リンク55件が存在することと差分を確認した。コード・build・実行結果は変更しないため、テストは再実行していない。B20の最終文書/資産レビュー全体は未完了。次の製品ブロックは予定どおりB03-3。
+
+## B03-3 — 設定行の説明文を描画から分離（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はD01のコミット`7a3ab9c`（製品はB03-2と同じ）。B03のキー設定UI整理は完了。
+
+ShortcutRow内の詳細文字列生成をprivate static BuildShortcutDetailsへ移した。4種の入力制限説明、100/1000ステップの参照キー、競合表示の改行は維持し、描画・高さ計算・イベント登録は元の場所へ残した。
+
+実UIを操作するInputSettingsRowChecksの38項目を追加し、変更前後ともInputNative **434項目成功**。limitとscope、100/1000説明のdraft追従、Clear/Reset/Reset All、表示キーを含む検索とカテゴリ、展開状態・scroll・重なり、Normal/Camera個別toggle、検索に隠れた行も含むカテゴリBulk、他カテゴリ保護、current/draft非共有を確認した。fixtureは元のパネル・設定状態をfinallyで復元する。
+
+新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。別担当レビューも指摘なし。CoreはB00と同一hash。詳細は [B03-3-Result.json](refactoring/B03-3-Result.json)、ログは `artifacts/refactoring/B03-3-20260926/{before,after}`。実アプリ操作・配置は未実施。
+
+### B03で現状維持とした責務
+
+- captureの状態とglobal抑制・UI更新はMenuが一貫して所有する。押下候補のみ分け、汎用の状態機械やイベント仲介を増やさない。
+- ShortcutRowとCoreRowは編集モデル・状態表示・操作可否が異なる。共通の行factoryへ統合しない。
+- ApplyはB02で保存失敗・成功順・deep copy・3画面反映を検査した短い入口を維持する。
+- Mainは実測幅、Previewは表示長、Bookmarkは常設4キーというlabel方針の差を残す。今回の検査は短い表示の更新を含むが、各境界幅の実機確認までは証明しない。入力/表示の手動確認はB06後にまとめる。
+
+次は **B04-1 — 入力要求の所有者別キュー登録と送信の分離**。本体・他プラグインの入力所有を保護する前検査を追加する。

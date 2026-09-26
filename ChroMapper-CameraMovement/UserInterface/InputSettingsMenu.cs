@@ -171,6 +171,12 @@ namespace ChroMapper_CameraMovement.UserInterface
             var description = Label(row, "Description", conflicts.Length == 0 ? definition.Scope : "Also used: " + conflicts, 314, -43, 610, 21, 10);
             description.color = conflicts.Length == 0 ? new Color(.75f, .75f, .75f) : new Color(1, .76f, .33f);
             if (!expanded) return 60;
+            return Details(row, BuildShortcutDetails(definition, binding, draft, conflicts));
+        }
+
+        private static string BuildShortcutDetails(ShortcutDefinition definition, ShortcutBinding binding, InputSettings draft, string conflicts)
+        {
+            string name = definition.Category + " / " + definition.Name;
             string limit = definition.ModifierOnly ? "Choose Ctrl, Shift or Alt." : definition.SingleControl ? "Single key only." :
                 definition.Category == "Text Input" ? "Add up to one: Ctrl, Shift, Alt." : "Add up to two: Ctrl, Shift, Alt.";
             string details = name + "\nKey: " + binding.Display + "\n" + definition.Scope + ". " + limit;
@@ -178,7 +184,7 @@ namespace ChroMapper_CameraMovement.UserInterface
                 "\n100 steps: " + binding.Display + " + (" + draft.Binding("input1upKeyBinding").Display + " / " + draft.Binding("input1downKeyBinding").Display + ")" +
                 "\n1000 steps: " + binding.Display + " + (" + draft.Binding("input10upKeyBinding").Display + " / " + draft.Binding("input10downKeyBinding").Display + ")";
             if (conflicts.Length != 0) details += "\nAlso used:\n" + conflicts.Replace("; ", "\n");
-            return Details(row, details);
+            return details;
         }
         private float CoreRow(InputAction action, int index, float top)
         {

@@ -147,17 +147,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static void DisableAction(Type owner, IEnumerable<Type> actionMaps)
         {
-            var ownerState = GetOwnerActionState(owner);
-            foreach (Type actionMap in actionMaps)
-            {
-                bool enabled;
-                if (ownerState.TryGetValue(actionMap, out enabled) && !enabled)
-                    continue;
-
-                ownerState[actionMap] = false;
-                RemoveQueuedAction(queuedToEnableByOwner, owner, actionMap);
-                GetQueuedActions(queuedToDisableByOwner, owner).Add(actionMap);
-            }
+            QueueActionMaps(owner, actionMaps, false);
         }
 
         public static void EnableAction(Type[] actionMaps)
@@ -167,16 +157,21 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static void EnableAction(Type owner, IEnumerable<Type> actionMaps)
         {
+            QueueActionMaps(owner, actionMaps, true);
+        }
+
+        private static void QueueActionMaps(Type owner, IEnumerable<Type> actionMaps, bool enabled)
+        {
             var ownerState = GetOwnerActionState(owner);
             foreach (Type actionMap in actionMaps)
             {
-                bool enabled;
-                if (ownerState.TryGetValue(actionMap, out enabled) && enabled)
+                bool previous;
+                if (ownerState.TryGetValue(actionMap, out previous) && previous == enabled)
                     continue;
 
-                ownerState[actionMap] = true;
-                RemoveQueuedAction(queuedToDisableByOwner, owner, actionMap);
-                GetQueuedActions(queuedToEnableByOwner, owner).Add(actionMap);
+                ownerState[actionMap] = enabled;
+                RemoveQueuedAction(enabled ? queuedToDisableByOwner : queuedToEnableByOwner, owner, actionMap);
+                GetQueuedActions(enabled ? queuedToEnableByOwner : queuedToDisableByOwner, owner).Add(actionMap);
             }
         }
 
@@ -404,6 +399,13 @@ namespace ChroMapper_CameraMovement.UserInterface
                 inputSelect = false;
                 return;
             }
+            ApplyQueuedActionMaps();
+            inputEndEdit = false;
+            inputSelect = false;
+        }
+
+        private static void ApplyQueuedActionMaps()
+        {
             foreach (var ownerQueue in queuedToDisableByOwner.ToArray())
             {
                 if (ownerQueue.Value.Count == 0)
@@ -420,8 +422,6 @@ namespace ChroMapper_CameraMovement.UserInterface
                 CMInputCallbackInstaller.ClearDisabledActionMaps(ownerQueue.Key, ownerQueue.Value.ToArray());
             }
             queuedToEnableByOwner.Clear();
-            inputEndEdit = false;
-            inputSelect = false;
         }
 
         public static void SetLockState(bool lockMouse)

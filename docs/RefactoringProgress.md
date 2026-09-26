@@ -278,3 +278,19 @@ ShortcutRow内の詳細文字列生成をprivate static BuildShortcutDetailsへ�
 - Mainは実測幅、Previewは表示長、Bookmarkは常設4キーというlabel方針の差を残す。今回の検査は短い表示の更新を含むが、各境界幅の実機確認までは証明しない。入力/表示の手動確認はB06後にまとめる。
 
 次は **B04-1 — 入力要求の所有者別キュー登録と送信の分離**。本体・他プラグインの入力所有を保護する前検査を追加する。
+
+## B04-1 — 所有者別の入力要求登録と送信（2026-09-26）
+
+状態: 実装・自動検証完了。開始点はB03-3 `604637d`。
+
+UI.DisableAction/EnableActionの重複をQueueActionMapsへ統合し、実installerへの送信をApplyQueuedActionMapsへ分離した。ownerとmapごとの最終要求、反対キュー除去、Disable全件→Enable全件の順序、同フレームのtext選択・解除時の分岐を維持する。キューと状態の所有はUIに残す。
+
+InputQueueChecksを追加し、変更前後ともInputNative **465項目成功**（追加31）。実installerの2件のcallbackを使い、重複要求、逆順要求、owner/map独立性、送信と適用の遅延、通常終了でのplugin owner解放と外部owner保持を確認した。prefixは観測だけで、送信本体を抑止しない。finallyで試験登録・キュー・フラグを復元する。
+
+新旧Release（旧形式はLangVersion=latest）とテストbuildは警告0・エラー0。静的レビューも指摘なし。CoreはB00と同一hash。詳細は [B04-1-Result.json](refactoring/B04-1-Result.json)、ログは `artifacts/refactoring/B04-1-20260926/{before,after}`。null/例外経路は静的確認のみ。実アプリ操作・配置は未実施。
+
+### 既存の終了処理の問題を再現（B19へ）
+
+入力のend/select両フラグがtrueの状態でReleasePluginActionMapLocksForShutdown→ResetTransientStateForShutdownを行うと、5つのplugin ownerのnative blockerが各1件残る。変更前後とも同じ結果。通常フレーム用の早期returnが終了時の送信も遅延させ、Resetが未送信要求を消すため。この検査では理想の終了値をassertせず、状態とpending owner数をOBSERVEとして記録した。実機の発生頻度は未確認。終了処理B19で、他owner保護を維持した修正を別差分として扱う。
+
+次は **B04-2 — 入力欄の数値ステップ計算とフォーカスの検査**。

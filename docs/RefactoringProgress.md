@@ -710,3 +710,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - recordCountが2未満、必須names/settings欠損では_initを立てない。record本文読取後は実frame数と宣言数の一致を確認してから再生可能にする。部分readの既存catchが握り潰す例外を正常完了扱いしない。
 - 不正metadataで旧コードの回帰検査が失敗。修正後は41項目成功。空・1frame・途中切れの拒否、空データUpdateの無害性、metadata/正規表現失敗後再試行を確認。
 - 両Release/直接関連検査build警告0/エラー0。[B14-3-Result.json](refactoring/B14-3-Result.json)。scene/model切替中の非同期所有はB19で別途扱う。配置なし。
+
+
+## B14-4: Recorderモデル対応付け（2026-09-27）
+
+- Avatar/Saberのループを識別名の正規化後に完全一致することを確認し、MapModelTransformsへ統合。typeだけを引数化し、regex作成順・子列挙順・最初に一致するindex・rescaleの上書き順を維持。
+- scaleはrefで渡して元の公開fieldが更新される位置も維持。勝手なDictionary化や並べ替えは行わない。既存のログ文字列も同じ。
+- 実binary/Transform検査41項目のconsoleがB14-3後と一致。両Release/関連検査build警告0/エラー0。[B14-4-Result.json](refactoring/B14-4-Result.json)。配置なし。

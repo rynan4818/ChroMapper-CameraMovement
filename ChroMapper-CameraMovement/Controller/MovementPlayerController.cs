@@ -147,95 +147,9 @@ namespace ChroMapper_CameraMovement.Controller
                 this._movementModels = new List<(Transform, int)>();
                 var deletePattan = new Regex(Options.Instance.deletePattan, RegexOptions.Compiled | RegexOptions.CultureInvariant);
                 if (avatarModel != null)
-                {
-                    Debug.Log("Load Movment Data:Avatar");
-                    var topObjectPattans = new List<Regex>();
-                    var rescalePattans = new List<Regex>();
-                    foreach (var setting in this._metaData.Settings)
-                    {
-                        if (setting.type == "Avatar")
-                        {
-                            foreach (var topObjectString in setting.topObjectStrings)
-                                topObjectPattans.Add(new Regex(topObjectString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
-                            if (setting.rescaleString != null)
-                                rescalePattans.Add(new Regex(setting.rescaleString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
-                        }
-                    }
-                    var avatarModelTree = avatarModel.GetComponentsInChildren<Transform>(true);
-                    var topNameLength = avatarModelTree[0].name.Length + 1;
-                    for (var i = 1; i < avatarModelTree.Length; i++)
-                    {
-                        var name = avatarModelTree[i].GetFullPathName().Substring(topNameLength);
-                        for (var j = 0; j < this._metaData.objectNames.Count; j++)
-                        {
-                            var objectName = this._metaData.objectNames[j];
-                            foreach (var rescalePattan in rescalePattans)
-                            {
-                                if (rescalePattan.IsMatch(objectName))
-                                {
-                                    this._avatarScale = new Vector3(this._metaData.objectScales[j].x, this._metaData.objectScales[j].y, this._metaData.objectScales[j].z) * Options.Instance.avatarCameraScale;
-                                    break;
-                                }
-                            }
-                            foreach (var topObjectPattan in topObjectPattans)
-                                objectName = topObjectPattan.Replace(objectName, string.Empty);
-                            objectName = deletePattan.Replace(objectName, string.Empty);
-                            if (objectName == name)
-                            {
-                                this._movementModels.Add((avatarModelTree[i], j));
-    #if DEBUG
-                                Debug.Log(name);
-    #endif
-                                break;
-                            }
-                        }
-                    }
-                }
+                    MapModelTransforms(avatarModel, "Avatar", deletePattan, ref this._avatarScale);
                 if (saberModel != null)
-                {
-                    Debug.Log("Load Movment Data:Saber");
-                    var topObjectPattans = new List<Regex>();
-                    var rescalePattans = new List<Regex>();
-                    foreach (var setting in this._metaData.Settings)
-                    {
-                        if (setting.type == "Saber")
-                        {
-                            foreach (var topObjectString in setting.topObjectStrings)
-                                topObjectPattans.Add(new Regex(topObjectString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
-                            if (setting.rescaleString != null)
-                                rescalePattans.Add(new Regex(setting.rescaleString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
-                        }
-                    }
-                    var saberModelTree = saberModel.GetComponentsInChildren<Transform>(true);
-                    var topNameLength = saberModelTree[0].name.Length + 1;
-                    for (var i = 1; i < saberModelTree.Length; i++)
-                    {
-                        var name = saberModelTree[i].GetFullPathName().Substring(topNameLength);
-                        for (var j = 0; j < this._metaData.objectNames.Count; j++)
-                        {
-                            var objectName = this._metaData.objectNames[j];
-                            foreach (var rescalePattan in rescalePattans)
-                            {
-                                if (rescalePattan.IsMatch(objectName))
-                                {
-                                    this._saberScale = new Vector3(this._metaData.objectScales[j].x, this._metaData.objectScales[j].y, this._metaData.objectScales[j].z) * Options.Instance.avatarCameraScale;
-                                    break;
-                                }
-                            }
-                            foreach (var topObjectPattan in topObjectPattans)
-                                objectName = topObjectPattan.Replace(objectName, string.Empty);
-                            objectName = deletePattan.Replace(objectName, string.Empty);
-                            if (objectName == name)
-                            {
-                                this._movementModels.Add((saberModelTree[i], j));
-    #if DEBUG
-                                Debug.Log(name);
-    #endif
-                                break;
-                            }
-                        }
-                    }
-                }
+                    MapModelTransforms(saberModel, "Saber", deletePattan, ref this._saberScale);
                 await this.ReadRecordDataAsync(CameraMovementController.movementPlayerOptions.movementFileName);
                 if (this._movementData.Count != this._metaData.recordCount)
                     return;
@@ -251,6 +165,52 @@ namespace ChroMapper_CameraMovement.Controller
             finally
             {
                 this._initActive = false;
+            }
+        }
+
+        private void MapModelTransforms(GameObject model, string modelType, Regex deletePattan, ref Vector3 scale)
+        {
+            Debug.Log("Load Movment Data:" + modelType);
+            var topObjectPattans = new List<Regex>();
+            var rescalePattans = new List<Regex>();
+            foreach (var setting in this._metaData.Settings)
+            {
+                if (setting.type == modelType)
+                {
+                    foreach (var topObjectString in setting.topObjectStrings)
+                        topObjectPattans.Add(new Regex(topObjectString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
+                    if (setting.rescaleString != null)
+                        rescalePattans.Add(new Regex(setting.rescaleString, RegexOptions.Compiled | RegexOptions.CultureInvariant));
+                }
+            }
+            var modelTree = model.GetComponentsInChildren<Transform>(true);
+            var topNameLength = modelTree[0].name.Length + 1;
+            for (var i = 1; i < modelTree.Length; i++)
+            {
+                var name = modelTree[i].GetFullPathName().Substring(topNameLength);
+                for (var j = 0; j < this._metaData.objectNames.Count; j++)
+                {
+                    var objectName = this._metaData.objectNames[j];
+                    foreach (var rescalePattan in rescalePattans)
+                    {
+                        if (rescalePattan.IsMatch(objectName))
+                        {
+                            scale = new Vector3(this._metaData.objectScales[j].x, this._metaData.objectScales[j].y, this._metaData.objectScales[j].z) * Options.Instance.avatarCameraScale;
+                            break;
+                        }
+                    }
+                    foreach (var topObjectPattan in topObjectPattans)
+                        objectName = topObjectPattan.Replace(objectName, string.Empty);
+                    objectName = deletePattan.Replace(objectName, string.Empty);
+                    if (objectName == name)
+                    {
+                        this._movementModels.Add((modelTree[i], j));
+    #if DEBUG
+                        Debug.Log(name);
+    #endif
+                        break;
+                    }
+                }
             }
         }
 

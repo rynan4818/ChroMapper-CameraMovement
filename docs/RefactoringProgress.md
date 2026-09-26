@@ -577,3 +577,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - lifecycle-beforeで空コマンド再開始後にdrag/mouse actionが有効なまま残る失敗を再現。StartEditing冒頭をShutdownEditingStateにし、解析/線更新/有効化の失敗時も同じ終了処理を通して元例外を再throw。
 - 実Awake→開始→空再開始→再開始→解析失敗→再開始→Complete/Cancel→実OnDestroyを2経路・20項目で確認。frame後の資源消失、キー登録数の復帰、main camera pose/FOV不変も検査。OS cursorや実ChroMapperには操作なし。
 - 712通常検査はB11-3とconsole完全一致。両Release/test警告0・エラー0。artifacts/refactoring/B11-4-20260927/{lifecycle-before,lifecycle-after,after}。Bookmark画面の選択/表示との実機連携は未確認。
+
+## B11-5 / Spline制御点1個の解析と生成
+
+- q入力1点をAddCameraPointへ抽出。座標→handle生成→rz/fov解析の順序と既存の解析規則を保持。ターゲット解析は既存ParseTargetParams、点列と出力はB11-1/2の境界を使用。
+- 通常InputNative712項目/consoleはB11-4と一致。資源のframe検査30・実開始終了20も成功。両Release/test警告0・エラー0。artifacts/refactoring/B11-5-20260927/{after,resources,lifecycle}。
+- BookmarkMenuの開始catchの破棄、Complete/Cancelのfinally表示復帰、選択/Close時のForceStop接続をソース確認し現状維持。実アプリのマウスドラッグ・選択変更・表示連携はユーザー確認待ち。B11自動検証完了、次はB12。

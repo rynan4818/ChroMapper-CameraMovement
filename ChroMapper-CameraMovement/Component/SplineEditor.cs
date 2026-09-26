@@ -253,20 +253,7 @@ namespace ChroMapper_CameraMovement.Component
                     string[] parts = p.Split('_');
                     if (parts.Length >= 8)
                     {
-                        Vector3 finalPos = new Vector3(
-                            float.Parse(parts[1], CultureInfo.InvariantCulture),
-                            float.Parse(parts[2], CultureInfo.InvariantCulture),
-                            float.Parse(parts[3], CultureInfo.InvariantCulture)
-                        );
-
-                        GameObject handle = CreateHandle($"Handle_{block.Handles.Count}", FinalToEditor(finalPos), cameraHandleColor);
-                        block.Handles.Add(handle);
-
-                        block.PointData.Add(new SplinePointData
-                        {
-                            rz = float.Parse(parts[6], CultureInfo.InvariantCulture),
-                            fov = float.Parse(parts[7], CultureInfo.InvariantCulture)
-                        });
+                        AddCameraPoint(block, parts);
                     }
                 }
                 else if (p.ToLower() == "cnct")
@@ -307,6 +294,24 @@ namespace ChroMapper_CameraMovement.Component
             }
 
             splineBlocks.Add(block);
+        }
+
+        private void AddCameraPoint(SplineBlock block, string[] parts)
+        {
+            Vector3 finalPos = new Vector3(
+                float.Parse(parts[1], CultureInfo.InvariantCulture),
+                float.Parse(parts[2], CultureInfo.InvariantCulture),
+                float.Parse(parts[3], CultureInfo.InvariantCulture)
+            );
+
+            GameObject handle = CreateHandle($"Handle_{block.Handles.Count}", FinalToEditor(finalPos), cameraHandleColor);
+            block.Handles.Add(handle);
+
+            block.PointData.Add(new SplinePointData
+            {
+                rz = float.Parse(parts[6], CultureInfo.InvariantCulture),
+                fov = float.Parse(parts[7], CultureInfo.InvariantCulture)
+            });
         }
 
         private bool IsNumeric(string s)

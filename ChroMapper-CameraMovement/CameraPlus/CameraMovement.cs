@@ -232,7 +232,7 @@ namespace ChroMapper_CameraMovement.CameraPlus
                     sub_camera.transform.SetPositionAndRotation(cameraPosSet, lookRotation);
                 }
             }
-            if (!(turnToHead && turnToHeadHorizontal))
+            if (!(turnToHead && !turnToHeadHorizontal))
             {
                 if (updateMainCamera && Options.Instance.movement)
                     cm_MapEditorCamera.transform.SetPositionAndRotation(cameraPosSet, Quaternion.Euler(cameraRot));

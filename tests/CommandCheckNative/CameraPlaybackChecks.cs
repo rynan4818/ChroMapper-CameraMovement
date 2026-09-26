@@ -228,19 +228,45 @@ internal static class CameraPlaybackChecks
         Check(check, main.cullingMask == unrelated && sub.cullingMask == (unrelated | avatarBit) && visibility.avatarLayer,
             "leaving an explicit section restores the default avatar bit only on the preview target");
 
-        var fullHead = Ready(Json(Linear)); fullHead.data.Movements[0].TurnToHead = true;
-        fullHead.CameraUpdate(2, main.gameObject, sub, new Vector3(100, 100, 100));
-        Console.WriteLine("OBSERVE playback TurnToHead full: position=" + sub.transform.position + "; euler=" + sub.transform.eulerAngles);
-        Check(check, Pose(sub, new Vector3(10, 15, 1), 0, 70),
-            "current full head-turn branch is followed by the interpolated Euler pose assignment");
-        var horizontal = Ready(Json(Linear)); horizontal.data.TurnToHeadUseCameraSetting = true;
-        horizontal.data.Movements[0].TurnToHeadHorizontal = true; Options.Instance.turnToHead = true;
-        sub.transform.SetPositionAndRotation(sentinel, sentinelRotation);
-        horizontal.CameraUpdate(2, main.gameObject, sub, new Vector3(100, 100, 100));
-        Console.WriteLine("OBSERVE playback TurnToHead horizontal: position=" + sub.transform.position + "; euler=" + sub.transform.eulerAngles + "; FOV=" + sub.fieldOfView);
-        Check(check, sub.transform.position == sentinel && Quaternion.Angle(sub.transform.rotation, sentinelRotation) < .001f &&
-            Near(sub.fieldOfView, 70) && horizontal.turnToHead,
-            "current horizontal head-turn branch retains target transform while applying FOV");
+        HeadTracking(check, main, sub, sentinel, sentinelRotation);
+    }
+
+    private static void HeadTracking(Action<bool, string> check, Camera main, Camera sub,
+        Vector3 sentinel, Quaternion sentinelRotation)
+    {
+        // At t=2 the unscaled offset position is (5,6,3), the scaled final position is
+        // (10,15,1), and target matching produces direction (95,97,92).
+        var position = new Vector3(10, 15, 1);
+        var look = Quaternion.LookRotation(new Vector3(95, 97, 92));
+        foreach (bool horizontal in new[] { false, true })
+        foreach (bool updateMain in new[] { false, true })
+        foreach (bool movement in new[] { false, true })
+        {
+            Options.Instance.movement = movement;
+            Options.Instance.turnToHead = horizontal;
+            Settings.Instance.CameraFOV = 79;
+            main.fieldOfView = 53;
+            main.transform.SetPositionAndRotation(sentinel, sentinelRotation);
+            sub.transform.SetPositionAndRotation(sentinel, sentinelRotation);
+            var tracking = Ready(Json(Linear));
+            tracking.data.TurnToHeadUseCameraSetting = horizontal;
+            var entry = tracking.data.Movements[0];
+            entry.TurnToHead = !horizontal;
+            entry.TurnToHeadHorizontal = horizontal;
+            entry.StartRot = new Vector3(12, 350, 24);
+            entry.EndRot = new Vector3(12, 10, 24);
+            var expected = horizontal ? Quaternion.Euler(12, look.eulerAngles.y, 24) : look;
+            tracking.CameraUpdate(2, main.gameObject, sub, new Vector3(100, 100, 100), updateMain);
+            string context = "horizontal=" + horizontal + "; updateMain=" + updateMain + "; movement=" + movement;
+            Check(check, Vector3.Distance(sub.transform.position, position) < .0001f &&
+                Quaternion.Angle(sub.transform.rotation, expected) < .01f && Near(sub.fieldOfView, 70),
+                "head tracking updates preview pose/FOV and preserves horizontal pitch/roll: " + context);
+            bool mainChanges = updateMain && movement;
+            Check(check, Vector3.Distance(main.transform.position, mainChanges ? position : sentinel) < .0001f &&
+                Quaternion.Angle(main.transform.rotation, mainChanges ? expected : sentinelRotation) < .01f &&
+                Near(Settings.Instance.CameraFOV, mainChanges ? 70 : 79) && Near(main.fieldOfView, 53),
+                "head tracking respects main pose/global FOV ownership: " + context);
+        }
     }
 
     private static string Json(params string[] entries) => "{\"Movements\":[" + string.Join(",", entries) + "]}";

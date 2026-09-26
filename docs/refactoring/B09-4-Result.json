@@ -1,0 +1,25 @@
+{
+  "Block": "B09-4",
+  "Date": "2026-09-27T07:00:21.4352304+09:00",
+  "BaselineCommit": "36e86e652985a38df82d3ce1ba01de77a4b6fa73",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release and CommandCheckNative: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "CommandCheckNative",
+      "Before": null,
+      "After": "EXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: avatar\r\nEXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: bookmarkWidth\r\nPASS Options persistence characterization (public facade, isolated path)\r\nOBSERVE mini resources: ready=True; image=True/True/True; size=656x369; depth=32; AA=1; aspect=1.777778\r\nPASS command/native checks=31360",
+      "BeforePhase": null,
+      "AfterPhase": "after"
+    }
+  ],
+  "AddedChecks": 16,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B09-4-20260927",
+  "ValidationBoundary": [
+    "Before-fix regression failed at full head tracking; prior B09-1/2 recorded both faulty branches.",
+    "Only pose-assignment guard changed; 2 defect observations replaced by 16 regression assertions (net +14).",
+    "Full/horizontal x normal/independent preview x movement enabled/disabled verified; fixed offsets and horizontal pitch/roll maintained.",
+    "MovementScriptJson public DTO names/types kept; TransitionInput already isolates editable span from full Core validation and remains unchanged.",
+    "Single agent; no deployment or real ChroMapper operation."
+  ]
+}

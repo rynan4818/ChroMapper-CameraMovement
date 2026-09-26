@@ -514,3 +514,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 並行agentをすべて停止し、未完了fixtureを完成済み/実行済みとして扱わない。停止確認時に検証Unity・専用Python子processの残留なし。製品/テストの未コミット変更なし。
 - 再開情報は [RefactoringResume.md](RefactoringResume.md)。元stageの全ファイルを artifacts/refactoring/resume-20260926-9bd4f91/staging にコピーし、各SHA256照合とmanifest.csvを作成。元stageも維持。Gitには文書のみを追加し、未実行draftを製品/test projectに導入しない。
 - ユーザーの「今は配置せず作業を続行」を継承。配置・push・実機操作は未実施。再開指示が来るまでは追加作業を行わない。
+
+## B09-4 / 頭方向追従の代入条件修正（2026-09-27）
+
+- ユーザーの再開指示に従い36e86e6から単独で再開。サブエージェント・DLL配置・実ChroMapper操作は使用しない。
+- full追従を補間Eulerで上書きし、horizontal追従では位置を適用しない既存条件を1行修正。新しい回帰が修正前製品で失敗することをbefore-fixに保存した。
+- 通常/独立preview × movement ON/OFF × full/horizontalを16項目で検証。座標演算順、horizontalのpitch/roll、主カメラ/global FOVの所有境界を確認。旧観測2項目を置換して合計31,360項目成功。B09-3の小数点回帰は保持。
+- 旧Release（LangVersion=latest）・SDK Release・test buildは警告0/エラー0。ログはartifacts/refactoring/B09-4-20260927/after。Coreと配置済みDLLのhashは中断時と一致。実機確認は未実施。
+- MovementScriptJsonは公開DTO契約、TransitionInputは既存の編集span/全体検証境界を守るため現状維持。B09の自動検証を完了し、次はB10のモードごとの整理。

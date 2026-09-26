@@ -85,8 +85,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void StartEditing(string fullCommandString)
         {
-            Cleanup();
-            IsEditing = false;
+            ShutdownEditingState();
 
             mainCamera = Camera.main;
             if (mainCamera == null)
@@ -99,16 +98,24 @@ namespace ChroMapper_CameraMovement.Component
 
             if (commands.Length == 0) return;
 
-            foreach (var cmd in commands)
+            try
             {
-                ParseAndCreateBlock(cmd);
+                foreach (var cmd in commands)
+                {
+                    ParseAndCreateBlock(cmd);
+                }
+
+                UpdateAllLineRenderers();
+
+                splineDragAction.Enable();
+                mousePositionAction.Enable();
+                IsEditing = true;
             }
-
-            UpdateAllLineRenderers();
-
-            splineDragAction.Enable();
-            mousePositionAction.Enable();
-            IsEditing = true;
+            catch
+            {
+                ShutdownEditingState();
+                throw;
+            }
         }
 
         public string CompleteEditingAndDestroy()

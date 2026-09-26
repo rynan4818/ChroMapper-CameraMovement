@@ -571,3 +571,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 修正前の実PlayMode frame後にMaterialが残る回帰失敗をresources-beforeへ保存。修正後は正常/解析失敗×3反復でGameObject/Material消失・二重Cleanupを30項目確認（resources-after）。同期観測だけで完了とする境界を改善した。
 - UnityRunner.cs.txtへ任意のIEnumerator検査入口を追加。-cameraDeferredType SplineDeferredChecksで実frameを進め、60秒timeoutと例外を失敗にする。通常のEntryPoint実行も保持し、InputNative712項目/consoleはB11-2と完全一致。
 - 両Release/test警告0・エラー0。artifacts/refactoring/B11-3-20260927/{resources-before,resources-after,after}。DLL配置・実アプリ操作なし。次はSpline編集開始/終了・失敗の入力状態。
+
+## B11-4 / Spline開始失敗時の入力状態
+
+- lifecycle-beforeで空コマンド再開始後にdrag/mouse actionが有効なまま残る失敗を再現。StartEditing冒頭をShutdownEditingStateにし、解析/線更新/有効化の失敗時も同じ終了処理を通して元例外を再throw。
+- 実Awake→開始→空再開始→再開始→解析失敗→再開始→Complete/Cancel→実OnDestroyを2経路・20項目で確認。frame後の資源消失、キー登録数の復帰、main camera pose/FOV不変も検査。OS cursorや実ChroMapperには操作なし。
+- 712通常検査はB11-3とconsole完全一致。両Release/test警告0・エラー0。artifacts/refactoring/B11-4-20260927/{lifecycle-before,lifecycle-after,after}。Bookmark画面の選択/表示との実機連携は未確認。

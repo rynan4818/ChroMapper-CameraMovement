@@ -221,30 +221,31 @@ internal static class SplineOutputChecks
         }
         internal void Parse(params string[] commands)
         {
-            foreach (string command in commands)
+            foreach (string command in commands) CaptureObjects(() => Call(Editor, "ParseAndCreateBlock", command));
+        }
+        internal void StartEditing(string command) => CaptureObjects(() => Editor.StartEditing(command));
+        // Compare native IDs only across this synchronous owned-fixture call.
+        // Partial parsing can allocate resources before a block is registered.
+        private void CaptureObjects(Action action)
+        {
+            var previous = new HashSet<int>(Resources.FindObjectsOfTypeAll<GameObject>().Select(g => g.GetInstanceID()));
+            try { action(); }
+            finally
             {
-                // Product-created objects are not parented and partial parse failures
-                // can occur before the block owns them. Compare IDs only across this
-                // synchronous call in the isolated runner; never select existing names.
-                var previous = new HashSet<int>(Resources.FindObjectsOfTypeAll<GameObject>().Select(g => g.GetInstanceID()));
-                try { Call(Editor, "ParseAndCreateBlock", command); }
-                finally
+                foreach (var obj in Resources.FindObjectsOfTypeAll<GameObject>())
                 {
-                    foreach (var obj in Resources.FindObjectsOfTypeAll<GameObject>())
+                    if (previous.Contains(obj.GetInstanceID())) continue;
+                    if (!(obj.name.StartsWith("Handle_", StringComparison.Ordinal) || obj.name.StartsWith("SplineLine_", StringComparison.Ordinal) ||
+                        obj.name.StartsWith("TargetLine_", StringComparison.Ordinal) || obj.name == "TargetStart" || obj.name == "TargetEnd"))
+                        continue;
+                    Objects.Add(obj);
+                    foreach (var renderer in obj.GetComponents<Renderer>())
                     {
-                        if (previous.Contains(obj.GetInstanceID())) continue;
-                        if (!(obj.name.StartsWith("Handle_", StringComparison.Ordinal) || obj.name.StartsWith("SplineLine_", StringComparison.Ordinal) ||
-                            obj.name.StartsWith("TargetLine_", StringComparison.Ordinal) || obj.name == "TargetStart" || obj.name == "TargetEnd"))
-                            continue;
-                        Objects.Add(obj);
-                        foreach (var renderer in obj.GetComponents<Renderer>())
-                        {
-                            // sharedMaterial observes the instance made by the product.
-                            // Reading material here would manufacture another allocation.
-                            var material = renderer.sharedMaterial;
-                            if (material != null && !preexistingMaterials.Contains(material.GetInstanceID())) Materials.Add(material);
-                            renderer.enabled = false;
-                        }
+                        // sharedMaterial observes the instance made by the product.
+                        // Reading material here would manufacture another allocation.
+                        var material = renderer.sharedMaterial;
+                        if (material != null && !preexistingMaterials.Contains(material.GetInstanceID())) Materials.Add(material);
+                        renderer.enabled = false;
                     }
                 }
             }

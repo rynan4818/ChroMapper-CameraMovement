@@ -464,3 +464,11 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Coreの既存SnapshotRegression（前処理・凍結所有・末尾note・非保存・取消）とRegression（285,447 assert・162 Python golden fixtures）も成功。今回は既存goldenを照合し、Python実行の全比較corpusを再生成したものではない。Coreソースの未コミット変更なし・使用DLL hash維持を確認。
 - ScriptMapperInputProjectionは72行の純粋変換として現状維持。Capture/ReadEditorSignatureのhost serializer選択と軽量通知判定も仕様を保持。ScriptMapperInputChangedPatchのRefresh/BPM/Settings3経路は小さく、既存Inputsの実setter通知・同値無視・patch接続検査を維持する。シーン登録解除はB19で扱う。
 - ログ: `artifacts/refactoring/B07-3-20260926/before`、`after`、`core`。旧Release（LangVersion=latest）・SDK Release・両test buildは警告0・エラー0。B07自動検証を完了しB08生成・保存の責務へ進む。実ChroMapper操作・配置・pushは未実施。
+
+## B08-1 / 保存結果の同期確定
+
+- Tick内のCreateFile→ClearError→SaveLog→必要時Apply→Status→warning→fingerprint→FinishedをCommitSavedJobへ抽出。revision/context・editor signature・dependency stampのgate、ReadCandidate、Write Failedのphase設定は元の位置に保持。gateと書込みの間にawait/yieldを追加しない。
+- 元製品で24項目を追加した84 Runtime scenarioが成功し、抽出後も同じ84項目成功。SavedMap不一致・candidate拒否・完了直前のeditor/dependency不一致でsentinel出力/log不変、Save/検証/保存/Apply/Finished順、Shutdown再入時の単一worker、古いfault非反映、previewで一切書込みなしを確認。
+- testはcontrolled stubによるhost Save/candidate/Apply観測と実Coreのscratch出力。stub初期値same/true/nullは従来動作を維持。Coreの原子的保存はfile単位であり複数directory全体のtransactionとは扱わない。旧Release（LangVersion=latest）・SDK Release・Runtime buildは警告0・エラー0。
+- ログ: `artifacts/refactoring/B08-1-20260926/before`、`after`。次はStartJobのスナップショット生成本体を分離する。
+- B07-3コミット78be209の手動確認用結合DLLも配置無効で生成済み: `artifacts/refactoring/B07-3-20260926/review-package/package/Plugins/ChroMapper-CameraMovement.dll`、SHA256 `263115F921652F454C1FE10CF579A0C3B0012A777D54A6546AE6363CE6BA2FED`。配置の扱いをユーザーへ確認中。現ホストDLLは開始時のhashのままで、まだ変更していない。

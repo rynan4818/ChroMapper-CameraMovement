@@ -104,6 +104,7 @@ class Program {
   Change("center2");Pump();Check(!c.HasWarnings,"Clean generation clears warning");
   Change("q_broken");Pump();Options.Instance.scriptMapperShowWarnings=false;Check(c.HasError&&!c.ShowWarningNotification,"Warning setting cannot suppress errors");
   c.Shutdown();Check(!c._scriptMapperAlive,"Shutdown releases manual gate");
+  RuntimeBoundaryChecks.Run(Check, scratch);
   Console.WriteLine("PASS "+checks+" runtime scenarios");return 0;
  }catch(Exception e){Console.WriteLine(e);return 1;}finally{c.Shutdown();ScriptMapperInput.Release.Set();if(Directory.Exists(scratch)&&Path.GetDirectoryName(scratch)==Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar)&&Path.GetFileName(scratch).StartsWith("MapperRuntime-"))Directory.Delete(scratch,true);}}
 }

@@ -159,10 +159,7 @@ namespace ChroMapper_CameraMovement.Controller
                                 // Main-thread gate and commit are indivisible with respect to editor events.
                                 var candidate=ReadCandidate(job.Json);
                                 phase="Write Failed";
-                                try {job.Mapper.CreateFile(Path.GetDirectoryName(CameraMovementController.MapGet()));}
-                                catch(Exception e){e.Data["ScriptMapperLog"]=job.Logger.Text;e.Data["ScriptMapperOutput"]=Path.Combine(job.Input.Directory,"SongScript.json");throw;}
-                                ClearError();
-                                SaveLog(job.Logger.Text);if(enabled){Plugin.movement.ApplyGeneratedCamera(candidate);appliedPreview=true;}Status="Saved Successfully";PublishWarnings(job);lastFingerprint=job.Fingerprint;ScriptMapperFinished?.Invoke();
+                                CommitSavedJob(job, candidate, enabled);
                             } else if(CameraMovementController.atsc.IsPlaying&&!Options.Instance.scriptMapperApplyWhilePlaying) {deferred=job;ClearError();Status="Generated: Apply on Stop";PublishWarnings(job);}
                             else Accept(job);
 
@@ -175,6 +172,27 @@ namespace ChroMapper_CameraMovement.Controller
                 if(dirty&&running==null&&pendingFrame!=Time.frameCount){dirty=false;StartJob(ScriptMapperInput.Capture(),false);}
             }catch(Exception e){ReportError(e,phase);}
         }
+        private void CommitSavedJob(Job job, CameraMovement candidate, bool enabled)
+        {
+            try {
+                job.Mapper.CreateFile(Path.GetDirectoryName(CameraMovementController.MapGet()));
+            } catch (Exception e) {
+                e.Data["ScriptMapperLog"] = job.Logger.Text;
+                e.Data["ScriptMapperOutput"] = Path.Combine(job.Input.Directory, "SongScript.json");
+                throw;
+            }
+            ClearError();
+            SaveLog(job.Logger.Text);
+            if (enabled) {
+                Plugin.movement.ApplyGeneratedCamera(candidate);
+                appliedPreview = true;
+            }
+            Status = "Saved Successfully";
+            PublishWarnings(job);
+            lastFingerprint = job.Fingerprint;
+            ScriptMapperFinished?.Invoke();
+        }
+
         private void StartJob(ScriptMapperInput input,bool write)
         {
             observedEditorSignature=input.EditorSignature;

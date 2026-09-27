@@ -304,7 +304,7 @@ internal static class Program
         CameraModeLifecycleChecks.Run(Check, Keys);
         CameraControlValueChecks.Run(Check);
         SplineOutputChecks.Run(Check);
-        SplineLifecycleObservations.Run(Check); ControllerUpdateChecks.Run(Check); MovementPlayerUiChecks.Run(Check, canvas.GetComponent<CanvasGroup>()); MultiDisplayUiChecks.Run(Check, canvas.GetComponent<CanvasGroup>());
+        SplineLifecycleObservations.Run(Check); ControllerUpdateChecks.Run(Check); MovementPlayerUiChecks.Run(Check, canvas.GetComponent<CanvasGroup>()); MultiDisplayUiChecks.Run(Check, canvas.GetComponent<CanvasGroup>()); PackageExportUiChecks.Run(Check, canvas.GetComponent<CanvasGroup>(), output);
         Application.logMessageReceived -= onLog; Check(errors == 0, "UI logs no errors: " + errors);
     }
     private static void ExpandRow(InputSettingsMenu panel, GameObject canvas, string screenshot)

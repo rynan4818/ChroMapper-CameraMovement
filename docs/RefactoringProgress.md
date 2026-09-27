@@ -883,3 +883,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - form用の命名入口を1つにし、requestと同じMap IDの小文字化/文字field trim/BPM数値表記でpreview・ZIP既定名を決定。書込先の判断を表示文字列から復元しない方向へ整理。
 - .や..はunnamed、Windows device名は_を前置、末尾dot/spaceは除去。通常のタグ/不明タグ保持と3形式は維持。
 - B18-1のpreview不一致と..許可を正常期待へ変更。7つの危険/予約名とja-JP/de-DE/fr-FR×3形式のpreview/plan一致を追加、76項目と両Release成功。
+
+## B18-7: UIの選択source保持
+
+- ReloadDefaults成功時にsourcePathを保存し、BuildFormDataは一度だけ取得してScriptPath/SourceDirectory/OriginalFileNameを組み立て。sourceTextは表示専用とし、文字列のprefixを剥がして実pathを復元しない。
+- 実UIの7項目を追加。旧コードでlabelを書き換えるとpathが変わることを観測、修正後は選択path維持。編集field/形式preview/ダイアログ取消時のwrite0/元file不変/Closeを確認。Input全体767項目、前後console一致、両Release成功。
+- 最初のtest buildはFileBrowser参照不足で失敗し、実ホストの参照を追加後before-reference/afterで成功。ネイティブダイアログはspyで置換、実表示/外部書込なし。

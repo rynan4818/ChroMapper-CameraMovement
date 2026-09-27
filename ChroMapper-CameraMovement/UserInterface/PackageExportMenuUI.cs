@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using ChroMapper_CameraMovement.Component;
 using ChroMapper_CameraMovement.Configuration;
@@ -58,6 +58,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         private TextMeshProUGUI statusText;
         private TextMeshProUGUI sourceText;
         private bool suppressPreviewUpdate;
+        private string sourcePath;
 
         public void AnchoredPosSave()
         {
@@ -200,7 +201,8 @@ namespace ChroMapper_CameraMovement.UserInterface
             }
 
             suppressPreviewUpdate = true;
-            sourceText.text = $"Source: {formData.ScriptPath}";
+            sourcePath = formData.ScriptPath;
+            sourceText.text = $"Source: {sourcePath}";
             cameraScriptAuthorNameInput.InputField.text = formData.CameraScriptAuthorName;
             mapIdInput.InputField.text = formData.MapId;
             hashInput.InputField.text = formData.Hash;
@@ -307,11 +309,12 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         private PackageExportController.PackageExportFormData BuildFormData()
         {
+            string selectedSource = ExtractSourcePath();
             return new PackageExportController.PackageExportFormData
             {
-                ScriptPath = ExtractSourcePath(),
-                SourceDirectory = Path.GetDirectoryName(ExtractSourcePath()) ?? "",
-                OriginalFileName = Path.GetFileName(ExtractSourcePath()),
+                ScriptPath = selectedSource,
+                SourceDirectory = Path.GetDirectoryName(selectedSource) ?? "",
+                OriginalFileName = Path.GetFileName(selectedSource),
                 MapId = mapIdInput.InputField.text,
                 Hash = hashInput.InputField.text,
                 CameraScriptAuthorName = cameraScriptAuthorNameInput.InputField.text,
@@ -331,11 +334,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         private string ExtractSourcePath()
         {
-            const string prefix = "Source: ";
-            if (sourceText == null || string.IsNullOrWhiteSpace(sourceText.text))
-                return CameraMovementController.ScriptGet();
-
-            return sourceText.text.StartsWith(prefix) ? sourceText.text.Substring(prefix.Length) : sourceText.text;
+            return sourcePath ?? CameraMovementController.ScriptGet();
         }
 
         private void UpdatePreview()

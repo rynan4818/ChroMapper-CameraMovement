@@ -274,12 +274,18 @@ namespace ChroMapper_CameraMovement.UserInterface
         public static void ReleasePluginActionMapLocksForShutdown()
         {
             var allActionMaps = typeof(CMInput).GetNestedTypes().Where(x => x.IsInterface).ToArray();
-            EnableAction(menuActionOwner, allActionMaps);
-            EnableAction(textInputActionOwner, allActionMaps);
-            EnableAction(typeof(DefaultCameraController), allActionMaps);
-            EnableAction(typeof(PlusCameraController), allActionMaps);
-            EnableAction(typeof(OrbitCameraController), allActionMaps);
-            QueuedActionMaps();
+            var owners = new[] { menuActionOwner, textInputActionOwner, typeof(DefaultCameraController),
+                typeof(PlusCameraController), typeof(OrbitCameraController) };
+            foreach (var owner in owners)
+            {
+                ClearQueuedActions(owner);
+                keyEnableStateByOwner.Remove(owner);
+                CMInputCallbackInstaller.ClearDisabledActionMaps(owner, allActionMaps);
+            }
+            // Shutdown must not defer the release when a text field changes in this frame.
+            ApplyQueuedActionMaps();
+            inputEndEdit = false;
+            inputSelect = false;
             FlushInputInstallerQueuesImmediately();
         }
 

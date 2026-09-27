@@ -895,3 +895,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - BeatSaver応答5種類、ID3種類、空IDで通信せず終了する1項目を追加。Package85項目・Command31398項目成功。通常UI767項目はB18-7で成功。
 - B18の命名・metadata plan・出力writer・UIの責務を開発案内に反映。実HTTP、実ファイルdialog、実ChroMapper操作は未確認。配置なし。
 - 次はB19。終了時の入力lease、遅延model読込、生成資源とscene所有権を小ブロック単位で検査する。Unity deferred harnessのEditor update警告はB20で検討。
+
+### B19-1: 終了時の入力owner解除（2026-09-27）
+
+- 入力欄のend/select同時発生時、5個のCameraMovement ownerがnative callbackを塞いだまま残る既存不具合を正常期待の検査で再現。
+- 終了専用処理は5ownerの未配信要求・記憶状態を破棄し、native解除を直接queueして即時処理。通常の入力欄切替の保留仕様は変更なし。他ownerの保留要求は処理し、既存blockerを解除しない。
+- 正常終了・end/select同時・繰返し終了・他ownerの制限/要求を含むInput770項目、両Releaseビルド成功。実ChroMapper操作・配置なし。

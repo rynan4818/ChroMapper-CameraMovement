@@ -248,8 +248,16 @@ internal static class InputQueueChecks
             Console.WriteLine("OBSERVE InputQueue shutdown with end/select: before=" + before + "; afterRelease=" + released +
                 "; pendingUIOwners=" + pendingDisableOwners + "/" + pendingEnableOwners + "; afterReset=" + Counts() +
                 "; nativeDisabled=" + CMInputCallbackInstaller.IsActionMapDisabled(MapA));
-            // This suspected shutdown edge is observation only. Do not assert an ideal release,
-            // or silently repair product behavior before the original-product run is recorded.
+            Require(PluginOwners.All(x => Count(actionHandler, x) == 0) && Count(actionHandler, typeof(ForeignOwner)) == 1,
+                "shutdown releases all plugin blockers even when end/select occur together");
+            UI.ReleasePluginActionMapLocksForShutdown();
+            Require(PluginOwners.All(x => Count(actionHandler, x) == 0) && Count(actionHandler, typeof(ForeignOwner)) == 1 && NativeQueuesEmpty() && UiQueuesEmpty(),
+                "repeated shutdown remains safe and keeps the foreign blocker");
+            UI.DisableAction(typeof(OwnerB), new[] { MapB });
+            UI.ReleasePluginActionMapLocksForShutdown();
+            Require(Count(saveHandler, typeof(OwnerB)) == 1 && NativeQueuesEmpty() && UiQueuesEmpty(),
+                "shutdown still dispatches another owner's pending request");
+            UI.EnableAction(typeof(OwnerB), new[] { MapB }); Send(); flushNative();
         }
 
         private void BlockPluginAndForeignOwners()

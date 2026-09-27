@@ -50,13 +50,13 @@ internal static class PackageExportChecks
         Check(controller.GetDefaultZipFileName(form)=="a0f21_Song_Name_120_source-camera.json_{Unknown}.zip","zip file name");
         form.MapId=" A0F21 ";form.CameraScriptAuthorName=" Camera Author ";form.AvatarHeight="";controller.TryCreateRequest(form,out request,out error);
         Check(request.MapId=="a0f21"&&request.CameraScriptAuthorName=="Camera Author"&&!request.AvatarHeight.HasValue,"request trim normalize optional height");
-        Check(controller.GetRenamePreview(form).StartsWith("A0F21 "),"OBSERVE preview uses raw map ID unlike output");
+        Check(controller.GetRenamePreview(form).StartsWith("a0f21_Song_Name_120_"),"preview uses normalized request values");
         form.Bpm="bad";Check(!controller.TryCreateRequest(form,out _,out error)&&error.Contains("BPM"),"invalid BPM rejected");
         form.Bpm="120";form.Duration="bad";Check(!controller.TryCreateRequest(form,out _,out error)&&error.Contains("Duration"),"invalid duration rejected");
         form.Duration="0";form.AvatarHeight="bad";Check(!controller.TryCreateRequest(form,out _,out error)&&error.Contains("AvatarHeight"),"invalid height rejected");
         form.AvatarHeight="";form.Bpm="NaN";Check(!controller.TryCreateRequest(form,out _,out error),"nonfinite BPM rejected");
         form.Bpm="120";form.NamingMode="Custom";form.CustomFormat="..";
-        Check(controller.GetRenamePreview(form)=="..","OBSERVE dot-dot folder name allowed");
+        Check(controller.GetRenamePreview(form)=="unnamed","dot-dot folder name replaced");
         string invalid=Path.Combine(area,"invalid.json");File.WriteAllText(invalid,"{");request.ScriptPath=invalid;
         string preserved=Path.Combine(area,"preserved.zip");File.WriteAllText(preserved,"keep me");bool failed=false;
         try{controller.ExportToZip(request,preserved);}catch(Newtonsoft.Json.JsonReaderException){failed=true;}
@@ -84,8 +84,8 @@ internal static class PackageExportChecks
         try {Environment.CurrentDirectory=area;var relative=PackageExportWriter.WriteDirectory(plan,"relative");Check(!Path.IsPathRooted(relative)&&relative.StartsWith("relative"+Path.DirectorySeparatorChar)&&Directory.Exists(relative),"relative output return contract preserved");}
         finally {Environment.CurrentDirectory=priorDirectory;}
         request.NamingMode=Export.NamingModeCustom;request.CustomFormat="..";plan=PackageExportPlan.Create(request,source);failed=false;
-        try{PackageExportWriter.WriteDirectory(plan,folderFailure);}catch(InvalidDataException){failed=true;}
-        Check(failed&&Directory.GetFileSystemEntries(folderFailure).Length==0,"dot-dot output is rejected before creating files");
+        string safeDirectory=PackageExportWriter.WriteDirectory(plan,folderFailure);
+        Check(File.Exists(Path.Combine(safeDirectory,"unnamed","SongScript.json")),"dot-dot export stays within published directory");
         form.ScriptPath=script;form.CustomFormat="valid";form.Bpm="120";form.Duration="0";form.AvatarHeight="";
         foreach(string nonfinite in new[]{"NaN","Infinity","-Infinity"})
         {
@@ -99,6 +99,26 @@ internal static class PackageExportChecks
         request.Bpm=120;request.ScriptPath=Path.Combine(area,"not-camera.json");File.WriteAllText(request.ScriptPath,"{\"notes\":[]}");failed=false;
         try{controller.ExportToZip(request,preserved);}catch(InvalidDataException){failed=true;}
         Check(failed&&File.ReadAllText(preserved)=="keep me","changed source without Movements cannot be exported");
+        form.NamingMode=Export.NamingModeCustom;
+        foreach(var pair in new Dictionary<string,string>{{"..","unnamed"},{".","unnamed"},{"CON","_CON"},{"con.json","_con.json"},{"COM1.txt","_COM1.txt"},{"Name. ","Name"},{"A/B","A_B"}})
+        {form.CustomFormat=pair.Key;Check(controller.GetRenamePreview(form)==pair.Value,"safe name "+pair.Key);}
+        var culture=CultureInfo.CurrentCulture;
+        try
+        {
+            form.CustomFormat="{MapId}_{SongName}_{Bpm}";form.MapId=" A0F21 ";form.SongName=" Song ";form.Bpm="120.00";
+            foreach(var locale in new[]{"ja-JP","de-DE","fr-FR"})
+            {
+                CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo(locale);
+                Check(controller.TryCreateRequest(form,out request,out error),"request culture "+locale);
+                foreach(var mode in new[]{Export.PackagingFolderKeepOriginalJson,Export.PackagingFlatRenameJson,Export.PackagingFolderSongScriptJson})
+                {
+                    form.PackagingMode=mode;controller.TryCreateRequest(form,out request,out error);plan=PackageExportPlan.Create(request,source);
+                    string planned=plan.FolderName.Length==0?plan.FileName:plan.FolderName+"/"+plan.FileName;
+                    Check(controller.GetPreviewPath(form)==planned,"preview matches output "+locale+" "+mode);
+                }
+            }
+        }
+        finally{CultureInfo.CurrentCulture=culture;}
         Console.WriteLine("PASS package export checks="+count);yield break;
     }
 }

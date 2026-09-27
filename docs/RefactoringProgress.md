@@ -877,3 +877,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - formでBPM/Duration/AvatarHeightのNaN/±Infinityを拒否、planも直接requestの非有限値を拒否。有限値の範囲に新しい最小値等は設けず、既存契約を維持。
 - default formの読込条件と揃えて、出力直前にもMovements配列を確認。UIを開いた後にsourceが別JSONへ変わっても誤ったpackageを確定しない。null requestはArgumentNullException。
 - B18-1から観測したNaN受理を正常期待へ修正。3field×3非有限値、直接request、不正sourceで旧ZIP保持を追加し57項目・両Release成功。
+
+## B18-6: preview名と安全なpath部品
+
+- form用の命名入口を1つにし、requestと同じMap IDの小文字化/文字field trim/BPM数値表記でpreview・ZIP既定名を決定。書込先の判断を表示文字列から復元しない方向へ整理。
+- .や..はunnamed、Windows device名は_を前置、末尾dot/spaceは除去。通常のタグ/不明タグ保持と3形式は維持。
+- B18-1のpreview不一致と..許可を正常期待へ変更。7つの危険/予約名とja-JP/de-DE/fr-FR×3形式のpreview/plan一致を追加、76項目と両Release成功。

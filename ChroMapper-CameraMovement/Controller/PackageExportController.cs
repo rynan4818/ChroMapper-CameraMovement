@@ -180,17 +180,7 @@ namespace ChroMapper_CameraMovement.Controller
             if (formData == null)
                 return "";
 
-            return GetConfiguredName(
-                formData.NamingMode,
-                formData.CustomFormat,
-                formData.MapId,
-                formData.SongName,
-                formData.SongSubName,
-                formData.SongAuthorName,
-                formData.LevelAuthorName,
-                formData.CameraScriptAuthorName,
-                formData.OriginalFileName,
-                formData.Bpm);
+            return GetConfiguredName(formData);
         }
 
         public bool TryCreateRequest(PackageExportFormData formData, out PackageExportRequest request, out string errorMessage)
@@ -261,17 +251,7 @@ namespace ChroMapper_CameraMovement.Controller
 
         public string GetPreviewPath(PackageExportFormData formData)
         {
-            string configuredName = GetConfiguredName(
-                formData.NamingMode,
-                formData.CustomFormat,
-                formData.MapId,
-                formData.SongName,
-                formData.SongSubName,
-                formData.SongAuthorName,
-                formData.LevelAuthorName,
-                formData.CameraScriptAuthorName,
-                formData.OriginalFileName,
-                formData.Bpm);
+            string configuredName = GetConfiguredName(formData);
             string originalFileName = Path.GetFileName(formData.OriginalFileName);
             if (string.IsNullOrWhiteSpace(originalFileName))
                 originalFileName = "SongScript.json";
@@ -289,17 +269,7 @@ namespace ChroMapper_CameraMovement.Controller
 
         public string GetDefaultZipFileName(PackageExportFormData formData)
         {
-            string configuredName = GetConfiguredName(
-                formData.NamingMode,
-                formData.CustomFormat,
-                formData.MapId,
-                formData.SongName,
-                formData.SongSubName,
-                formData.SongAuthorName,
-                formData.LevelAuthorName,
-                formData.CameraScriptAuthorName,
-                formData.OriginalFileName,
-                formData.Bpm);
+            string configuredName = GetConfiguredName(formData);
             return EnsureZipFileName(configuredName);
         }
 

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using static ChroMapper_CameraMovement.Controller.PackageExportController;
@@ -27,6 +28,17 @@ namespace ChroMapper_CameraMovement.Controller
             if (string.Equals(packagingMode, PackagingFolderSongScriptJson, StringComparison.OrdinalIgnoreCase))
                 return PackagingFolderSongScriptJson;
             return PackagingFolderKeepOriginalJson;
+        }
+
+        internal static string GetConfiguredName(PackageExportFormData form)
+        {
+            string bpm = form.Bpm;
+            if (double.TryParse(bpm, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+                bpm = value.ToString(CultureInfo.InvariantCulture);
+            return GetConfiguredName(form.NamingMode, form.CustomFormat, NormalizeMapId(form.MapId),
+                (form.SongName ?? "").Trim(), (form.SongSubName ?? "").Trim(),
+                (form.SongAuthorName ?? "").Trim(), (form.LevelAuthorName ?? "").Trim(),
+                (form.CameraScriptAuthorName ?? "").Trim(), form.OriginalFileName, bpm);
         }
 
         internal static string GetConfiguredName(
@@ -110,8 +122,13 @@ namespace ChroMapper_CameraMovement.Controller
                 sanitized = sanitized.Replace(c, '_');
             }
 
-            sanitized = sanitized.Trim();
-            return string.IsNullOrWhiteSpace(sanitized) ? "unnamed" : sanitized;
+            sanitized = sanitized.Trim().TrimEnd(' ', '.');
+            if (string.IsNullOrWhiteSpace(sanitized))
+                return "unnamed";
+            string deviceName = sanitized.Split('.')[0].TrimEnd();
+            if (Regex.IsMatch(deviceName, @"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                sanitized = "_" + sanitized;
+            return sanitized;
         }
 
         internal static string NormalizeMapId(string mapId)

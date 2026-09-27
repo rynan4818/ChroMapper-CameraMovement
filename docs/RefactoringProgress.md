@@ -960,3 +960,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Bookmark Linesのcontrollerを破棄してもhost配下の専用cameraとstack要素が残る不具合を再現。生成時のhost/stackとlayer bitを保持し、自分のcameraだけ解除・破棄する。
 - culling bitは自分の最終書込値と一致するとき元へ戻し、別layer bitを保持。本体camera先行破棄でも安全に解除する。
 - 実Unity GameObject破棄を含む14項目・両Releaseビルド成功。URP stack getterは検査用listを返すため、URP描画そのものの証拠ではない。配置なし。
+
+### B19-12: scene形状生成の分離と特性化（2026-09-27）
+
+- Start内の簡易Avatar生成とpreview camera/矢印生成をCreateSimpleAvatar/CreatePreviewCamerasへ同文移動。順序・座標・色・既存collider・maskは変更しない。
+- 3種のNo UI設定で5部位・camera名/active/clear flags・mask・矢印階層・Trail・4個の独立materialを確認。24項目・両Releaseビルド成功。
+- 現状のShutdownでは生成形状・materialが残ることも検査で固定した。修正は次の独立ブロックで実施する。実機描画と配置なし。

@@ -705,21 +705,7 @@ namespace ChroMapper_CameraMovement.Component
 
             VRMAvatarController.cm_MapEditorCamera = cm_MapEditorCamera;
 
-            avatarHead = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            avatarArm = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            avatarLeg = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            avatarBody = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            avatarHair = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            avatarHead.layer = avatarLayer;
-            avatarArm.layer = avatarLayer;
-            avatarLeg.layer = avatarLayer;
-            avatarBody.layer = avatarLayer;
-            avatarHair.layer = avatarLayer;
-            avatarHead.SetActive(false);
-            avatarArm.SetActive(false);
-            avatarLeg.SetActive(false);
-            avatarBody.SetActive(false);
-            avatarHair.SetActive(false);
+            CreateSimpleAvatar();
 
             //BookMarkTrack構築
             var measureLines = GameObject.Find("Moveable Grid/Measure Lines");
@@ -775,6 +761,67 @@ namespace ChroMapper_CameraMovement.Component
 
             beforeWaveFormIsNoteSide = spectrogramSideSwapper.IsNoteSide;
 
+            CreatePreviewCameras();
+
+            InitializePluginInputActions();
+            yield return new WaitForSeconds(0.5f); //待機しないとエラーになる物用
+            if (!CanUseRuntime) yield break;
+
+            //待機後でないとカスタムイベントオブジェクトが見つからないので、ここに置く。
+            try
+            {
+                customEventsChild = GameObject.Find("Rotating/Custom Events Grid").GetComponent<GridChild>();
+                customEventsLabelsChild = GameObject.Find("Rotating/Custom Events Grid Labels").GetComponent<GridChild>();
+                customEventsGridChild = GameObject.Find("Moveable Grid/Custom Events Grid").GetComponent<GridChild>();
+                customEventsChildLocalOffset = customEventsChild.LocalOffset;
+                customEventsLabelsChildLocalOffset = customEventsLabelsChild.LocalOffset;
+                customEventsGridChildLocalOffset = customEventsGridChild.LocalOffset;
+                customEventsObject = true;
+            }
+            catch
+            {
+                Debug.LogWarning("CameraMovement:customEvents object err");
+                customEventsObject = false;
+            }
+            nalulunaAvatarsEventController = this.gameObject.AddComponent<NalulunaAvatarsEventController>();
+            playersPlace = GameObject.Find("PlayersPlace");
+            if (playersPlace != null)
+                playersPlaceDefault = playersPlace.transform.position.y;
+            //BookmarkManagerのStart()が0.1秒待つので0.5秒待つことにする。
+            _bookmarkController = new BookmarkController();
+            _bookmarkController.bookmarkLinesController = bookmarkLinesController;
+            _bookmarkController.atsc = atsc;
+            _bookmarkController.Start();
+            SpectrogramSideSwapper_SwapSidesPatch.OnSwapSides += WaveFormOffset;
+            subscribedAudio = atsc;
+            subscribedAudio.PlayToggle += OnPlayToggle;
+            orbitCamera.targetObject = avatarHead;
+            multiDisplayController = cm_MapEditorCamera.gameObject.AddComponent<MultiDisplayController>();
+            if (MultiDisplayController.activeWindow > 1)
+                multiDisplayController.SetTargetDisplay();
+            KeyDisable();
+        }
+        private void CreateSimpleAvatar()
+        {
+            avatarHead = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            avatarArm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            avatarLeg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            avatarBody = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            avatarHair = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            avatarHead.layer = avatarLayer;
+            avatarArm.layer = avatarLayer;
+            avatarLeg.layer = avatarLayer;
+            avatarBody.layer = avatarLayer;
+            avatarHair.layer = avatarLayer;
+            avatarHead.SetActive(false);
+            avatarArm.SetActive(false);
+            avatarLeg.SetActive(false);
+            avatarBody.SetActive(false);
+            avatarHair.SetActive(false);
+        }
+
+        private void CreatePreviewCameras()
+        {
             subCamera = new GameObject("Preview Camera").AddComponent<Camera>();
             subCamera.clearFlags = CameraClearFlags.SolidColor;
             subCamera.backgroundColor = new Color(0, 0, 0, 255);
@@ -835,45 +882,8 @@ namespace ChroMapper_CameraMovement.Component
                 layoutCamera.cullingMask &= ~(1 << subCameraArrowSphereLayer);
             }
             layoutCamera.gameObject.SetActive(false);
-
-            InitializePluginInputActions();
-            yield return new WaitForSeconds(0.5f); //待機しないとエラーになる物用
-            if (!CanUseRuntime) yield break;
-
-            //待機後でないとカスタムイベントオブジェクトが見つからないので、ここに置く。
-            try
-            {
-                customEventsChild = GameObject.Find("Rotating/Custom Events Grid").GetComponent<GridChild>();
-                customEventsLabelsChild = GameObject.Find("Rotating/Custom Events Grid Labels").GetComponent<GridChild>();
-                customEventsGridChild = GameObject.Find("Moveable Grid/Custom Events Grid").GetComponent<GridChild>();
-                customEventsChildLocalOffset = customEventsChild.LocalOffset;
-                customEventsLabelsChildLocalOffset = customEventsLabelsChild.LocalOffset;
-                customEventsGridChildLocalOffset = customEventsGridChild.LocalOffset;
-                customEventsObject = true;
-            }
-            catch
-            {
-                Debug.LogWarning("CameraMovement:customEvents object err");
-                customEventsObject = false;
-            }
-            nalulunaAvatarsEventController = this.gameObject.AddComponent<NalulunaAvatarsEventController>();
-            playersPlace = GameObject.Find("PlayersPlace");
-            if (playersPlace != null)
-                playersPlaceDefault = playersPlace.transform.position.y;
-            //BookmarkManagerのStart()が0.1秒待つので0.5秒待つことにする。
-            _bookmarkController = new BookmarkController();
-            _bookmarkController.bookmarkLinesController = bookmarkLinesController;
-            _bookmarkController.atsc = atsc;
-            _bookmarkController.Start();
-            SpectrogramSideSwapper_SwapSidesPatch.OnSwapSides += WaveFormOffset;
-            subscribedAudio = atsc;
-            subscribedAudio.PlayToggle += OnPlayToggle;
-            orbitCamera.targetObject = avatarHead;
-            multiDisplayController = cm_MapEditorCamera.gameObject.AddComponent<MultiDisplayController>();
-            if (MultiDisplayController.activeWindow > 1)
-                multiDisplayController.SetTargetDisplay();
-            KeyDisable();
         }
+
         private void InitializePluginInputActions()
         {
             previewAction = new InputAction("Preview", InputActionType.Button);

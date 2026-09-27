@@ -1017,3 +1017,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - CoroutineStarterはUnityの破棄済み判定で再作成し、Plugin ExitではStopAllCoroutinesと専用root破棄を行う。旧OnDestroyは新instanceを消さない。
 - DragWindowControllerは有効なruntime/canvasがある時だけ既存の座標計算と通知を行う。cursorが外部からunlock済みでも本体SetLockStateの抑止flagを解除する。
 - native coroutineとdragを含む10項目、両Release成功。実アプリ操作は未確認。
+
+## B19-22 — 統括整理の節目検査
+
+- HEAD 614f793で両Releaseビルドと主要5系統を確認。Command 31,398、Bookmark 73、Input 777、ScriptMapperInputs 127、Runtime 134が成功。
+- Avatar・Recorder・OSC・Window・Package・所有資源を含む追加21系統もすべて成功。件数はB19-22-Result.jsonへ記録。各検査は隔離Unityを直列起動し、実ChroMapperを操作していない。
+- ホストPlayer版InputSystemのEditor update-typeエラー、およびB19-10のfixture AssetBundle生成版の制約は既知の検証環境制約として残す。assert成功と実機表示・無警告ログは同義ではない。
+- 後続は最終点検で見つかったVRM未読込時のSpring Bone設定保護とB20。DLL未配置。

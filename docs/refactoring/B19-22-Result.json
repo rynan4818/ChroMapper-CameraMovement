@@ -1,0 +1,198 @@
+{
+  "Block": "B19-22",
+  "Date": "2026-09-27T10:57:32.0705303+09:00",
+  "BaselineCommit": "614f793fc19a5dc0d1a75630233bf16780277e82",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release, InputNative: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "CommandCheckNative",
+      "Before": null,
+      "After": "EXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: avatar\r\nEXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: bookmarkWidth\r\nPASS Options persistence characterization (public facade, isolated path)\r\nOBSERVE mini resources: ready=True; image=True/True/True; size=656x369; depth=32; AA=1; aspect=1.777778\r\nPASS command/native checks=31398",
+      "BeforePhase": null,
+      "AfterPhase": "milestone"
+    },
+    {
+      "Name": "BookmarkNative",
+      "Before": null,
+      "After": "PASS bookmark native checks=73",
+      "BeforePhase": null,
+      "AfterPhase": "milestone"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "OBSERVE InputQueue shutdown with end/select: before=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; afterRelease=UI:0,UITextInput:0,DefaultCameraController:0,PlusCameraController:0,OrbitCameraController:0,ForeignOwner:1; pendingUIOwners=0/0; afterReset=UI:0,UITextInput:0,DefaultCameraController:0,PlusCameraController:0,OrbitCameraController:0,ForeignOwner:1; nativeDisabled=True\r\nOBSERVE camera Default Shutdown while plugin-on and entry held: peersEnabled=False; trace=entry:before,zRotResetActiveAction,moveActiveAction,elevateActiveAction,rotActiveAction,entry:after\r\nOBSERVE camera Plus Shutdown while plugin-on and entry held: peersEnabled=False; trace=entry:before,scrollActiveAction,moveActiveAction,rotActiveAction,posActiveAction,zRotActiveAction,entry:after\r\nOBSERVE camera Orbit Shutdown while plugin-on and entry held: peersEnabled=False; trace=entry:before,orbitSubActiveAction,orbitZrotActiveAction,moveActiveAction,rotActiveAction,zoomActiveAction,mouseMoveAction,entry:after\r\nOBSERVE spline cleanup (synchronous sample): objects=4; materials=4; remainingBlocks=0; liveMaterialsAfterGameObjects=4\r\nOBSERVE spline parse failure: exception=FormatException; registeredBlocks=0; ownedObjects=1; liveObjectsAfterCleanup=1; sharedMaterials=1\r\nOBSERVE spline uppercase/dotted flags: spline,0,1.6,0,q_0_0_0_0_0_0_60,q_6_0_0_0_0_0_60\r\nOBSERVE spline de-DE target versus q coordinates: spline,15,25,35,q_1.5_2.5_3.5_0_0_0_60\r\nPASS input native checks=777",
+      "BeforePhase": null,
+      "AfterPhase": "milestone"
+    },
+    {
+      "Name": "ScriptMapperInputs",
+      "Before": null,
+      "After": "PASS input/native checks=127",
+      "BeforePhase": null,
+      "AfterPhase": "milestone"
+    },
+    {
+      "Name": "ScriptMapperRuntime",
+      "Before": null,
+      "After": "PASS 134 runtime scenarios",
+      "BeforePhase": null,
+      "AfterPhase": "milestone"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS spline resource checks=30",
+      "BeforePhase": null,
+      "AfterPhase": "SplineDeferredChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS spline editing checks=20",
+      "BeforePhase": null,
+      "AfterPhase": "SplineEditingLifecycleChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS VRM load checks=26",
+      "BeforePhase": null,
+      "AfterPhase": "VrmLoadChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS asset model checks=41",
+      "BeforePhase": null,
+      "AfterPhase": "AssetModelLoadChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS shader resource checks=9",
+      "BeforePhase": null,
+      "AfterPhase": "ShaderResourceChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS movement record checks=57",
+      "BeforePhase": null,
+      "AfterPhase": "MovementRecordChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS avatar event checks=33",
+      "BeforePhase": null,
+      "AfterPhase": "AvatarEventChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS window checks=23",
+      "BeforePhase": null,
+      "AfterPhase": "WindowChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS multi display checks=32",
+      "BeforePhase": null,
+      "AfterPhase": "MultiDisplayChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS OSC checks=25",
+      "BeforePhase": null,
+      "AfterPhase": "OscChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS package export checks=85",
+      "BeforePhase": null,
+      "AfterPhase": "PackageExportChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS controller shutdown checks=21",
+      "BeforePhase": null,
+      "AfterPhase": "ControllerShutdownChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS model coordinator checks=19",
+      "BeforePhase": null,
+      "AfterPhase": "ModelCoordinatorChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "OBSERVE fixture assets: assets/cameramovementbundlefixture/_customavatar.prefab,assets/cameramovementbundlefixture/_customsaber.prefab\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nPASS asset bundle lifetime checks=14",
+      "BeforePhase": null,
+      "AfterPhase": "AssetBundleLifetimeChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS bookmark overlay lifetime checks=14",
+      "BeforePhase": null,
+      "AfterPhase": "BookmarkOverlayLifetimeChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS scene geometry checks=24",
+      "BeforePhase": null,
+      "AfterPhase": "SceneGeometryChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS scene resource scope checks=13",
+      "BeforePhase": null,
+      "AfterPhase": "SceneResourceScopeChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS UI lifetime checks=10",
+      "BeforePhase": null,
+      "AfterPhase": "UiLifetimeChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS plugin lifetime checks=14",
+      "BeforePhase": null,
+      "AfterPhase": "PluginLifetimeChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS host state lifetime checks=16",
+      "BeforePhase": null,
+      "AfterPhase": "HostStateLifetimeChecks"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS peripheral lifetime checks=10",
+      "BeforePhase": null,
+      "AfterPhase": "PeripheralLifetimeChecks"
+    }
+  ],
+  "AddedChecks": 0,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B19-22-20260927",
+  "ValidationBoundary": [
+    "Isolated Unity and stub/process/loopback verification only; real host, URP/model rendering, displays and external OSC hardware remain unverified.",
+    "Host Player InputSystem DLL emits the previously recorded Editor update-type error in this isolated Editor; successful assertion totals are distinct from a clean Unity log.",
+    "No deployment or subagents."
+  ]
+}

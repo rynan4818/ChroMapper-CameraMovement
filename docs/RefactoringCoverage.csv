@@ -208,6 +208,7 @@
 "docs/refactoring/B19-2-Result.json","new-b19-2","検証記録","","B19","B19;B20","Shutdown, ownership and native input cancellation","B19-2検証済み","整理済み","B19-2-Result.json","B19-2"
 "docs/refactoring/B19-20-Result.json","new-b19-20","検証記録","","B19","B19;B20","Scene geometry, camera masks, material ownership and shutdown","B19-20検証済み","整理済み","B19-20-Result.json","B19-20"
 "docs/refactoring/B19-21-Result.json","new-b19-21","検証記録","","B19","B19;B20","Scene geometry, camera masks, material ownership and shutdown","B19-21検証済み","整理済み","B19-21-Result.json","B19-21"
+"docs/refactoring/B19-22-Result.json","new-b19-22","検証記録","","B19","B19;B20","Scene geometry, camera masks, material ownership and shutdown","B19-22検証済み","整理済み","B19-22-Result.json","B19-22"
 "docs/refactoring/B19-3-Result.json","new-b19-3","検証記録","","B19","B19;B20","Recorder binary metadata, mapping, playback and asynchronous ownership","B19-3検証済み","整理済み","B19-3-Result.json","B19-3"
 "docs/refactoring/B19-4-Result.json","new-b19-4","検証記録","","B19","B19;B20","Recorder binary metadata, mapping, playback and asynchronous ownership","B19-4検証済み","整理済み","B19-4-Result.json","B19-4"
 "docs/refactoring/B19-5-Result.json","new-b19-5","検証記録","","B19","B19;B20","Partial startup, preview restoration and idempotent shutdown","B19-5検証済み","整理済み","B19-5-Result.json","B19-5"

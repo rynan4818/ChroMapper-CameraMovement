@@ -71,6 +71,7 @@ namespace ChroMapper_CameraMovement.Component
         private static CameraMovementController runtimeOwner;
         private bool runtimeDisposed;
         private bool runtimeStarting;
+        private bool runtimeStopping;
         private bool reloadAfterStart;
         private readonly SceneResourceScope sceneResources = new SceneResourceScope();
         private AudioTimeSyncController subscribedAudio;
@@ -534,7 +535,24 @@ namespace ChroMapper_CameraMovement.Component
 
         public void ShutdownPluginRuntimeState(bool disposeActions)
         {
-            if (!CanUseRuntime) return;
+            if (!CanUseRuntime || runtimeStopping) return;
+            runtimeStopping = true;
+            try { ShutdownRuntime(disposeActions); }
+            finally
+            {
+                if (disposeActions)
+                {
+                    runtimeDisposed = true;
+                    modelLoader?.ReleaseOwnedModels();
+                    sceneResources.Dispose();
+                    if (ReferenceEquals(runtimeOwner, this)) runtimeOwner = null;
+                }
+                runtimeStopping = false;
+            }
+        }
+
+        private void ShutdownRuntime(bool disposeActions)
+        {
             modelLoader?.CancelPendingLoads();
             vrmAvatarController?.CancelPendingLoad();
             UI._inputSettingsMenu?.Shutdown();
@@ -564,6 +582,7 @@ namespace ChroMapper_CameraMovement.Component
             DisableInputAction(input1000upAction);
             DisableInputAction(input1000downAction);
 
+            if (disposeActions) UI.ShutdownMenus();
             UI.ReleasePluginActionMapLocksForShutdown();
             UI.ResetTransientStateForShutdown(disposeActions);
 
@@ -595,11 +614,7 @@ namespace ChroMapper_CameraMovement.Component
             if (subscribedAudio != null)
                 subscribedAudio.PlayToggle -= OnPlayToggle;
             subscribedAudio = null;
-            runtimeDisposed = true;
-            modelLoader?.ReleaseOwnedModels();
-            sceneResources.Dispose();
-            if (ReferenceEquals(runtimeOwner, this))
-                runtimeOwner = null;
+
         }
 
         private static void DisableInputAction(InputAction action)
@@ -617,61 +632,61 @@ namespace ChroMapper_CameraMovement.Component
 
         public void KeyDisable()
         {
-            if (!CanUseRuntime) return;
-            previewAction.Disable();
-            scriptMapperAction.Disable();
-            dragWindowsAction.Disable();
-            subCameraRectAction.Disable();
+            if (!CanUseRuntime || runtimeStopping) return;
+            previewAction?.Disable();
+            scriptMapperAction?.Disable();
+            dragWindowsAction?.Disable();
+            subCameraRectAction?.Disable();
             orbitCamera?.Deactivate();
             plusCamera?.Deactivate();
             defaultCamera?.Deactivate();
-            orbitCamera.orbitActiveAction.Disable();
-            plusCamera.plusActiveAction.Disable();
-            defaultCamera.defaultActiveAction.Disable();
+            orbitCamera?.orbitActiveAction?.Disable();
+            plusCamera?.plusActiveAction?.Disable();
+            defaultCamera?.defaultActiveAction?.Disable();
             if (Options.Instance.cameraMovementEnable && UI.TextInputLocked && !CoreInputPolicy.Capturing)
             {
-                inputFocusMoveAction.Enable();
-                input1upAction.Enable();
-                input1downAction.Enable();
-                input10upAction.Enable();
-                input10downAction.Enable();
-                input100upAction.Enable();
-                input100downAction.Enable();
-                input1000upAction.Enable();
-                input1000downAction.Enable();
+                inputFocusMoveAction?.Enable();
+                input1upAction?.Enable();
+                input1downAction?.Enable();
+                input10upAction?.Enable();
+                input10downAction?.Enable();
+                input100upAction?.Enable();
+                input100downAction?.Enable();
+                input1000upAction?.Enable();
+                input1000downAction?.Enable();
             }
         }
 
         public void KeyEnable()
         {
-            if (!CanUseRuntime || runtimeStarting) return;
+            if (!CanUseRuntime || runtimeStarting || runtimeStopping) return;
             if (Options.Instance.cameraMovementEnable && !CoreInputPolicy.Capturing && UI._inputSettingsMenu?.IsOpen != true)
             {
-                previewAction.Enable();
-                scriptMapperAction.Enable();
-                dragWindowsAction.Enable();
-                orbitCamera.orbitActiveAction.Enable();
-                plusCamera.plusActiveAction.Enable();
-                defaultCamera.defaultActiveAction.Enable();
+                previewAction?.Enable();
+                scriptMapperAction?.Enable();
+                dragWindowsAction?.Enable();
+                orbitCamera?.orbitActiveAction?.Enable();
+                plusCamera?.plusActiveAction?.Enable();
+                defaultCamera?.defaultActiveAction?.Enable();
             }
             else
             {
-                previewAction.Disable();
-                scriptMapperAction.Disable();
-                dragWindowsAction.Disable();
-                orbitCamera.orbitActiveAction.Disable();
-                plusCamera.plusActiveAction.Disable();
-                defaultCamera.defaultActiveAction.Disable();
+                previewAction?.Disable();
+                scriptMapperAction?.Disable();
+                dragWindowsAction?.Disable();
+                orbitCamera?.orbitActiveAction?.Disable();
+                plusCamera?.plusActiveAction?.Disable();
+                defaultCamera?.defaultActiveAction?.Disable();
             }
-            inputFocusMoveAction.Disable();
-            input1upAction.Disable();
-            input1downAction.Disable();
-            input10upAction.Disable();
-            input10downAction.Disable();
-            input100upAction.Disable();
-            input100downAction.Disable();
-            input1000upAction.Disable();
-            input1000downAction.Disable();
+            inputFocusMoveAction?.Disable();
+            input1upAction?.Disable();
+            input1downAction?.Disable();
+            input10upAction?.Disable();
+            input10downAction?.Disable();
+            input100upAction?.Disable();
+            input100downAction?.Disable();
+            input1000upAction?.Disable();
+            input1000downAction?.Disable();
             BookmarkShortcuts.RefreshEnabled();
         }
 

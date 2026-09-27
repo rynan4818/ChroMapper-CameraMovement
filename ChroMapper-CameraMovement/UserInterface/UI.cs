@@ -1,4 +1,5 @@
 using ChroMapper_CameraMovement.Input;
+using ChroMapper_CameraMovement.Util;
 using System;
 using System.Linq;
 using System.IO;
@@ -16,7 +17,7 @@ using ChroMapper_CameraMovement.Component;
 
 namespace ChroMapper_CameraMovement.UserInterface
 {
-    public class UI
+    public class UI : IDisposable
     {
         private sealed class TextInputState
         {
@@ -60,22 +61,80 @@ namespace ChroMapper_CameraMovement.UserInterface
             }
         }
 
+        private static UI registeredOwner;
+        private readonly SceneResourceScope iconResources = new SceneResourceScope();
+        private bool disposed;
+
         public UI()
         {
-            Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ChroMapper_CameraMovement.Resources.Icon.png");
-            byte[] data = new byte[stream.Length];
-            stream.Read(data, 0, (int)stream.Length);
+            registeredOwner?.Dispose();
+            registeredOwner = this;
+            try
+            {
+                byte[] data;
+                using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ChroMapper_CameraMovement.Resources.Icon.png"))
+                using (var buffer = new MemoryStream())
+                {
+                    stream.CopyTo(buffer);
+                    data = buffer.ToArray();
+                }
+                var texture = iconResources.Own(new Texture2D(256, 256));
+                texture.LoadImage(data);
+                _extensionBtn.Icon = iconResources.Own(Sprite.Create(texture,
+                    new Rect(0, 0, texture.width, texture.height), Vector2.zero, 100.0f));
+                _extensionBtn.Tooltip = "CameraMovement";
+                _extensionBtn.Visible = true;
+                ExtensionButtons.AddButton(_extensionBtn);
+            }
+            catch { Dispose(); throw; }
+        }
 
-            Texture2D texture2D = new Texture2D(256, 256);
-            texture2D.LoadImage(data);
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            try
+            {
+                if (!ReferenceEquals(registeredOwner, this)) return;
+                registeredOwner = null;
+                ExtensionButtons.RemoveButton(_extensionBtn);
+                _extensionBtn.Visible = false;
+                _extensionBtn.Click = null;
+                _extensionBtn.Icon = null;
+                ShutdownMenus();
+            }
+            finally { iconResources.Dispose(); }
+        }
 
-            _extensionBtn.Icon = Sprite.Create(texture2D, new Rect(0, 0, texture2D.width, texture2D.height), new Vector2(0, 0), 100.0f);
-            _extensionBtn.Tooltip = "CameraMovement";
-            ExtensionButtons.AddButton(_extensionBtn);
+        internal static void ShutdownMenus()
+        {
+            var roots = PluginMenuRoots.ToArray();
+            try
+            {
+                _inputSettingsMenu?.Shutdown();
+                _bookmarkMenuUI?.ForceStopSplineEdit();
+                _packageExportMenuUI?.CancelHashFetch();
+            }
+            finally
+            {
+                foreach (var root in roots)
+                    if (root != null)
+                    {
+                        root.SetActive(false);
+                        UnityEngine.Object.Destroy(root);
+                    }
+                _inputSettingsMenu = null;
+                if (_bookmarkMenuUI != null) _bookmarkMenuUI.CommandEditor = null;
+                _extensionBtn.Click = null;
+                ReleasePluginActionMapLocksForShutdown();
+                ResetTransientStateForShutdown(true);
+            }
         }
 
         public void AddMenu(MapEditorUI mapEditorUI)
         {
+            if (disposed) throw new ObjectDisposedException(nameof(UI));
+            ShutdownMenus();
             keyDisable = false;
             currentInputTextInput = null;
             focusMoveList = new Dictionary<UITextInput, TextInputState>();
@@ -377,10 +436,12 @@ namespace ChroMapper_CameraMovement.UserInterface
                 KeyDisableCheck();
         }
 
+        private static bool IsMenuOpen(GameObject root) => root != null && root.activeSelf;
+
         public static void KeyDisableCheck()
         {
-            if (Options.Instance.cameraMovementEnable && Options.Instance.mappingDisable && ((_inputSettingsMenu?.IsOpen == true) || (_settingMenuUI._scriptMapperDiagnostics != null && _settingMenuUI._scriptMapperDiagnostics.activeSelf) || (_settingMenuUI._scriptMapperMenu != null && _settingMenuUI._scriptMapperMenu.activeSelf) || _settingMenuUI._cameraMovementSettingMenu.activeSelf || _bookmarkMenuUI._cameraMovementBookmarkMenu.activeSelf ||
-                _cameraControlMenuUI._cameraControlMenu.activeSelf || _multiDisplayUI._cameraMovementMultiDisplay.activeSelf || _movementPlayerUI._movementPlayerMenu.activeSelf || Options.Instance.subCamera ||
+            if (Options.Instance.cameraMovementEnable && Options.Instance.mappingDisable && ((_inputSettingsMenu?.IsOpen == true) || (_settingMenuUI._scriptMapperDiagnostics != null && _settingMenuUI._scriptMapperDiagnostics.activeSelf) || (_settingMenuUI._scriptMapperMenu != null && _settingMenuUI._scriptMapperMenu.activeSelf) || IsMenuOpen(_settingMenuUI?._cameraMovementSettingMenu) || IsMenuOpen(_bookmarkMenuUI?._cameraMovementBookmarkMenu) ||
+                IsMenuOpen(_cameraControlMenuUI?._cameraControlMenu) || IsMenuOpen(_multiDisplayUI?._cameraMovementMultiDisplay) || IsMenuOpen(_movementPlayerUI?._movementPlayerMenu) || Options.Instance.subCamera ||
                 (_packageExportMenuUI._cameraMovementPackageExportMenu != null && _packageExportMenuUI._cameraMovementPackageExportMenu.activeSelf) || Options.Instance.movement || Options.Instance.uIhidden || Options.Instance.bookmarkLines))
             {
                 // CoreInputPolicy filters each action independently.

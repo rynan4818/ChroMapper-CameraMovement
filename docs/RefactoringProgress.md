@@ -987,3 +987,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 
 - BeatSaver読込のiterator/Coroutine/要求tokenをパネルが所有する。再要求・Reload・Close・外部hide・Destroyで停止とDisposeを行い、古いtokenやMap IDのcallbackを拒否する。
 - 実HTTPの代わりに制御iteratorで終了と遅延hash/error callbackを検証（追加7）。InputNative777項目と両Release成功。実サービス接続は未確認。
+
+## B19-17 — UI全体の所有・終了
+
+- UI.Disposeは自身のicon資源とExtensionButton登録だけを解放する。再登録前に旧UIを閉じる。icon streamはusingで閉じる。
+- ShutdownMenusでplugin panelの編集・入力capture・通信を閉じ、専用rootを破棄する。再AddMenuにも同じ終了を適用。入力の再EnableはController終了中に抑え、途中初期化の未設定actionを許容する。Bookmark editor Closeはroot破棄後もsession/previewを解放可能にした。
+- UI資源10、Controller終了21、InputNative777と両Release成功。host menu全体の表示・実操作は未確認。

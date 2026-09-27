@@ -343,7 +343,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             if (splineEditButton != null)
                 splineEditButton.SetText(active ? "Complete" : "Spline");
 
-            if (bookmarkMenuInputText?.InputField != null)
+            if (bookmarkMenuInputText != null && bookmarkMenuInputText.InputField != null)
                 bookmarkMenuInputText.InputField.interactable = !active;
         }
 
@@ -358,7 +358,7 @@ namespace ChroMapper_CameraMovement.UserInterface
                     return;
 
                 var newCommand = editor.CompleteEditingAndDestroy();
-                if (bookmarkMenuInputText?.InputField != null)
+                if (bookmarkMenuInputText != null && bookmarkMenuInputText.InputField != null)
                     bookmarkMenuInputText.InputField.text = newCommand;
             }
             finally

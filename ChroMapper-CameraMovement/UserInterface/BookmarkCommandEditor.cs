@@ -292,9 +292,11 @@ namespace ChroMapper_CameraMovement.UserInterface
         }
         internal void Close()
         {
-            bool wasActive = active; active = false; restart.Button.interactable = false;
+            bool wasActive = active; active = false;
             ScriptMapperController.Instance.InputChanged -= OnInputChanged;
             session?.Dispose(); session = null; watcher?.Dispose(); watcher = null; preview.Dispose();
+            if (Root == null) { target = null; map = null; return; }
+            restart.Button.interactable = false;
             RefreshRangeControls(null);
             UI.ClearCurrentInputSelection(Root);
             easingPicker.Hide();

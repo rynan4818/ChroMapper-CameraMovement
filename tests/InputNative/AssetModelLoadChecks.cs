@@ -63,6 +63,44 @@ internal static class AssetModelLoadChecks
             yield return null;Check(avatar==null,"old normal model released");
             normal=controller.CustomAvatarLoad();Check(normal.MoveNext(),"normal failure can retry");
             var retry=Model();complete(true,retry);Check(!normal.MoveNext()&&controller.customAvatarLoad==2&&CameraMovementController.avatarModel==retry,"normal retry succeeds");
+            Options.Instance.avatarFileName=avatarPath;
+            normal=controller.CustomAvatarLoad();Check(normal.MoveNext(),"changed path request begins");
+            var pathLate=Model();Options.Instance.avatarFileName=nextPath;
+            complete(true,pathLate);Check(!normal.MoveNext()&&CameraMovementController.avatarModel==null&&controller.customAvatarLoad==0,
+                "old path result is rejected instead of cached under new path");
+            yield return null;Check(pathLate==null,"old path result is destroyed");
+            Options.Instance.avatarFileName=avatarPath;
+            normal=controller.CustomAvatarLoad();Check(normal.MoveNext(),"cancel request begins");
+            var oldComplete=complete;
+            controller.ShutdownPluginRuntimeState(false);
+            Check(controller.customAvatarLoad==0,"disable cancels normal model busy");
+            var nextLoad=controller.CustomAvatarLoad();Check(nextLoad.MoveNext(),"new normal request can begin before old completion");
+            var nextComplete=complete;var late=Model();oldComplete(true,late);
+            Check(!normal.MoveNext()&&controller.customAvatarLoad==1&&CameraMovementController.avatarModel==null,
+                "old completion and finally retain newer request busy");
+            yield return null;Check(late==null,"canceled normal model is destroyed");
+            var newest=Model();nextComplete(true,newest);
+            Check(!nextLoad.MoveNext()&&CameraMovementController.avatarModel==newest&&controller.customAvatarLoad==2,
+                "new normal result survives old completion");
+
+            controller.currentSaberFile="";CameraMovementController.movementPlayerOptions.saberEnabled=true;
+            saber=controller.CustomrSaberload();Check(saber.MoveNext(),"saber cancel request begins");
+            oldComplete=complete;
+            controller.ShutdownPluginRuntimeState(false);
+            Check(controller.customSaberLoad==0,"disable cancels saber busy");
+            var nextSaber=controller.CustomrSaberload();Check(nextSaber.MoveNext(),"saber can retry while old request waits");
+            nextComplete=complete;var lateSaber=Model();oldComplete(true,lateSaber);
+            Check(!saber.MoveNext()&&controller.customSaberLoad==1&&CameraMovementController.saberModel==null,"old saber callback preserves new busy");
+            yield return null;Check(lateSaber==null,"canceled saber model is destroyed");
+            var newestSaber=Model();nextComplete(true,newestSaber);
+            Check(!nextSaber.MoveNext()&&CameraMovementController.saberModel==newestSaber,"new saber result applies");
+
+            controller.currentAvatarFile="";normal=controller.CustomAvatarLoad();Check(normal.MoveNext(),"final shutdown request begins");
+            oldComplete=complete;controller.ShutdownPluginRuntimeState(true);
+            var afterDispose=Model();oldComplete(true,afterDispose);
+            Check(!normal.MoveNext()&&CameraMovementController.avatarModel==null,"disposed controller rejects model result");
+            yield return null;Check(afterDispose==null,"disposed controller result is destroyed");
+            Check(!controller.CustomAvatarLoad().MoveNext()&&!controller.CustomrSaberload().MoveNext(),"disposed controller cannot start more loads");
             Console.WriteLine("PASS asset model checks="+checks);
         }
         finally

@@ -341,6 +341,7 @@ namespace ChroMapper_CameraMovement.Component
         }
         private void RequestModelLoads()
         {
+            modelLoader?.CancelPendingLoads();
             StartCoroutine(this.VRMAvatarLoadAsync());
             StartCoroutine(this.CustomAvatarLoad());
             StartCoroutine(this.CustomrSaberload());
@@ -529,6 +530,7 @@ namespace ChroMapper_CameraMovement.Component
         public void ShutdownPluginRuntimeState(bool disposeActions)
         {
             if (!CanUseRuntime) return;
+            modelLoader?.CancelPendingLoads();
             vrmAvatarController?.CancelPendingLoad();
             UI._inputSettingsMenu?.Shutdown();
             if (disposeActions) BookmarkShortcuts.Dispose(); else BookmarkShortcuts.Suspend();

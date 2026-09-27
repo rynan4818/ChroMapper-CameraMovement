@@ -12,6 +12,19 @@ namespace ChroMapper_CameraMovement.Controller
     internal sealed class CameraModelLoader
     {
         private readonly CameraMovementController owner;
+        private object avatarRequest;
+        private object saberRequest;
+        private bool IsCurrentRuntime => owner != null && owner.CanUseRuntime;
+
+        internal void CancelPendingLoads()
+        {
+            avatarRequest = null;
+            saberRequest = null;
+            if (!IsCurrentRuntime) return;
+            owner.customAvatarLoad = avatarModel != null ? 2 : 0;
+            owner.customSaberLoad = saberModel != null ? 2 : 0;
+        }
+
         internal CameraModelLoader(CameraMovementController owner) { this.owner = owner; }
 
         public IEnumerator VRMAvatarLoadAsync()
@@ -54,10 +67,14 @@ namespace ChroMapper_CameraMovement.Controller
 
         public IEnumerator CustomAvatarLoad()
         {
-            if (owner.customAvatarLoad == 1)
+            if (!IsCurrentRuntime || owner.customAvatarLoad == 1)
                 yield break;
-            if (Regex.IsMatch(Path.GetExtension(Options.Instance.avatarFileName), @"\.avatar$", RegexOptions.IgnoreCase) && owner.currentAvatarFile != Options.Instance.avatarFileName && Options.Instance.customAvatar && Options.Instance.cameraMovementEnable)
+            string path = Options.Instance.avatarFileName;
+            if (Regex.IsMatch(Path.GetExtension(path), @"\.avatar$", RegexOptions.IgnoreCase) &&
+                (owner.currentAvatarFile != path || avatarModel == null) && Options.Instance.customAvatar && Options.Instance.cameraMovementEnable)
             {
+                var request = new object();
+                avatarRequest = request;
                 owner.customAvatarLoad = 1;
                 owner.vrmAvatarLoad = 0;
                 owner.currentAvatarFile = "";
@@ -65,25 +82,40 @@ namespace ChroMapper_CameraMovement.Controller
                 if (avatarModel != null)
                 {
                     Object.Destroy(avatarModel);
+                    avatarModel = null;
+                    avatarDefaultTransform = null;
                     Resources.UnloadUnusedAssets();
                 }
-                if (File.Exists(Options.Instance.avatarFileName))
+                bool Current() => IsCurrentRuntime && ReferenceEquals(avatarRequest, request) &&
+                    path == Options.Instance.avatarFileName && Options.Instance.customAvatar && Options.Instance.cameraMovementEnable;
+                try
                 {
-                    yield return UnityUtility.AssetLoadCoroutine(Options.Instance.avatarFileName, "_CustomAvatar", avatarLayer,(result, model) =>
+                    if (File.Exists(path))
                     {
-                        if (result)
+                        yield return UnityUtility.AssetLoadCoroutine(path, "_CustomAvatar", avatarLayer, (result, model) =>
                         {
-                            owner.currentAvatarFile = Options.Instance.avatarFileName;
+                            if (!Current() || !result || model == null)
+                            {
+                                if (model != null) Object.Destroy(model);
+                                return;
+                            }
+                            var pose = UnityUtility.CaptureTransforms(model);
                             avatarModel = model;
-                            avatarDefaultTransform = UnityUtility.CaptureTransforms(avatarModel);
-                        }
-                        else
-                            avatarModel = null;
-                    });
+                            avatarDefaultTransform = pose;
+                            owner.currentAvatarFile = path;
+                        });
+                    }
+                    else
+                        Debug.LogError("Avatar File ERR!");
+                    if (!Current()) yield break;
                 }
-                else
+                finally
                 {
-                    Debug.LogError("Avatar File ERR!");
+                    if (ReferenceEquals(avatarRequest, request))
+                    {
+                        avatarRequest = null;
+                        owner.customAvatarLoad = avatarModel != null ? 2 : 0;
+                    }
                 }
             }
             ApplyCustomAvatarDisplay();
@@ -91,6 +123,7 @@ namespace ChroMapper_CameraMovement.Controller
 
         internal void ApplyCustomAvatarDisplay()
         {
+            if (!IsCurrentRuntime) return;
             if (avatarModel == null)
             {
                 owner.customAvatarLoad = 0;
@@ -117,42 +150,60 @@ namespace ChroMapper_CameraMovement.Controller
 
         public IEnumerator CustomrSaberload()
         {
-            if (owner.customSaberLoad == 1)
+            if (!IsCurrentRuntime || owner.customSaberLoad == 1)
                 yield break;
-            if (Regex.IsMatch(Path.GetExtension(movementPlayerOptions.saberFileName), @"\.saber", RegexOptions.IgnoreCase) && owner.currentSaberFile != movementPlayerOptions.saberFileName && Options.Instance.movementPlayer && Options.Instance.cameraMovementEnable)
+            string path = movementPlayerOptions.saberFileName;
+            if (Regex.IsMatch(Path.GetExtension(path), @"\.saber", RegexOptions.IgnoreCase) &&
+                (owner.currentSaberFile != path || saberModel == null) && Options.Instance.movementPlayer && Options.Instance.cameraMovementEnable)
             {
+                var request = new object();
+                saberRequest = request;
                 owner.customSaberLoad = 1;
+                owner.currentSaberFile = "";
                 if (saberModel != null)
                 {
                     Object.Destroy(saberModel);
+                    saberModel = null;
+                    saberDefaultTransform = null;
                     Resources.UnloadUnusedAssets();
                 }
-                var saberFile = movementPlayerOptions.saberFileName;
-                if (File.Exists(saberFile))
+                bool Current() => IsCurrentRuntime && ReferenceEquals(saberRequest, request) &&
+                    path == movementPlayerOptions.saberFileName && Options.Instance.movementPlayer && Options.Instance.cameraMovementEnable;
+                try
                 {
-                    yield return UnityUtility.AssetLoadCoroutine(saberFile, "_CustomSaber", avatarLayer, (result, model) =>
+                    if (File.Exists(path))
                     {
-                        if (result)
+                        yield return UnityUtility.AssetLoadCoroutine(path, "_CustomSaber", avatarLayer, (result, model) =>
                         {
-                            owner.currentSaberFile = saberFile;
+                            if (!Current() || !result || model == null)
+                            {
+                                if (model != null) Object.Destroy(model);
+                                return;
+                            }
+                            var pose = UnityUtility.CaptureTransforms(model);
                             saberModel = model;
-                            saberDefaultTransform = UnityUtility.CaptureTransforms(saberModel);
-                        }
-                        else
-                        {
-                            saberModel = null;
-                        }
-                    });
+                            saberDefaultTransform = pose;
+                            owner.currentSaberFile = path;
+                        });
+                    }
+                    else
+                        Debug.LogError("Saber File ERR!");
+                    if (!Current()) yield break;
                 }
-                else
+                finally
                 {
-                    Debug.LogError("Saber File ERR!");
+                    if (ReferenceEquals(saberRequest, request))
+                    {
+                        saberRequest = null;
+                        owner.customSaberLoad = saberModel != null ? 2 : 0;
+                    }
                 }
             }
             ApplyCustomSaberDisplay();
         }
         internal void ApplyCustomSaberDisplay()
         {
+            if (!IsCurrentRuntime) return;
             if (saberModel == null)
             {
                 owner.customSaberLoad = 0;

@@ -936,3 +936,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 
 - 通常Avatar/VRM/Saber/Recorderのcoroutineと表示適用を専用CameraModelLoaderへ移動。公開入口・状態field・読込要求順は維持。所有Controllerの状態へ参照を付け替え、MonoBehaviour.DestroyをObject.Destroyへ明示。
 - 旧Compile追加、両Releaseビルド成功。通常Avatar/Saber18項目前後一致、Command31398項目成功。遅延完了の修正は次の独立ブロックで扱う。
+
+### B19-8: 通常Avatar/Saber要求の寿命（2026-09-27）
+
+- 旧Avatar結果を新path名で記憶する不具合を正常期待で再現。読込要求のpath/ID/現在ownerを照合し、取消・変更・終了後のmodelを破棄。Capture成功後に公開stateを確定。
+- Reload/Shutdownからpending要求を取り消し、旧callback/finallyが新しいbusyやmodelを変更しない。欠損modelは同じpathでも再読込できる。
+- 制御したcallbackで19項目追加、37項目・両Releaseビルド成功。native AssetBundle処理自体の資源解放は別ブロックで確認する。配置なし。

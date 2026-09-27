@@ -154,11 +154,11 @@ internal static class CameraModeLifecycleChecks
                 bool peersEnabled = modes.Where(other => other != mode).All(other => other.Entry.enabled);
                 Console.WriteLine("OBSERVE camera " + mode.Name + " Shutdown while plugin-on and entry held: peersEnabled=" + peersEnabled + "; trace=" + string.Join(",", mode.Trace));
                 Assert(mode.Trace.SequenceEqual(shutdownOrder) && mode.ClearedAtCancel.All(value => value) &&
-                    mode.All.All(action => !action.enabled) && peersEnabled && requests.Count == 0,
-                    mode.Name + " current held Shutdown inherits Deactivate's peer reenabling through the entry canceled callback when plugin-on");
+                    mode.All.All(action => !action.enabled) && !modes.Where(other => other != mode).Any(other => other.Entry.enabled) && requests.Count == 0,
+                    mode.Name + " held Shutdown leaves both peer entries disabled even when plugin-on");
                 mode.ClearTrace(); mode.Shutdown();
                 Assert(mode.Trace.Count == 0 && mode.All.All(action => !action.enabled) && mode.Cleared() &&
-                    modes.Where(other => other != mode).All(other => other.Entry.enabled) && requests.Count == 0,
+                    modes.Where(other => other != mode).All(other => !other.Entry.enabled) && requests.Count == 0,
                     mode.Name + " repeated Shutdown is idempotent for its own actions and does not emit another canceled callback");
             }
 

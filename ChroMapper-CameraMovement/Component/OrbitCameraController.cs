@@ -38,6 +38,7 @@ namespace ChroMapper_CameraMovement.Component
         public float minElevationAngle { get; set; } = 0.01f;
         public float maxElevationAngle { get; set; } = 179.99f;
         private bool inputActionsDisposed;
+        private bool shuttingDown;
 
         private void Start()
         {
@@ -159,7 +160,7 @@ namespace ChroMapper_CameraMovement.Component
             if (targetPosObject != null)
                 targetPosObject.SetActive(false);
 
-            if (Options.Instance.cameraMovementEnable)
+            if (!shuttingDown && Options.Instance.cameraMovementEnable)
             {
                 CameraMovementController.defaultCamera?.defaultActiveAction.Enable();
                 CameraMovementController.plusCamera?.plusActiveAction.Enable();
@@ -173,7 +174,9 @@ namespace ChroMapper_CameraMovement.Component
         {
             ResetTransientInput();
 
-            orbitActiveAction?.Disable();
+            shuttingDown = true;
+            try { orbitActiveAction?.Disable(); }
+            finally { shuttingDown = false; }
             orbitSubActiveAction?.Disable();
             orbitZrotActiveAction?.Disable();
             moveActiveAction?.Disable();

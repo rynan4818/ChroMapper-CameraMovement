@@ -26,6 +26,7 @@ namespace ChroMapper_CameraMovement.Component
         public float z;
         public Camera[] targetCamera { get; set; } = { null, null, null };
         private bool inputActionsDisposed;
+        private bool shuttingDown;
 
         private void Start()
         {
@@ -109,7 +110,7 @@ namespace ChroMapper_CameraMovement.Component
             elevateActiveAction?.Disable();
             rotActiveAction?.Disable();
 
-            if (Options.Instance.cameraMovementEnable)
+            if (!shuttingDown && Options.Instance.cameraMovementEnable)
             {
                 CameraMovementController.orbitCamera?.orbitActiveAction.Enable();
                 CameraMovementController.plusCamera?.plusActiveAction.Enable();
@@ -123,7 +124,9 @@ namespace ChroMapper_CameraMovement.Component
         {
             ResetTransientInput();
 
-            defaultActiveAction?.Disable();
+            shuttingDown = true;
+            try { defaultActiveAction?.Disable(); }
+            finally { shuttingDown = false; }
             zRotResetActiveAction?.Disable();
             moveActiveAction?.Disable();
             elevateActiveAction?.Disable();

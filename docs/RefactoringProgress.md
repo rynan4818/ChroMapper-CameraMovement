@@ -1030,3 +1030,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - More Settingsからモデル未読込時にもSpringBoneEnableを呼べる。実メソッドの隔離検査でNullReferenceExceptionを再現したため、Unityの破棄済み判定を含むavatar/rootの保護を追加。
 - 設定値は従来どおりOptionsへ保持し、次回読込で適用する。既存モデルのSpring Bone ON/OFFも維持。4項目追加してVRM30項目成功、両Releaseは警告・エラー0。
 - B19-22の全26系統と本ブロックの関連検査によりB19のローカル自動検証を完了。実機のシーン再入場・モデル描画・入力共存等はユーザー確認待ち。次はB20。
+
+## B20-1 — ビルドの入口と未配置package
+
+- 旧csprojへLangVersion=latestを明記。外部からの言語上書きなしのRelease Rebuildが成功。SDKの巨大な1行XMLを整形し、XML読込後のOuterXml一致で意味の不変を確認。
+- build-package.ps1へ-NoDeployと-PackageDirectoryを追加。新規出力先だけを受け付け、古い成果物の混入を防ぐ。既定のDLLコピーは維持し、-NoDeployは両内部コマンドへfalseを渡す。
+- 旧Release/SDK Release/ILRepackの成功、ZIP内DLL hash一致を確認。配置先DLLは開始時の3615FDE9…DFDのまま。結合DLLのロードとライセンス同梱は後続ブロックで確認する。
+- 旧MSBuild Rebuild後のSDK incremental buildでは、旧compilerが作ったCore DLLを再利用し基準hashが変わることを検出。packageの最初のSDK buildをRebuildにして、SDKで生成した基準Core hashへ揃えた。最初の成果物とログは比較用に保存し、確定検査はpackage-rebuiltを使用。

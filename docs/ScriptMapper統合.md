@@ -27,7 +27,11 @@ ScriptMapperCSharpとこのリポジトリを同じ親フォルダーに配置�
 ./build-package.ps1 -ChroMapperDir 'C:/TOOL/ChroMapper/ChroMapper/chromapper'
 ```
 
-別配置のCoreは`-ScriptMapperCoreProject`で指定します。成果物は`artifacts/package-日時.zip`です。このコマンドもPluginsへのDLLコピーまで行います。従来csprojと配布用csprojの自動コピーは既定で有効です。コピーを省略したい検証ビルドでは`DeployToChroMapper=false`を指定してください。起動中にDLLがロックされている場合はコピーが失敗するため、ChroMapperを終了して再ビルドしてください。コピーに成功しても表示への反映にはChroMapperの再起動が必要です。
+別配置のCoreは`-ScriptMapperCoreProject`で指定します。成果物は`artifacts/package-日時.zip`です。`-PackageDirectory`で新規の出力先を指定できます。このコマンドもPluginsへのDLLコピーまで行います。
+
+DLLを配置せずにZIPだけ作る場合は `./build-package.ps1 -ChroMapperDir '<ChroMapper.exeのあるフォルダー>' -NoDeploy` を使います。`-NoDeploy`は内部のビルドとPackageの両方に適用されます。旧csprojもSDKと同じ`LangVersion=latest`を持つため、検証時の言語指定の上書きは不要です。
+
+従来csprojと配布用csprojの自動コピーは既定で有効です。コピーを省略したい検証ビルドでは`DeployToChroMapper=false`を指定してください。起動中にDLLがロックされている場合はコピーが失敗するため、ChroMapperを終了して再ビルドしてください。コピーに成功しても表示への反映にはChroMapperの再起動が必要です。
 
 ## 検証
 

@@ -1011,3 +1011,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - SaveAndRunのowner token/revision/contextを開始要求時に捕捉し、終了処理も同じownerに限定。Shutdownは手動handleを解除し、旧C#待機coroutineも次のframeで退出できる。旧Python finallyは新しいprocess fieldを消さない。
 - 開始前と保存待ち中の旧iteratorが新しい手動要求へ干渉しない9項目を追加し、Runtime134項目と両Release成功。
 - 既存の「生成workerは同時に1つ」の契約は維持。停止中のworkerは取消・fault観測し、次のTickで回収するまで1件保持する。host stubと専用Python childによる検査であり、実アプリの生成操作は未確認。
+
+## B19-21 — 永続runnerと入力周辺
+
+- CoroutineStarterはUnityの破棄済み判定で再作成し、Plugin ExitではStopAllCoroutinesと専用root破棄を行う。旧OnDestroyは新instanceを消さない。
+- DragWindowControllerは有効なruntime/canvasがある時だけ既存の座標計算と通知を行う。cursorが外部からunlock済みでも本体SetLockStateの抑止flagを解除する。
+- native coroutineとdragを含む10項目、両Release成功。実アプリ操作は未確認。

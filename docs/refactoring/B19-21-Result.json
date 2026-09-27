@@ -1,0 +1,22 @@
+{
+  "Block": "B19-21",
+  "Date": "2026-09-27T10:48:07.9646984+09:00",
+  "BaselineCommit": "d50cd849c877c6911dda33ae189ea443a9c82d44",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release, InputNative: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS peripheral lifetime checks=10",
+      "BeforePhase": null,
+      "AfterPhase": "after"
+    }
+  ],
+  "AddedChecks": 10,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B19-21-20260927",
+  "ValidationBoundary": [
+    "Isolated Unity runner/drag/cursor state checks; user editor and OS interaction remain unverified.",
+    "No deployment or subagents."
+  ]
+}

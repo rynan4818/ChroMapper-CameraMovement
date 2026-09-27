@@ -493,6 +493,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static void SetLockState(bool lockMouse)
         {
+            if (!lockMouse) CameraController_SetLockStatePatch.OriginalSetLockStateDisable = false;
             var mouseLocked = Cursor.lockState == CursorLockMode.Locked;
             if (lockMouse && !mouseLocked)
             {
@@ -503,8 +504,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             else if (!lockMouse && mouseLocked)
             {
                 Cursor.lockState = CursorLockMode.None;
-                Mouse.current.WarpCursorPosition(savedMousePos);
-                CameraController_SetLockStatePatch.OriginalSetLockStateDisable = false;
+                Mouse.current?.WarpCursorPosition(savedMousePos);
             }
         }
 

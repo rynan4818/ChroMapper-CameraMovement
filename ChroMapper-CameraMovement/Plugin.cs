@@ -53,6 +53,7 @@ namespace ChroMapper_CameraMovement
                 finally
                 {
                     _ui = null;
+                    CoroutineStarter.Shutdown();
                     ChroMapper_CameraMovement.Input.CoreInputPolicy.Dispose();
                     _harmony?.UnpatchSelf();
                     _harmony = null;

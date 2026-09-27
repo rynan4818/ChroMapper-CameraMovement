@@ -4,6 +4,7 @@
     <Host Condition="'$(Host)' == ''">C:/TOOL/ChroMapper/ChroMapper/chromapper/ChroMapper_Data/Managed</Host>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime"><HintPath>$(Host)/Unity.RenderPipelines.Universal.Runtime.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="FileBrowser"><HintPath>$(Host)/FileBrowser.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />

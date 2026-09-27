@@ -954,3 +954,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 独立したAssetModelLoadOperationがnative完了までBundleを所有。Coroutine取消は受取を止め、後続native完了でBundleを解放。callback例外・受取先なし・生成失敗では未転送modelも破棄し、callbackを二重に呼ばない。
 - 最初のfixtureは2021.3.45f2 Editor単体でもFile/Memory互換性エラー。version除外でも同じ。既設2021.3.16f1の別隔離projectで生成したfixtureを45f2で正常に開けることを確認して検証継続。原因は未確定で製品バグとは区別。
 - native-reproduceで実際の取消後Bundle残留を再現。修正後は実Prefab14項目、上位37項目、両Releaseビルド成功。再現手順をInputNative READMEへ追加。Userの実Avatar/Shader描画やDLL配置は行っていない。
+
+### B19-11: Bookmark overlay資源（2026-09-27）
+
+- Bookmark Linesのcontrollerを破棄してもhost配下の専用cameraとstack要素が残る不具合を再現。生成時のhost/stackとlayer bitを保持し、自分のcameraだけ解除・破棄する。
+- culling bitは自分の最終書込値と一致するとき元へ戻し、別layer bitを保持。本体camera先行破棄でも安全に解除する。
+- 実Unity GameObject破棄を含む14項目・両Releaseビルド成功。URP stack getterは検査用listを返すため、URP描画そのものの証拠ではない。配置なし。

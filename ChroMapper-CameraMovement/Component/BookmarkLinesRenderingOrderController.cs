@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using ChroMapper_CameraMovement.Util;
 
@@ -13,6 +14,11 @@ namespace ChroMapper_CameraMovement.Component
         public Camera bookmarkLinesCamera;
         public float beforeFOV;
         public int bookmarkLinesLayer = 26;
+        private Camera hostCamera;
+        private List<Camera> ownedStack;
+        private int ownedLayerMask;
+        private int originalLayerBit;
+        private int lastLayerBit;
 
         // Start is called before the first frame update
         private void Update()
@@ -24,6 +30,12 @@ namespace ChroMapper_CameraMovement.Component
         public void BookmakLinesCameraINIT(bool showOnTop)
         {
             UpdateCanvasOrder(showOnTop);
+            if (hostCamera == null)
+            {
+                hostCamera = cm_MapEditorCamera.GetComponent<Camera>();
+                ownedLayerMask = 1 << bookmarkLinesLayer;
+                originalLayerBit = hostCamera.cullingMask & ownedLayerMask;
+            }
             if (showOnTop)
             {
                 if (bookmarkLinesCameraObject == null)
@@ -37,18 +49,34 @@ namespace ChroMapper_CameraMovement.Component
                     beforeFOV = Settings.Instance.CameraFOV;
                     bookmarkLinesCamera.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Overlay;
                     bookmarkLinesCamera.cullingMask = 1 << bookmarkLinesLayer;
-                    cm_MapEditorCamera.GetComponent<Camera>().GetUniversalAdditionalCameraData().cameraStack.Add(bookmarkLinesCamera);
+                    ownedStack = hostCamera.GetUniversalAdditionalCameraData().cameraStack;
+                    ownedStack.Add(bookmarkLinesCamera);
                     UnityUtility.AllSetLayer(bookmarkLines, bookmarkLinesLayer);
                 }
                 bookmarkLinesCameraObject.SetActive(true);
-                cm_MapEditorCamera.GetComponent<Camera>().cullingMask &= ~(1 << bookmarkLinesLayer);
+                hostCamera.cullingMask &= ~ownedLayerMask;
             }
             else
             {
                 if (bookmarkLinesCameraObject != null)
                     bookmarkLinesCameraObject.SetActive(false);
-                cm_MapEditorCamera.GetComponent<Camera>().cullingMask |= 1 << bookmarkLinesLayer;
+                hostCamera.cullingMask |= ownedLayerMask;
             }
+            lastLayerBit = hostCamera.cullingMask & ownedLayerMask;
+        }
+
+        private void OnDestroy()
+        {
+            if (!ReferenceEquals(bookmarkLinesCamera, null))
+                ownedStack?.RemoveAll(camera => ReferenceEquals(camera, bookmarkLinesCamera));
+            ownedStack = null;
+            if (bookmarkLinesCameraObject != null)
+                Destroy(bookmarkLinesCameraObject);
+            bookmarkLinesCameraObject = null;
+            bookmarkLinesCamera = null;
+            if (hostCamera != null && (hostCamera.cullingMask & ownedLayerMask) == lastLayerBit)
+                hostCamera.cullingMask = (hostCamera.cullingMask & ~ownedLayerMask) | originalLayerBit;
+            hostCamera = null;
         }
 
         // Update is called once per frame

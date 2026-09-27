@@ -211,14 +211,14 @@ namespace ChroMapper_CameraMovement.Controller
             }
 
             double bpm;
-            if (!double.TryParse(formData.Bpm, NumberStyles.Float, CultureInfo.InvariantCulture, out bpm))
+            if (!double.TryParse(formData.Bpm, NumberStyles.Float, CultureInfo.InvariantCulture, out bpm) || !PackageExportPlan.IsFinite(bpm))
             {
                 errorMessage = "The BPM value is not valid.";
                 return false;
             }
 
             double duration;
-            if (!double.TryParse(formData.Duration, NumberStyles.Float, CultureInfo.InvariantCulture, out duration))
+            if (!double.TryParse(formData.Duration, NumberStyles.Float, CultureInfo.InvariantCulture, out duration) || !PackageExportPlan.IsFinite(duration))
             {
                 errorMessage = "The Duration value is not valid.";
                 return false;
@@ -228,7 +228,7 @@ namespace ChroMapper_CameraMovement.Controller
             if (!string.IsNullOrWhiteSpace(formData.AvatarHeight))
             {
                 double parsedAvatarHeight;
-                if (!double.TryParse(formData.AvatarHeight, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedAvatarHeight))
+                if (!double.TryParse(formData.AvatarHeight, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedAvatarHeight) || !PackageExportPlan.IsFinite(parsedAvatarHeight))
                 {
                     errorMessage = "The AvatarHeight value is not valid.";
                     return false;
@@ -349,6 +349,8 @@ namespace ChroMapper_CameraMovement.Controller
 
         private PackageExportPlan BuildExportItem(PackageExportRequest request)
         {
+            if (request == null)
+                throw new ArgumentNullException(nameof(request));
             return PackageExportPlan.Create(request, File.ReadAllText(request.ScriptPath));
         }
 

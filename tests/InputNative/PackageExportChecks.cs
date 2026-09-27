@@ -54,7 +54,7 @@ internal static class PackageExportChecks
         form.Bpm="bad";Check(!controller.TryCreateRequest(form,out _,out error)&&error.Contains("BPM"),"invalid BPM rejected");
         form.Bpm="120";form.Duration="bad";Check(!controller.TryCreateRequest(form,out _,out error)&&error.Contains("Duration"),"invalid duration rejected");
         form.Duration="0";form.AvatarHeight="bad";Check(!controller.TryCreateRequest(form,out _,out error)&&error.Contains("AvatarHeight"),"invalid height rejected");
-        form.AvatarHeight="";form.Bpm="NaN";Check(controller.TryCreateRequest(form,out _,out error),"OBSERVE nonfinite BPM accepted");
+        form.AvatarHeight="";form.Bpm="NaN";Check(!controller.TryCreateRequest(form,out _,out error),"nonfinite BPM rejected");
         form.Bpm="120";form.NamingMode="Custom";form.CustomFormat="..";
         Check(controller.GetRenamePreview(form)=="..","OBSERVE dot-dot folder name allowed");
         string invalid=Path.Combine(area,"invalid.json");File.WriteAllText(invalid,"{");request.ScriptPath=invalid;
@@ -86,6 +86,19 @@ internal static class PackageExportChecks
         request.NamingMode=Export.NamingModeCustom;request.CustomFormat="..";plan=PackageExportPlan.Create(request,source);failed=false;
         try{PackageExportWriter.WriteDirectory(plan,folderFailure);}catch(InvalidDataException){failed=true;}
         Check(failed&&Directory.GetFileSystemEntries(folderFailure).Length==0,"dot-dot output is rejected before creating files");
+        form.ScriptPath=script;form.CustomFormat="valid";form.Bpm="120";form.Duration="0";form.AvatarHeight="";
+        foreach(string nonfinite in new[]{"NaN","Infinity","-Infinity"})
+        {
+            form.Bpm=nonfinite;Check(!controller.TryCreateRequest(form,out _,out error)&&error.Contains("BPM"),"nonfinite BPM: "+nonfinite);form.Bpm="120";
+            form.Duration=nonfinite;Check(!controller.TryCreateRequest(form,out _,out error)&&error.Contains("Duration"),"nonfinite duration: "+nonfinite);form.Duration="0";
+            form.AvatarHeight=nonfinite;Check(!controller.TryCreateRequest(form,out _,out error)&&error.Contains("AvatarHeight"),"nonfinite height: "+nonfinite);form.AvatarHeight="";
+        }
+        controller.TryCreateRequest(form,out request,out error);request.Bpm=double.NaN;failed=false;
+        try{controller.ExportToZip(request,preserved);}catch(ArgumentException){failed=true;}
+        Check(failed&&File.ReadAllText(preserved)=="keep me","direct invalid request preserves output");
+        request.Bpm=120;request.ScriptPath=Path.Combine(area,"not-camera.json");File.WriteAllText(request.ScriptPath,"{\"notes\":[]}");failed=false;
+        try{controller.ExportToZip(request,preserved);}catch(InvalidDataException){failed=true;}
+        Check(failed&&File.ReadAllText(preserved)=="keep me","changed source without Movements cannot be exported");
         Console.WriteLine("PASS package export checks="+count);yield break;
     }
 }

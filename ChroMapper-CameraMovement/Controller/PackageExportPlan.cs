@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System;
+using System.Globalization;
 using System.IO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -15,6 +16,10 @@ namespace ChroMapper_CameraMovement.Controller
 
         internal static PackageExportPlan Create(PackageExportRequest request, string originalJson)
         {
+            if (request == null)
+                throw new ArgumentNullException(nameof(request));
+            if (!IsFinite(request.Bpm) || !IsFinite(request.Duration) || (request.AvatarHeight.HasValue && !IsFinite(request.AvatarHeight.Value)))
+                throw new ArgumentException("BPM, Duration and Avatar Height must be finite numbers.", nameof(request));
             string outputJson = PrepareJsonWithMetadata(originalJson, request);
             string configuredName = GetConfiguredName(
                 request.NamingMode,
@@ -57,9 +62,16 @@ namespace ChroMapper_CameraMovement.Controller
             }
         }
 
+        internal static bool IsFinite(double value)
+        {
+            return !double.IsNaN(value) && !double.IsInfinity(value);
+        }
+
         private static string PrepareJsonWithMetadata(string originalJson, PackageExportRequest request)
         {
             var root = JObject.Parse(originalJson);
+            if (!(root["Movements"] is JArray))
+                throw new InvalidDataException("The source is not a CameraMovement script.");
             var result = new JObject();
             result["metadata"] = BuildMetadataObject(request);
 

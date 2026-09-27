@@ -871,3 +871,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - B18-3の途中失敗再現を旧ZIP保持/partialfolderなしへ変更。新規ZIPの失敗、実FileShare.None lockでの確定失敗、temp除去、不正名、相対path戻り値を追加し46項目成功。両Release成功、BOM/JSON/ZIP entry契約は維持。
 - 差分レビューで相対入力に対する戻り値の絶対化を検出し、既存形式を保持するよう同ブロックで補正して再検証。cleanup自体に権限等の失敗があればwarningを出して一時出力が残り得るが、旧出力は先に破壊しない。
 - compatibility検査で一時directory名の長さにより272文字となるWindowsパスの失敗を検出。一時directoryはGUIDの全byteをURL-safe Base64の22文字で表し、最終timestamp名より長くならないように補正。pathfixで同じ相対path検査を再実行した。
+
+## B18-5: パッケージ入力の確定前検証
+
+- formでBPM/Duration/AvatarHeightのNaN/±Infinityを拒否、planも直接requestの非有限値を拒否。有限値の範囲に新しい最小値等は設けず、既存契約を維持。
+- default formの読込条件と揃えて、出力直前にもMovements配列を確認。UIを開いた後にsourceが別JSONへ変わっても誤ったpackageを確定しない。null requestはArgumentNullException。
+- B18-1から観測したNaN受理を正常期待へ修正。3field×3非有限値、直接request、不正sourceで旧ZIP保持を追加し57項目・両Release成功。

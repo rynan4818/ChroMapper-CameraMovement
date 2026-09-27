@@ -65,7 +65,9 @@ namespace ChroMapper_CameraMovement.Component
             lastLayerBit = hostCamera.cullingMask & ownedLayerMask;
         }
 
-        private void OnDestroy()
+        private void OnDestroy() => Shutdown();
+
+        internal void Shutdown()
         {
             if (!ReferenceEquals(bookmarkLinesCamera, null))
                 ownedStack?.RemoveAll(camera => ReferenceEquals(camera, bookmarkLinesCamera));

@@ -70,6 +70,7 @@ namespace ChroMapper_CameraMovement.Component
 
         private static CameraMovementController runtimeOwner;
         private bool runtimeDisposed;
+        private readonly SceneResourceScope sceneResources = new SceneResourceScope();
         private AudioTimeSyncController subscribedAudio;
         internal bool CanUseRuntime => !runtimeDisposed &&
             (ReferenceEquals(runtimeOwner, null) || ReferenceEquals(runtimeOwner, this));
@@ -591,6 +592,7 @@ namespace ChroMapper_CameraMovement.Component
                 subscribedAudio.PlayToggle -= OnPlayToggle;
             subscribedAudio = null;
             runtimeDisposed = true;
+            sceneResources.Dispose();
             if (ReferenceEquals(runtimeOwner, this))
                 runtimeOwner = null;
         }
@@ -696,9 +698,9 @@ namespace ChroMapper_CameraMovement.Component
             movementPlayerOptions = MovementPlayerOptions.SettingLoad();
             oscController = new OscController();
 
-            orbitCamera = this.gameObject.AddComponent<OrbitCameraController>();
-            plusCamera = this.gameObject.AddComponent<PlusCameraController>();
-            defaultCamera = this.gameObject.AddComponent<DefaultCameraController>();
+            orbitCamera = sceneResources.Own(this.gameObject.AddComponent<OrbitCameraController>());
+            plusCamera = sceneResources.Own(this.gameObject.AddComponent<PlusCameraController>());
+            defaultCamera = sceneResources.Own(this.gameObject.AddComponent<DefaultCameraController>());
 
             cm_MapEditorCamera = GameObject.Find("MapEditor Camera");
             cm_UIMode = GameObject.Find("UI Mode");
@@ -709,7 +711,7 @@ namespace ChroMapper_CameraMovement.Component
 
             //BookMarkTrack構築
             var measureLines = GameObject.Find("Moveable Grid/Measure Lines");
-            bookmarkLines = Instantiate(measureLines);
+            bookmarkLines = sceneResources.Own(Instantiate(measureLines));
             var moveableGrid = GameObject.Find("Moveable Grid");
             bookmarkLines.name = "Bookmark Lines";
             bookmarkLines.transform.parent = moveableGrid.transform;
@@ -720,6 +722,7 @@ namespace ChroMapper_CameraMovement.Component
             Destroy(bookmarkLinesCanvas.gameObject.GetComponent<MeasureLinesRenderingOrderController>());
             bookmarkLinesCanvas.gameObject.GetComponent<Track>().ObjectParentTransform = bookmarkLinesCanvas.gameObject.GetComponent<RectTransform>();
             var bookmarkLinesRenderingOrderController = bookmarkLinesCanvas.AddComponent<BookmarkLinesRenderingOrderController>();
+            sceneResources.AddCleanup(bookmarkLinesRenderingOrderController.Shutdown);
             bookmarkLinesRenderingOrderController.effectingCanvas = bookmarkLinesCanvas.gameObject.GetComponent<Canvas>();
             bookmarkLinesRenderingOrderController.bookmarkLines = bookmarkLines;
             bookmarkLinesRenderingOrderController.cm_MapEditorCamera = cm_MapEditorCamera;
@@ -727,7 +730,7 @@ namespace ChroMapper_CameraMovement.Component
             bookmarkLinesRenderingOrderController.BookmakLinesCameraINIT(Options.Instance.bookmarkLinesShowOnTop);
             var bookmarkLine = bookmarkLinesCanvas.transform.Find("Measure Line").gameObject;
             bookmarkLine.name = "Bookmark Line";
-            bookmarkLinesController = moveableGrid.AddComponent<BookmarkLinesController>();
+            bookmarkLinesController = sceneResources.Own(moveableGrid.AddComponent<BookmarkLinesController>());
             bookmarkLinesController.bookmarkLinePrefab = bookmarkLine.gameObject.GetComponent<TextMeshProUGUI>();
             bookmarkLinesController.bookmarkLinePrefab.text = "";
             bookmarkLinesController.atsc = atsc;
@@ -735,13 +738,8 @@ namespace ChroMapper_CameraMovement.Component
             bookmarkLinesController.frontNoteGridScaling = GameObject.Find("Rotating/Note Grid/Note Grid Front Scaling Offset").transform;
             var audioTimeSyncControllerObject = GameObject.Find("Editor/Audio Time Sync Controller");
             var audioTimeSyncController = audioTimeSyncControllerObject.gameObject.GetComponent<AudioTimeSyncController>();
-            Type type = audioTimeSyncController.GetType();
-            FieldInfo field = type.GetField("otherTracks", BindingFlags.InvokeMethod | BindingFlags.NonPublic | BindingFlags.Instance);
-            Track[] otherTracks = (Track[])(field.GetValue(audioTimeSyncController));
-            Array.Resize(ref otherTracks, otherTracks.Length + 1);
-            otherTracks[otherTracks.Length - 1] = bookmarkLinesCanvas.gameObject.GetComponent<Track>();
-            field.SetValue(audioTimeSyncController, otherTracks);
-            UnityUtility.AllSetLayer(measureLines, mappingLayer);
+            sceneResources.AttachTrack(audioTimeSyncController, bookmarkLinesCanvas.GetComponent<Track>());
+            sceneResources.SetLayer(measureLines, mappingLayer);
             UnityUtility.AllSetLayer(bookmarkLines, bookmarkLinesLayer);
 
             eventGridChild = GameObject.Find("Rotating/Event Grid").GetComponent<GridChild>();
@@ -783,7 +781,7 @@ namespace ChroMapper_CameraMovement.Component
                 Debug.LogWarning("CameraMovement:customEvents object err");
                 customEventsObject = false;
             }
-            nalulunaAvatarsEventController = this.gameObject.AddComponent<NalulunaAvatarsEventController>();
+            nalulunaAvatarsEventController = sceneResources.Own(this.gameObject.AddComponent<NalulunaAvatarsEventController>());
             playersPlace = GameObject.Find("PlayersPlace");
             if (playersPlace != null)
                 playersPlaceDefault = playersPlace.transform.position.y;
@@ -796,18 +794,18 @@ namespace ChroMapper_CameraMovement.Component
             subscribedAudio = atsc;
             subscribedAudio.PlayToggle += OnPlayToggle;
             orbitCamera.targetObject = avatarHead;
-            multiDisplayController = cm_MapEditorCamera.gameObject.AddComponent<MultiDisplayController>();
+            multiDisplayController = sceneResources.Own(cm_MapEditorCamera.gameObject.AddComponent<MultiDisplayController>());
             if (MultiDisplayController.activeWindow > 1)
                 multiDisplayController.SetTargetDisplay();
             KeyDisable();
         }
         private void CreateSimpleAvatar()
         {
-            avatarHead = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            avatarArm = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            avatarLeg = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            avatarBody = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            avatarHair = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            avatarHead = sceneResources.Own(GameObject.CreatePrimitive(PrimitiveType.Sphere));
+            avatarArm = sceneResources.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
+            avatarLeg = sceneResources.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
+            avatarBody = sceneResources.Own(GameObject.CreatePrimitive(PrimitiveType.Capsule));
+            avatarHair = sceneResources.Own(GameObject.CreatePrimitive(PrimitiveType.Sphere));
             avatarHead.layer = avatarLayer;
             avatarArm.layer = avatarLayer;
             avatarLeg.layer = avatarLayer;
@@ -822,45 +820,45 @@ namespace ChroMapper_CameraMovement.Component
 
         private void CreatePreviewCameras()
         {
-            subCamera = new GameObject("Preview Camera").AddComponent<Camera>();
+            subCamera = sceneResources.Own(new GameObject("Preview Camera")).AddComponent<Camera>();
             subCamera.clearFlags = CameraClearFlags.SolidColor;
             subCamera.backgroundColor = new Color(0, 0, 0, 255);
-            subCameraArrow = new GameObject("Sub Camera Arrow");
+            subCameraArrow = sceneResources.Own(new GameObject("Sub Camera Arrow"));
             subCameraArrow.transform.parent = subCamera.transform;
             subCameraArrow.layer = subCameraArrowSphereLayer;
             subCameraArrowTrail = subCameraArrow.AddComponent<TrailRenderer>();
-            subCameraArrowTrail.material = new Material(Shader.Find("Sprites/Default"));
-            subCameraArrowTrail.material.SetColor("_Color", Color.HSVToRGB(0.2f, 1f, 1f));
+            subCameraArrowTrail.sharedMaterial = sceneResources.Own(new Material(Shader.Find("Sprites/Default")));
+            subCameraArrowTrail.sharedMaterial.SetColor("_Color", Color.HSVToRGB(0.2f, 1f, 1f));
             subCameraArrowTrail.startWidth = 0.1f;
             subCameraArrowTrail.endWidth = 0.02f;
             subCameraArrowTrail.time = Options.Instance.subCameraModelTrailTime;
             subCameraArrowTrail.enabled = false;
 
-            var subCameraArrowSphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            var subCameraArrowSphere = sceneResources.Own(GameObject.CreatePrimitive(PrimitiveType.Sphere));
             subCameraArrowSphere.layer = subCameraArrowSphereLayer;
             subCameraArrowSphere.transform.localScale = new Vector3(0.4f, 0.4f, 0.4f);
             subCameraArrowSphere.transform.localPosition = new Vector3(0, 0, -0.2f);
             var subCameraArrowSphereMeshRenderer = subCameraArrowSphere.GetComponent<Renderer>();
-            subCameraArrowSphereMeshRenderer.material = new Material(Shader.Find("Sprites/Default"));
-            subCameraArrowSphereMeshRenderer.material.SetColor("_Color", Color.HSVToRGB(0.8f, 1f, 1f));
+            subCameraArrowSphereMeshRenderer.sharedMaterial = sceneResources.Own(new Material(Shader.Find("Sprites/Default")));
+            subCameraArrowSphereMeshRenderer.sharedMaterial.SetColor("_Color", Color.HSVToRGB(0.8f, 1f, 1f));
             subCameraArrowSphere.transform.parent = subCameraArrow.transform;
 
-            var subCameraArrowCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var subCameraArrowCube = sceneResources.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
             subCameraArrowCube.layer = subCameraArrowSphereLayer;
             subCameraArrowCube.transform.localScale = new Vector3(0.4f, 0.4f, 0.8f);
             subCameraArrowCube.transform.localPosition = new Vector3(0, 0, -0.6f);
             var subCameraArrowCubeMeshRenderer = subCameraArrowCube.GetComponent<Renderer>();
-            subCameraArrowCubeMeshRenderer.material = new Material(Shader.Find("Sprites/Default"));
-            subCameraArrowCubeMeshRenderer.material.SetColor("_Color", Color.HSVToRGB(0.4f, 1f, 1f));
+            subCameraArrowCubeMeshRenderer.sharedMaterial = sceneResources.Own(new Material(Shader.Find("Sprites/Default")));
+            subCameraArrowCubeMeshRenderer.sharedMaterial.SetColor("_Color", Color.HSVToRGB(0.4f, 1f, 1f));
             subCameraArrowCube.transform.parent = subCameraArrow.transform;
 
-            var subCameraArrowCube2 = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var subCameraArrowCube2 = sceneResources.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
             subCameraArrowCube2.layer = subCameraArrowSphereLayer;
             subCameraArrowCube2.transform.localScale = new Vector3(0.3f, 0.5f, 0.3f);
             subCameraArrowCube2.transform.localPosition = new Vector3(0, -0.4f, -0.6f);
             var subCameraArrowCubeMeshRenderer2 = subCameraArrowCube2.GetComponent<Renderer>();
-            subCameraArrowCubeMeshRenderer2.material = new Material(Shader.Find("Sprites/Default"));
-            subCameraArrowCubeMeshRenderer2.material.SetColor("_Color", Color.HSVToRGB(0.5f, 1f, 1f));
+            subCameraArrowCubeMeshRenderer2.sharedMaterial = sceneResources.Own(new Material(Shader.Find("Sprites/Default")));
+            subCameraArrowCubeMeshRenderer2.sharedMaterial.SetColor("_Color", Color.HSVToRGB(0.5f, 1f, 1f));
             subCameraArrowCube2.transform.parent = subCameraArrow.transform;
 
             if (Options.Instance.subCameraNoUI)
@@ -872,7 +870,7 @@ namespace ChroMapper_CameraMovement.Component
             subCamera.gameObject.SetActive(false);
             subCameraArrow.SetActive(false);
 
-            layoutCamera = new GameObject("Sub Camera").AddComponent<Camera>();
+            layoutCamera = sceneResources.Own(new GameObject("Sub Camera")).AddComponent<Camera>();
             layoutCamera.clearFlags = CameraClearFlags.SolidColor;
             layoutCamera.backgroundColor = new Color(0, 0, 0, 255);
             if (Options.Instance.layoutCameraNoUI)

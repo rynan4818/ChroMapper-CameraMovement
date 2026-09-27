@@ -966,3 +966,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Start内の簡易Avatar生成とpreview camera/矢印生成をCreateSimpleAvatar/CreatePreviewCamerasへ同文移動。順序・座標・色・既存collider・maskは変更しない。
 - 3種のNo UI設定で5部位・camera名/active/clear flags・mask・矢印階層・Trail・4個の独立materialを確認。24項目・両Releaseビルド成功。
 - 現状のShutdownでは生成形状・materialが残ることも検査で固定した。修正は次の独立ブロックで実施する。実機描画と配置なし。
+
+## B19-13 — scene生成資源の所有と解放
+
+- SceneResourceScopeで専用GameObject、追加Component、Material、otherTracksへの追加、既存Measure Linesのlayer変更を所有する。終了時は自身の追加だけを逆順で解放し、他所有者のtrackと変更済みlayerを保持する。
+- カメラ・簡易Avatar・矢印のMaterialは生成時に登録し、sharedMaterialを設定して暗黙cloneを避ける。Bookmark overlayは非activeでも明示Shutdownする。
+- 初期化途中の失敗後と二重終了を含むscope 12項目、3設定のgeometry 24項目、両Releaseビルドに成功。実ChroMapperの表示・scene遷移は未確認。DLL配置なし。

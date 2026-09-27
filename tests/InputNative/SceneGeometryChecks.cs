@@ -48,8 +48,8 @@ internal static class SceneGeometryChecks
                     "four independent arrow materials: " + mode);
                 owner.ShutdownPluginRuntimeState(true);
                 yield return null; yield return null;
-                Check(parts.All(part => part != null) && sub != null && layout != null && materials.All(material => material != null),
-                    "observed original shutdown leaves generated geometry and materials: " + mode);
+                Check(parts.All(part => part == null) && sub == null && layout == null && materials.All(material => material == null),
+                    "shutdown releases generated geometry and materials: " + mode);
                 foreach (var item in allObjects) if (item != null && item != root) Object.DestroyImmediate(item);
                 foreach (var material in allMaterials) if (material != null) Object.DestroyImmediate(material);
             }

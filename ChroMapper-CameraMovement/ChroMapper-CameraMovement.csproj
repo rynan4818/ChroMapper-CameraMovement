@@ -236,6 +236,7 @@
     <Compile Include="Util\TimeoutTimer.cs" />
     <Compile Include="Util\UnityUtility.cs" />
     <Compile Include="Util\AssetModelLoadOperation.cs" />
+    <Compile Include="Util\SceneResourceScope.cs" />
     <Compile Include="Util\OscClient.cs" />
     <Compile Include="Util\OscDataTypes.cs" />
     <Compile Include="Util\OscPacketEncoder.cs" />

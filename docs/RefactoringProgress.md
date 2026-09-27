@@ -977,3 +977,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 
 - 通常Avatar/Saberをscene資源へ登録し、所有したstatic cacheだけを最終終了時に解除。VRMはinstanceごとに受理済みmodelを保持し、Disposeでcancel・破棄・共有state解除を行う。旧ownerのDisposeは新ownerのmodelを維持する。
 - RestoreTransformsは未設定snapshotと破棄済みboneを読み飛ばす。VRM26項目・通常モデル41項目（追加10）と両Release成功。VRM読込/applyは制御fixture、実機描画は未確認。
+
+## B19-15 — 初期化待機と失敗
+
+- StartをRunInitializationとInitializeSceneに分け、途中例外/iterator破棄はfinallyでShutdownする。元の例外を隠さず、初期化途中の入力・Updateは止め、Reloadは成功後へ保留する。
+- Controller終了21項目、実Startの欠落hostでの自動解放を含むscene資源13項目（追加7）と両Release成功。実ChroMapperでのscene入退場はユーザー確認待ち。

@@ -70,6 +70,8 @@ namespace ChroMapper_CameraMovement.Component
 
         private static CameraMovementController runtimeOwner;
         private bool runtimeDisposed;
+        private bool runtimeStarting;
+        private bool reloadAfterStart;
         private readonly SceneResourceScope sceneResources = new SceneResourceScope();
         private AudioTimeSyncController subscribedAudio;
         internal T OwnRuntimeObject<T>(T value) where T : UnityEngine.Object => sceneResources.Own(value);
@@ -217,6 +219,7 @@ namespace ChroMapper_CameraMovement.Component
         public void Reload()
         {
             if (!CanUseRuntime) return;
+            if (runtimeStarting) { reloadAfterStart = true; return; }
             ScriptMapperController.Instance.NotifyChanged();
             UI.KeyDisableCheck();
             RequestModelLoads();
@@ -614,6 +617,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void KeyDisable()
         {
+            if (!CanUseRuntime) return;
             previewAction.Disable();
             scriptMapperAction.Disable();
             dragWindowsAction.Disable();
@@ -640,6 +644,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void KeyEnable()
         {
+            if (!CanUseRuntime || runtimeStarting) return;
             if (Options.Instance.cameraMovementEnable && !CoreInputPolicy.Capturing && UI._inputSettingsMenu?.IsOpen != true)
             {
                 previewAction.Enable();
@@ -688,9 +693,35 @@ namespace ChroMapper_CameraMovement.Component
             oscController.SendState(pos, rot.rotation, fov, beat, seconds);
         }
 
-        private IEnumerator Start()
+        private IEnumerator Start() => RunInitialization(InitializeScene());
+
+        internal IEnumerator RunInitialization(IEnumerator initialization)
         {
             if (!BeginRuntime()) yield break;
+            runtimeStarting = true;
+            bool complete = false;
+            try
+            {
+                while (CanUseRuntime && initialization.MoveNext())
+                    yield return initialization.Current;
+                complete = CanUseRuntime;
+            }
+            finally
+            {
+                (initialization as IDisposable)?.Dispose();
+                runtimeStarting = false;
+                if (!complete) ShutdownPluginRuntimeState(true);
+            }
+            if (complete && reloadAfterStart)
+            {
+                reloadAfterStart = false;
+                Reload();
+                KeyEnable();
+            }
+        }
+
+        private IEnumerator InitializeScene()
+        {
             _cameraMovement = new CameraMovement();
             atsc = FindObjectOfType<AudioTimeSyncController>();
             autoSave = FindObjectOfType<AutoSaveController>();
@@ -955,7 +986,7 @@ namespace ChroMapper_CameraMovement.Component
 
         private void Update()
         {
-            if (!CanUseRuntime) return;
+            if (!CanUseRuntime || runtimeStarting) return;
             UI._inputSettingsMenu?.Tick();
             ScriptMapperController.Instance.Tick();
             UI._bookmarkMenuUI?.CommandEditor?.Tick();

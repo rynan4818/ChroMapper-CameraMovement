@@ -96,6 +96,34 @@ internal static class ControllerShutdownChecks
             var again = root.AddComponent<CameraMovementController>();
             Check(again.BeginRuntime() && again.CanUseRuntime, "runtime can be claimed after repeated scene disposal");
             again.ShutdownPluginRuntimeState(true);
+            IEnumerator FailingStart(bool fail)
+            {
+                yield return null;
+                if (fail) throw new InvalidOperationException("expected later initialization failure");
+            }
+            var initializing = root.AddComponent<CameraMovementController>();
+            var pendingStart = initializing.RunInitialization(FailingStart(true));
+            Check(pendingStart.MoveNext() && initializing.CanUseRuntime, "initialization retains ownership while waiting");
+            var blockedAction = new InputAction("owned initialization key", InputActionType.Button);
+            CameraMovementController.previewAction = blockedAction;
+            initializing.KeyEnable(); initializing.Reload();
+            typeof(CameraMovementController).GetMethod("Update", Flags).Invoke(initializing, null);
+            Check(!blockedAction.enabled, "pending initialization defers input reload and frame work");
+            bool failed = false;
+            try { pendingStart.MoveNext(); } catch (InvalidOperationException) { failed = true; }
+            Check(failed && !initializing.CanUseRuntime && CameraMovementController.previewAction == null,
+                "later initialization failure cleans input and ownership before propagating");
+            initializing.KeyEnable(); initializing.KeyDisable();
+            Check(true, "late input refresh ignores disposed runtime");
+            var interrupted = root.AddComponent<CameraMovementController>();
+            var interruptedStart = interrupted.RunInitialization(FailingStart(false));
+            interruptedStart.MoveNext(); ((IDisposable)interruptedStart).Dispose();
+            Check(!interrupted.CanUseRuntime, "disposed initializer releases partial runtime");
+            var successful = root.AddComponent<CameraMovementController>();
+            var successfulStart = successful.RunInitialization(FailingStart(false));
+            Check(successfulStart.MoveNext() && !successfulStart.MoveNext() && successful.CanUseRuntime,
+                "successful initialization retains runtime");
+            successful.ShutdownPluginRuntimeState(true);
             Console.WriteLine("PASS controller shutdown checks=" + count);
         }
         finally

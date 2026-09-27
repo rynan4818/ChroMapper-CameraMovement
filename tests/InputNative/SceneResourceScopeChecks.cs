@@ -76,6 +76,7 @@ internal static class SceneResourceScopeChecks
             allObjects.AddRange(parts.Where(part => part != null));
             Check(failure != null && parts.All(part => part != null) && CameraMovementController.bookmarkLines == null,
                 "partial native Start reaches avatar creation before missing host template");
+            Check(!owner.CanUseRuntime, "failed native Start automatically ends runtime ownership");
             owner.ShutdownPluginRuntimeState(true);
             yield return null; yield return null;
             Check(parts.All(part => part == null) && root.GetComponents<DefaultCameraController>().Length == 0 &&

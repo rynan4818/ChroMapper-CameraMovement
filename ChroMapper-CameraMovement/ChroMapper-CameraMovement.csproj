@@ -183,6 +183,7 @@
     <Compile Include="Input\BookmarkShortcuts.cs" />
     <Compile Include="HarmonyPatches\CoreInputCallbackPatch.cs" />
     <Compile Include="UserInterface\InputSettingsMenu.cs" />
+    <Compile Include="UserInterface\PanelLifetime.cs" />
     <Compile Include="Controller\BlendShapeController.cs" />
     <Compile Include="Controller\BookmarkController.cs" />
     <Compile Include="Controller\BookmarkHostAccess.cs" />

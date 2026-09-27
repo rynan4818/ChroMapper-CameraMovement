@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using ChroMapper_CameraMovement.Component;
 using ChroMapper_CameraMovement.Configuration;
@@ -59,6 +61,65 @@ namespace ChroMapper_CameraMovement.UserInterface
         private TextMeshProUGUI sourceText;
         private bool suppressPreviewUpdate;
         private string sourcePath;
+        private object hashRequest;
+        private IEnumerator hashRoutine;
+        private Coroutine hashCoroutine;
+        private MonoBehaviour hashHost;
+
+        internal void CancelHashFetch()
+        {
+            hashRequest = null;
+            var routine = hashRoutine;
+            var coroutine = hashCoroutine;
+            var host = hashHost;
+            hashRoutine = null; hashCoroutine = null; hashHost = null;
+            try
+            {
+                if (host != null && coroutine != null) host.StopCoroutine(coroutine);
+            }
+            finally { (routine as IDisposable)?.Dispose(); }
+        }
+
+        private void FetchHash()
+        {
+            var routine = BeginHashFetch();
+            var host = CoroutineStarter.Instance;
+            hashHost = host;
+            var coroutine = host.StartCoroutine(routine);
+            if (ReferenceEquals(hashRoutine, routine)) hashCoroutine = coroutine;
+        }
+
+        internal IEnumerator BeginHashFetch()
+        {
+            CancelHashFetch();
+            var request = hashRequest = new object();
+            var root = _cameraMovementPackageExportMenu;
+            string mapId = mapIdInput.InputField.text;
+            bool Current() => ReferenceEquals(hashRequest, request) && root != null &&
+                ReferenceEquals(root, _cameraMovementPackageExportMenu) && root.activeInHierarchy &&
+                mapIdInput != null && mapIdInput.InputField.text == mapId;
+            var operation = exportController.FetchHashCoroutine(mapId,
+                value => { if (Current()) hashInput.InputField.text = value; },
+                value => { if (Current()) SetStatus(value); },
+                value => { if (Current()) ShowErrorDialog(value); });
+            return hashRoutine = RunHashFetch(operation, request);
+        }
+
+        private IEnumerator RunHashFetch(IEnumerator operation, object request)
+        {
+            try
+            {
+                while (operation.MoveNext()) yield return operation.Current;
+            }
+            finally
+            {
+                (operation as IDisposable)?.Dispose();
+                if (ReferenceEquals(hashRequest, request))
+                {
+                    hashRequest = null; hashRoutine = null; hashCoroutine = null; hashHost = null;
+                }
+            }
+        }
 
         public void AnchoredPosSave()
         {
@@ -68,6 +129,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public void AddMenu(CanvasGroup topBarCanvas)
         {
+            CancelHashFetch();
             movementController = Plugin.movement;
             _cameraMovementPackageExportMenu = UI.SetMenu(
                 new GameObject("CameraMovement Export Package Menu"),
@@ -78,6 +140,7 @@ namespace ChroMapper_CameraMovement.UserInterface
                 Options.Instance.packageExportMenuUIAnchoredPosX,
                 Options.Instance.packageExportMenuUIAnchoredPosY);
 
+            _cameraMovementPackageExportMenu.AddComponent<PanelLifetime>().Closed = CancelHashFetch;
             UI.AddLabel(_cameraMovementPackageExportMenu.transform, "Export Package", "Export Package", new Vector2(0, -15), 240);
             sourceText = UI.AddLabel(_cameraMovementPackageExportMenu.transform, "Package Source", "", new Vector2(0, -35), 660, 18).Item2;
             sourceText.fontSize = 10;
@@ -95,14 +158,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             avatarHeightInput = CreateInput("Package AvatarHeight", "Avatar Height (cm)", -285).Item3;
             descriptionInput = CreateInput("Package Description", "Description", -310).Item3;
 
-            var fetchHashButton = UI.AddButton(_cameraMovementPackageExportMenu.transform, "Fetch BeatSaver Hash", "BeatSaver hash", () =>
-            {
-                CoroutineStarter.Instance.StartCoroutine(exportController.FetchHashCoroutine(
-                    mapIdInput.InputField.text,
-                    value => hashInput.InputField.text = value,
-                    SetStatus,
-                    ShowErrorDialog));
-            });
+            var fetchHashButton = UI.AddButton(_cameraMovementPackageExportMenu.transform, "Fetch BeatSaver Hash", "BeatSaver hash", FetchHash);
             fetchHashButton.Text.fontSize = 10;
             UI.MoveTransform(fetchHashButton.transform, 120, 20, 0, 1, HashButtonCenterX, -110);
 
@@ -186,12 +242,14 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         private void CloseMenu()
         {
+            CancelHashFetch();
             SetStatus("");
             UI.HideMenu(_cameraMovementPackageExportMenu);
         }
 
         private bool ReloadDefaults()
         {
+            CancelHashFetch();
             PackageExportController.PackageExportFormData formData;
             string errorMessage;
             if (!exportController.TryBuildDefaultFormData(out formData, out errorMessage))

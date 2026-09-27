@@ -982,3 +982,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 
 - StartをRunInitializationとInitializeSceneに分け、途中例外/iterator破棄はfinallyでShutdownする。元の例外を隠さず、初期化途中の入力・Updateは止め、Reloadは成功後へ保留する。
 - Controller終了21項目、実Startの欠落hostでの自動解放を含むscene資源13項目（追加7）と両Release成功。実ChroMapperでのscene入退場はユーザー確認待ち。
+
+## B19-16 — Packageパネルの要求寿命
+
+- BeatSaver読込のiterator/Coroutine/要求tokenをパネルが所有する。再要求・Reload・Close・外部hide・Destroyで停止とDisposeを行い、古いtokenやMap IDのcallbackを拒否する。
+- 実HTTPの代わりに制御iteratorで終了と遅延hash/error callbackを検証（追加7）。InputNative777項目と両Release成功。実サービス接続は未確認。

@@ -1,0 +1,22 @@
+{
+  "Block": "B19-16",
+  "Date": "2026-09-27T10:26:15.2653189+09:00",
+  "BaselineCommit": "487e18202e244ab211029cb29807b25f838783ad",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release, InputNative: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "OBSERVE InputQueue shutdown with end/select: before=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; afterRelease=UI:0,UITextInput:0,DefaultCameraController:0,PlusCameraController:0,OrbitCameraController:0,ForeignOwner:1; pendingUIOwners=0/0; afterReset=UI:0,UITextInput:0,DefaultCameraController:0,PlusCameraController:0,OrbitCameraController:0,ForeignOwner:1; nativeDisabled=True\r\nOBSERVE camera Default Shutdown while plugin-on and entry held: peersEnabled=False; trace=entry:before,zRotResetActiveAction,moveActiveAction,elevateActiveAction,rotActiveAction,entry:after\r\nOBSERVE camera Plus Shutdown while plugin-on and entry held: peersEnabled=False; trace=entry:before,scrollActiveAction,moveActiveAction,rotActiveAction,posActiveAction,zRotActiveAction,entry:after\r\nOBSERVE camera Orbit Shutdown while plugin-on and entry held: peersEnabled=False; trace=entry:before,orbitSubActiveAction,orbitZrotActiveAction,moveActiveAction,rotActiveAction,zoomActiveAction,mouseMoveAction,entry:after\r\nOBSERVE spline cleanup (synchronous sample): objects=4; materials=4; remainingBlocks=0; liveMaterialsAfterGameObjects=4\r\nOBSERVE spline parse failure: exception=FormatException; registeredBlocks=0; ownedObjects=1; liveObjectsAfterCleanup=1; sharedMaterials=1\r\nOBSERVE spline uppercase/dotted flags: spline,0,1.6,0,q_0_0_0_0_0_0_60,q_6_0_0_0_0_0_60\r\nOBSERVE spline de-DE target versus q coordinates: spline,15,25,35,q_1.5_2.5_3.5_0_0_0_60\r\nPASS input native checks=777",
+      "BeforePhase": null,
+      "AfterPhase": "after"
+    }
+  ],
+  "AddedChecks": 7,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B19-16-20260927",
+  "ValidationBoundary": [
+    "HTTP is replaced with a controlled iterator; no live BeatSaver traffic or user ChroMapper UI.",
+    "No deployment or subagents."
+  ]
+}

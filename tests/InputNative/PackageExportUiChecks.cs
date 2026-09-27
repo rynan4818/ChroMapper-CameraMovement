@@ -18,7 +18,11 @@ internal static class PackageExportUiChecks
 {
     private const BindingFlags Flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
     private static Export.PackageExportFormData data;
-    private static int folders,zips,writes;
+    private static int folders,zips,writes, hashDisposed;
+    private static Action<string> deliverHash, deliverStatus, deliverError;
+    private static IEnumerator PendingHash() { try { yield return null; } finally { hashDisposed++; } }
+    private static bool HashReader(Action<string> setHash, Action<string> setStatus, Action<string> showError, ref IEnumerator __result)
+    { deliverHash=setHash; deliverStatus=setStatus; deliverError=showError; __result=PendingHash(); return false; }
     private static bool Defaults(ref Export.PackageExportFormData __0,ref string __1,ref bool __result){__0=data;__1="";__result=true;return false;}
     private static bool Folder(ref string[] __result){folders++;__result=new string[0];return false;}
     private static bool Zip(ref string __result){zips++;__result="";return false;}
@@ -54,10 +58,35 @@ internal static class PackageExportUiChecks
             folders=zips=writes=0;Click("Export as Folder");Click("Export as ZIP");
             Assert(folders==1&&zips==1&&writes==0,"canceled dialogs do not write output");
             Assert(File.ReadAllText(script)=="{\"Movements\":[]}","UI cancel leaves source unchanged");
-            Click("Close");Assert(!menu._cameraMovementPackageExportMenu.activeSelf&&Get<TextMeshProUGUI>("statusText").text=="","close clears status");
+            Patch(typeof(Export), "FetchHashCoroutine", nameof(HashReader));
+            hashDisposed = 0;
+            var pending = menu.BeginHashFetch(); pending.MoveNext();
+            var oldHash = deliverHash; var oldError = deliverError;
+            deliverHash("first"); deliverStatus("received");
+            Assert(Get<UITextInput>("hashInput").InputField.text == "first" && Get<TextMeshProUGUI>("statusText").text == "received", "current hash and status apply");
+            var newer = menu.BeginHashFetch(); newer.MoveNext();
+            oldHash("obsolete"); oldError("must not show a dialog");
+            Assert(Get<UITextInput>("hashInput").InputField.text == "first" && hashDisposed == 1, "replacement disposes old request and rejects callbacks");
+            Get<UITextInput>("mapIdInput").InputField.text = "b456";
+            deliverHash("wrong-map"); deliverError("wrong-map error");
+            Assert(Get<UITextInput>("hashInput").InputField.text == "first", "edited map ID rejects old response");
+            var reloaded = deliverHash; Click("Reload Defaults"); reloaded("before-reload");
+            Assert(Get<UITextInput>("hashInput").InputField.text == data.Hash && hashDisposed == 2, "reload cancels request before replacing form");
+            pending = menu.BeginHashFetch(); pending.MoveNext(); oldHash = deliverHash;
+            Click("Close"); oldHash("closed");
+            Assert(!menu._cameraMovementPackageExportMenu.activeSelf&&Get<TextMeshProUGUI>("statusText").text=="","close clears status");
+            Assert(Get<UITextInput>("hashInput").InputField.text == data.Hash && hashDisposed == 3, "close cancels request and ignores late hash");
+            menu.OpenMenu(); pending = menu.BeginHashFetch(); pending.MoveNext(); oldHash = deliverHash;
+            menu._cameraMovementPackageExportMenu.SetActive(false); oldHash("hidden");
+            Assert(hashDisposed == 4 && Get<UITextInput>("hashInput").InputField.text == data.Hash, "external hide cancels request");
+            menu.OpenMenu(); pending = menu.BeginHashFetch(); pending.MoveNext(); oldHash = deliverHash; oldError = deliverError;
+            Object.DestroyImmediate(menu._cameraMovementPackageExportMenu);
+            oldHash("destroyed"); oldError("destroyed error");
+            Assert(hashDisposed == 5, "destroy cancels network iterator and prevents late UI access");
         }
         finally
         {
+            menu.CancelHashFetch(); deliverHash = deliverStatus = deliverError = null;
             harmony.UnpatchSelf();
             if(menu._cameraMovementPackageExportMenu!=null)
             {

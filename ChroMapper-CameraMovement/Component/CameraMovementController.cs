@@ -72,6 +72,7 @@ namespace ChroMapper_CameraMovement.Component
         private bool runtimeDisposed;
         private readonly SceneResourceScope sceneResources = new SceneResourceScope();
         private AudioTimeSyncController subscribedAudio;
+        internal T OwnRuntimeObject<T>(T value) where T : UnityEngine.Object => sceneResources.Own(value);
         internal bool CanUseRuntime => !runtimeDisposed &&
             (ReferenceEquals(runtimeOwner, null) || ReferenceEquals(runtimeOwner, this));
 
@@ -592,6 +593,7 @@ namespace ChroMapper_CameraMovement.Component
                 subscribedAudio.PlayToggle -= OnPlayToggle;
             subscribedAudio = null;
             runtimeDisposed = true;
+            modelLoader?.ReleaseOwnedModels();
             sceneResources.Dispose();
             if (ReferenceEquals(runtimeOwner, this))
                 runtimeOwner = null;
@@ -694,6 +696,7 @@ namespace ChroMapper_CameraMovement.Component
             autoSave = FindObjectOfType<AutoSaveController>();
             spectrogramSideSwapper = FindObjectOfType<SpectrogramSideSwapper>();
             vrmAvatarController = new VRMAvatarController();
+            sceneResources.AddCleanup(vrmAvatarController.Dispose);
             movementPlayerController = new MovementPlayerController();
             movementPlayerOptions = MovementPlayerOptions.SettingLoad();
             oscController = new OscController();

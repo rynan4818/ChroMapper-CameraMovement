@@ -12,6 +12,24 @@ namespace ChroMapper_CameraMovement.Controller
     internal sealed class CameraModelLoader
     {
         private readonly CameraMovementController owner;
+        private GameObject ownedAvatar;
+        private GameObject ownedSaber;
+
+        internal void ReleaseOwnedModels()
+        {
+            if (ReferenceEquals(avatarModel, ownedAvatar))
+            {
+                avatarModel = null;
+                avatarDefaultTransform = null;
+            }
+            if (ReferenceEquals(saberModel, ownedSaber))
+            {
+                saberModel = null;
+                saberDefaultTransform = null;
+            }
+            ownedAvatar = ownedSaber = null;
+        }
+
         private object avatarRequest;
         private object saberRequest;
         private object vrmRequest;
@@ -134,7 +152,7 @@ namespace ChroMapper_CameraMovement.Controller
                                 return;
                             }
                             var pose = UnityUtility.CaptureTransforms(model);
-                            avatarModel = model;
+                            avatarModel = ownedAvatar = owner.OwnRuntimeObject(model);
                             avatarDefaultTransform = pose;
                             owner.currentAvatarFile = path;
                         });
@@ -215,7 +233,7 @@ namespace ChroMapper_CameraMovement.Controller
                                 return;
                             }
                             var pose = UnityUtility.CaptureTransforms(model);
-                            saberModel = model;
+                            saberModel = ownedSaber = owner.OwnRuntimeObject(model);
                             saberDefaultTransform = pose;
                             owner.currentSaberFile = path;
                         });

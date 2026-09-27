@@ -57,6 +57,11 @@ internal static class AssetModelLoadChecks
             Check(saberModel.transform.localScale==Vector3.one*2&&saberModel.transform.position==new Vector3(2,10,20)&&saberModel.activeSelf,"saber pose/visibility");
             CameraMovementController.movementPlayerOptions.saberEnabled=false;
             Check(!controller.CustomrSaberload().MoveNext()&&!saberModel.activeSelf&&loads==2,"saber reuse obeys visibility");
+            Object.Destroy(avatar.transform.GetChild(0).gameObject);
+            yield return null;
+            Check(!controller.CustomAvatarLoad().MoveNext() && avatar != null, "destroyed bone does not prevent reuse");
+            UnityUtility.RestoreTransforms(null);
+            Check(avatar.transform.localScale == Vector3.one * 6, "empty restoration preserves live model");
             Options.Instance.avatarFileName=nextPath;
             normal=controller.CustomAvatarLoad();Check(normal.MoveNext(),"normal replacement begins");
             complete(false,null);Check(!normal.MoveNext()&&controller.customAvatarLoad==0&&CameraMovementController.avatarModel==null,"normal failure releases loading state");
@@ -100,6 +105,10 @@ internal static class AssetModelLoadChecks
             var afterDispose=Model();oldComplete(true,afterDispose);
             Check(!normal.MoveNext()&&CameraMovementController.avatarModel==null,"disposed controller rejects model result");
             yield return null;Check(afterDispose==null,"disposed controller result is destroyed");
+            Check(newestSaber == null && newest == null && saberModel == null, "final shutdown destroys all accepted models");
+            Check(CameraMovementController.saberModel == null && CameraMovementController.saberDefaultTransform == null,
+                "final shutdown clears owned model cache");
+            controller.ShutdownPluginRuntimeState(true);
             Check(!controller.CustomAvatarLoad().MoveNext()&&!controller.CustomrSaberload().MoveNext(),"disposed controller cannot start more loads");
             Console.WriteLine("PASS asset model checks="+checks);
         }

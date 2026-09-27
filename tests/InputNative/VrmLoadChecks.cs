@@ -105,6 +105,26 @@ internal static class VrmLoadChecks
             oldFailure.SetException(new IOException("expected obsolete failure"));
             while(!oldTask.IsCompleted)yield return null;
             Check(!oldTask.IsFaulted&&VRMAvatarController.avatar==last&&!VRMAvatarController.loadActive,"obsolete failure preserves newer model");
+            nextLoader.Dispose(); nextLoader.Dispose();
+            Check(VRMAvatarController.avatar == last && last != null, "obsolete owner disposal preserves current model");
+            loader.Dispose(); loader.Dispose();
+            Check(VRMAvatarController.avatar == null && VRMAvatarController.defaultTransform == null &&
+                VRMAvatarController.blendShapeController == null, "owner disposal clears model state");
+            yield return null;
+            Check(last == null, "accepted VRM destroyed at final disposal");
+            int afterDisposeLoads = 0;
+            var afterDispose = loader.LoadModelAsync(p => { afterDisposeLoads++; return Task.FromResult(Model()); });
+            Check(afterDispose.IsCompleted && afterDisposeLoads == 0, "disposed loader cannot read again");
+            var finalLoader = new VRMAvatarController();
+            var finalCompletion = new TaskCompletionSource<RuntimeGltfInstance>();
+            var finalTask = finalLoader.LoadModelAsync(p => finalCompletion.Task);
+            finalLoader.Dispose();
+            var finalLate = Model(); finalCompletion.SetResult(finalLate);
+            while (!finalTask.IsCompleted) yield return null;
+            Check(!finalTask.IsFaulted && !VRMAvatarController.loadActive && VRMAvatarController.avatar == null,
+                "disposal rejects late VRM result");
+            yield return null;
+            Check(finalLate == null, "late VRM destroyed after disposal");
             Console.WriteLine("PASS VRM load checks="+count);
         }
         finally

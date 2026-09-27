@@ -972,3 +972,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - SceneResourceScopeで専用GameObject、追加Component、Material、otherTracksへの追加、既存Measure Linesのlayer変更を所有する。終了時は自身の追加だけを逆順で解放し、他所有者のtrackと変更済みlayerを保持する。
 - カメラ・簡易Avatar・矢印のMaterialは生成時に登録し、sharedMaterialを設定して暗黙cloneを避ける。Bookmark overlayは非activeでも明示Shutdownする。
 - 初期化途中の失敗後と二重終了を含むscope 12項目、3設定のgeometry 24項目、両Releaseビルドに成功。実ChroMapperの表示・scene遷移は未確認。DLL配置なし。
+
+## B19-14 — 読込済みモデルの寿命
+
+- 通常Avatar/Saberをscene資源へ登録し、所有したstatic cacheだけを最終終了時に解除。VRMはinstanceごとに受理済みmodelを保持し、Disposeでcancel・破棄・共有state解除を行う。旧ownerのDisposeは新ownerのmodelを維持する。
+- RestoreTransformsは未設定snapshotと破棄済みboneを読み飛ばす。VRM26項目・通常モデル41項目（追加10）と両Release成功。VRM読込/applyは制御fixture、実機描画は未確認。

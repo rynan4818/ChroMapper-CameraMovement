@@ -65,8 +65,10 @@ namespace ChroMapper_CameraMovement.Util
 
         internal static void RestoreTransforms(IEnumerable<(Transform Target, Vector3 Position, Quaternion Rotation, Vector3 Scale)> transforms)
         {
+            if (transforms == null) return;
             foreach (var pose in transforms)
             {
+                if (pose.Target == null) continue;
                 pose.Target.position = pose.Position;
                 pose.Target.rotation = pose.Rotation;
                 pose.Target.localScale = pose.Scale;

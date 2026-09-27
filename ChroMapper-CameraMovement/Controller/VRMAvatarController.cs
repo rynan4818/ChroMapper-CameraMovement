@@ -12,7 +12,7 @@ using System.Collections.Generic;
 
 namespace ChroMapper_CameraMovement.Controller
 {
-    public class VRMAvatarController
+    public class VRMAvatarController : IDisposable
     {
         public static RuntimeGltfInstance avatar { set; get; }
         public static GameObject cm_MapEditorCamera { set; get; }
@@ -36,6 +36,34 @@ namespace ChroMapper_CameraMovement.Controller
 
         private static object activeRequest;
         private object pendingRequest;
+        private RuntimeGltfInstance ownedAvatar;
+        private bool disposed;
+
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            CancelPendingLoad();
+            if (ReferenceEquals(avatar, ownedAvatar))
+                ClearAvatarState();
+            if (ownedAvatar != null)
+            {
+                ownedAvatar.gameObject.SetActive(false);
+                GameObject.Destroy(ownedAvatar.gameObject);
+            }
+            ownedAvatar = null;
+        }
+
+        private static void ClearAvatarState()
+        {
+            avatar = null;
+            m_proxy = null;
+            lookAt = null;
+            m_blink = null;
+            animation = null;
+            defaultTransform = null;
+            blendShapeController = null;
+        }
 
         internal void CancelPendingLoad()
         {
@@ -51,7 +79,7 @@ namespace ChroMapper_CameraMovement.Controller
 
         internal async Task LoadModelAsync(Func<string, Task<RuntimeGltfInstance>> loadModel)
         {
-            if (loadActive)
+            if (disposed || loadActive)
                 return;
             string path = Options.Instance.avatarFileName;
             if (!File.Exists(path))
@@ -67,8 +95,9 @@ namespace ChroMapper_CameraMovement.Controller
                 if (avatar != null)
                 {
                     GameObject.Destroy(avatar.gameObject);
-                    avatar = null;
+                    ClearAvatarState();
                 }
+                ownedAvatar = null;
                 RuntimeGltfInstance loaded;
                 try
                 {
@@ -90,12 +119,13 @@ namespace ChroMapper_CameraMovement.Controller
                 try
                 {
                     ApplyLoadedModel();
+                    ownedAvatar = loaded;
                 }
                 catch
                 {
                     if (avatar != null)
                         GameObject.Destroy(avatar.gameObject);
-                    avatar = null;
+                    ClearAvatarState();
                     throw;
                 }
             }
@@ -129,7 +159,7 @@ namespace ChroMapper_CameraMovement.Controller
                 return;
             if (cm_MapEditorCamera == null)
                 cm_MapEditorCamera = GameObject.Find("MapEditor Camera");
-            lookAt.Target = cm_MapEditorCamera.transform;
+            lookAt.Target = cm_MapEditorCamera != null ? cm_MapEditorCamera.transform : null;
             lookAt.UpdateType = UpdateType.LateUpdate;
             m_blink = avatar.gameObject.AddComponent<Blinker>();
             animation = avatar.GetComponent<Animation>();

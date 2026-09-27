@@ -1,0 +1,57 @@
+{
+  "Block": "B21-1",
+  "Date": "2026-09-27T16:59:39.5400237+09:00",
+  "BaselineCommit": "075f7bbf5c96fd6f15d88f688f8203239acb3b08",
+  "VisualBaselineCommit": "76cb7b3febbc66300dda4ee9160ed57b598b003e",
+  "Scope": "Restore the compact bookmark operation panel only; keep configurable shortcuts and Before/After.",
+  "Builds": "Legacy Release, SDK Release, three related test projects and PackageNative: PASS, 0 warnings/errors",
+  "Before": "Updated CommandCheckNative fails on the previous DLL: bookmark panel retains its pre-keybind size",
+  "Tests": [
+    {
+      "Name": "CommandCheckNative",
+      "After": "PASS Options persistence characterization (public facade, isolated path); PASS command/native checks=31399",
+      "Console": "artifacts/refactoring/B21-1-20260927/after/milestone/validation-CommandCheckNative/console.txt"
+    },
+    {
+      "Name": "InputNative",
+      "After": "PASS input native checks=777",
+      "Console": "artifacts/refactoring/B21-1-20260927/after/milestone/validation-InputNative/console.txt"
+    },
+    {
+      "Name": "BookmarkNative",
+      "After": "PASS bookmark native checks=73",
+      "Console": "artifacts/refactoring/B21-1-20260927/after/milestone/validation-BookmarkNative/console.txt"
+    },
+    {
+      "Name": "UiLifetimeChecks",
+      "After": "PASS UI lifetime checks=10",
+      "Console": "artifacts/refactoring/B21-1-20260927/after/UiLifetimeChecks/validation-InputNative/console.txt"
+    },
+    {
+      "Name": "PackageNative",
+      "After": "PASS package native checks=19; types=1040",
+      "Console": "artifacts/refactoring/B21-1-20260927/loader/milestone/validation-PackageNative/console.txt"
+    }
+  ],
+  "Layout": {
+    "Size": [
+      750,
+      55
+    ],
+    "ShortcutLegend": false,
+    "MatchingPreKeybindLayoutStatements": 27,
+    "OtherUiSourceChanges": 0
+  },
+  "PackageSHA256": "290C1B40BCDBFF4E32A5D76CF2D2B1FB90CBE3FCBAAD5256A4C2F892BA1ED4B5",
+  "PublicSignatures": 1106,
+  "BaselinePublicSignatures": 1104,
+  "MissingPublicSignatures": 0,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B21-1-20260927",
+  "DeploymentReceipt": "artifacts/refactoring/B21-1-20260927/deployment.json",
+  "ValidationBoundary": [
+    "Isolated Unity/native and source/assembly comparisons; revised real ChroMapper UI awaits user confirmation.",
+    "DLL placement is explicitly authorized; never launch or stop ChroMapper automatically.",
+    "No subagents, external repository source edits, push, merge or reset."
+  ]
+}

@@ -2,7 +2,7 @@
 
 2026-09-27。承認済み計画B00～B20のソース点検・小ブロックごとの修正・自動検証・ローカルコミットを実施しました。**実ChroMapperの必要なユーザー確認は未完了**です。計画全体の実機確認込みの完了とは区別します。
 
-対象は `D:/PROGRAM/C#/ScriptMapper/ChroMapper-CameraMovement`、ブランチは `refactor/cameramovement-incremental`。今回はB09-4から再開し、サブエージェント・DLL配置・push・merge・reset・実ChroMapper起動を行っていません。Core・ChroMapper本体・Python版のソースも変更していません。
+対象は `D:/PROGRAM/C#/ScriptMapper/ChroMapper-CameraMovement`、ブランチは `refactor/cameramovement-incremental`。B20終了時まではDLL未配置でした。その後ユーザー指示で075f7bbのDLLを配置し、実機指摘に対してB21-1を実施しました。サブエージェント・push・merge・reset・実ChroMapper起動は行っていません。Core・ChroMapper本体・Python版のソースも変更していません。
 
 ## 現在の入口
 
@@ -17,16 +17,22 @@
 
 対象一覧は行数を増やすことを目的にせず、既存コード・外部資産・検査・文書を「整理済み」「確認の結果、現状維持」「外部・生成物として確認済み」に分けます。「維持」は未読を意味しません。静的確認と自動検査はStatus/Noteで区別します。
 
-## 最終の自動検証
+## 実機指摘への追加対応（B21-1）
+
+ブックマーク操作パネルの基準を、ユーザー指定のキーバインド機能追加前76cb7b3へ修正しました。キー一覧を取り除き、高さ84から55へ復元。既存27箇所の配置・寸法・文字設定が一致します。キーバインドとBefore/Afterは維持し、他UIの製品ソース変更はありません。
+更新した検査は修正前に寸法不一致を検出し、修正後はCommand 31,399 / Input 777 / Bookmark 73 / UI lifetime 10 / PackageNative 19項目が成功。[検証結果](refactoring/B21-1-Result.json)参照。
+修正版packageは `artifacts/refactoring/B21-1-20260927/package.zip`。配置結果は同directoryのdeployment.jsonを参照し、実機確認はユーザーが行います。
+
+## B20終了時の自動検証
 
 - B20-3で旧ReleaseとSDK Releaseを再ビルドし、主要5系統・追加21系統・PackageNativeを直列実行。件数と再実行コマンドはtests/README、実結果はB20-3-Result.json。
 - 旧csprojはLangVersion上書き不要。すべて配置無効。SDK packageはCoreと8 DLLをILRepackで結合し、ZIPに本体DLL・README・本体LICENSE・第三者表示・6ライセンス本文の計10ファイル。
 - B00の公開/継承向け署名1,104件は欠落0。現在1,106件。両ビルドの署名とassembly referencesが一致。完全な属性・serialization契約の証明ではなく、個別回帰検査も併用する。
 - 結合DLLは隔離Unityで全1,040型をロードし19項目成功。製品3資源の名前/内容、Coreの埋込データ、外部依存として残らないことも照合。[メタデータ](refactoring/B20-3-Package.json)参照。
-- 8外部DLL・3埋込資産はB00からhash不変。実配置DLLのSHA256は `3615FDE95A99470E8E58A6A2533403F55ECD716A411C44EF783923B92DFB6DFD` のまま。
+- 8外部DLL・3埋込資産はB00からhash不変。B20終了時の実配置DLLのSHA256は `3615FDE95A99470E8E58A6A2533403F55ECD716A411C44EF783923B92DFB6DFD` だった。現在の配置状況はB21-1の記録を参照。
 - Coreソースは不変。B07のRegression 285,447 assert / 162 Python golden fixturesおよびSnapshotRegression smokeを既存証拠として保持。今回B20ではPython corpusを再生成していない。
 
-直近packageは `artifacts/refactoring/B20-2-20260927/package.zip`。B20-3以降は検証ツール・文書の変更で、製品ソースは同じです。バージョンは1.14.1.4を維持し、リリースは作っていません。詳細ログとZIPはGit対象外のローカル成果物です。
+B20終了時のpackageは `artifacts/refactoring/B20-2-20260927/package.zip`。B20-3/4は検証ツール・文書の変更で、B21-1でブックマークUIを修正しました。バージョンは1.14.1.4を維持し、リリースは作っていません。詳細ログとZIPはGit対象外のローカル成果物です。
 
 ## 意図的に維持した境界
 
@@ -41,7 +47,7 @@
 
 ## 実機確認待ち
 
-ユーザーが担当します。現在はDLL配置禁止が継続しています。配置が別途指示されたときに、対象commitのDLLを再作成・照合してから進めます。
+ユーザーが担当します。DLL配置は明示的に許可されました。修正版は検証と停止確認・バックアップ・SHA256照合を経て配置し、ChroMapperの起動・終了・実操作はユーザーが行います。
 
 | まとまり | 確認する内容 |
 | --- | --- |

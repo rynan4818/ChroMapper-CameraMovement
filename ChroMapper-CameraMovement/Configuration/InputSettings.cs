@@ -84,7 +84,6 @@ namespace ChroMapper_CameraMovement.Configuration
             UserInterface.UI.KeyDisableCheck();
             UserInterface.UI._mainMenuUI?.RefreshKeybindLabels();
             UserInterface.UI._cameraControlMenuUI?.RefreshKeybindLabels();
-            UserInterface.UI._bookmarkMenuUI?.RefreshShortcutLabels();
         }
     }
 }

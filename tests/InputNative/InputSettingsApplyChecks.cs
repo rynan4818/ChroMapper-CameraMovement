@@ -79,19 +79,17 @@ internal static class InputSettingsApplyChecks
             var bookmarkRoot = NewRoot("Bookmarks", root.transform);
             var mainButton = Button("Script Mapper Run", mainRoot.transform);
             var previewButton = Button("Preview", cameraRoot.transform);
-            var bookmarkLabel = Object.Instantiate(PersistentUI.Instance.ButtonPrefab.Text, bookmarkRoot.transform, false);
+
             UI._mainMenuUI = new MainMenuUI { _cameraMovementMainMenu = mainRoot };
             UI._cameraControlMenuUI = new CameraControlMenuUI { _cameraControlMenu = cameraRoot };
             RequiredField(typeof(CameraControlMenuUI), "previewButton").SetValue(UI._cameraControlMenuUI, previewButton);
             UI._bookmarkMenuUI = new BookmarkMenuUI { _cameraMovementBookmarkMenu = bookmarkRoot };
-            RequiredField(typeof(BookmarkMenuUI), "shortcutKeysLabel").SetValue(UI._bookmarkMenuUI, bookmarkLabel);
             UI._mainMenuUI.RefreshKeybindLabels();
             UI._cameraControlMenuUI.RefreshKeybindLabels();
-            UI._bookmarkMenuUI.RefreshShortcutLabels();
-            Func<string[]> labels = () => new[] { mainButton.Text.text, previewButton.Text.text, bookmarkLabel.text };
+            Func<string[]> labels = () => new[] { mainButton.Text.text, previewButton.Text.text };
             string[] beforeLabels = labels();
-            Require(check, beforeLabels.SequenceEqual(new[] { "Script Mapper Run [F3]", "Prv[F4]",
-                "Change: F9   |   Check: F10   |   Del: F12   |   Move: Insert" }), "initial labels match the live profile");
+            Require(check, beforeLabels.SequenceEqual(new[] { "Script Mapper Run [F3]", "Prv[F4]" }),
+                "initial labels match the live profile");
 
             action = new InputAction("Apply fixture bookmark", InputActionType.Button);
             CameraInputBindings.Single(action, "bookmarkChange");
@@ -162,9 +160,8 @@ internal static class InputSettingsApplyChecks
                 "action bindings update before UIRefresh, while labels wait for UIRefresh");
             Require(check, InputSettings.LoadWarning == WarningSentinel && !UI.keyDisable && action.enabled,
                 "success retains the load warning, refreshes key-disable state, and preserves action enablement");
-            Require(check, labels().SequenceEqual(new[] { "Script Mapper Run [F6]", "Prv[F7]",
-                "Change: Ctrl + F8   |   Check: F10   |   Del: F12   |   Move: Insert" }),
-                "success refreshes main-menu, preview, and bookmark labels");
+            Require(check, labels().SequenceEqual(new[] { "Script Mapper Run [F6]", "Prv[F7]" }),
+                "success refreshes main-menu and preview labels");
             tap(new[] { Key.F9 });
             Require(check, performed == 2, "successful Apply removes the old key");
             tap(new[] { Key.LeftCtrl, Key.F8 });

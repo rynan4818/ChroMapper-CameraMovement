@@ -22,7 +22,6 @@ namespace ChroMapper_CameraMovement.UserInterface
         public UIButton quickCommand5Button;
         private SplineEditor activeEditorInstance;
         private UIButton splineEditButton;
-        private TextMeshProUGUI shortcutKeysLabel;
         internal BookmarkCommandEditor CommandEditor;
 
         public GameObject _bookmarkMoveMenu;
@@ -91,6 +90,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             var button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Move", "Move", () => ExecuteShortcut("bookmarkMove"));
             UI.MoveTransform(button.transform, 40, 20, 0.1f, 1, 648, -35);
+            UI.RemoveTooltips(button.gameObject);
             _bookmarkMoveMenu = UI.SetMenu(new GameObject("Bookmark Move"), topBarCanvas, () => { },
                 170, 42, 0, 0, 0.5f, 0.5f, 0.5f, 0.5f);
             var apply = UI.AddButton(_bookmarkMoveMenu.transform, "Apply", "Apply", ApplyMove);
@@ -118,22 +118,6 @@ namespace ChroMapper_CameraMovement.UserInterface
             }
         }
 
-        internal void RefreshShortcutLabels()
-        {
-            if (_cameraMovementBookmarkMenu == null) return;
-            foreach (var button in _cameraMovementBookmarkMenu.GetComponentsInChildren<UIButton>(true))
-            {
-                string id = button.name == "Change" ? "bookmarkChange" : button.name == "Check" ? "bookmarkCheck" :
-                    button.name == "Delete" ? "bookmarkDelete" : button.name == "Move" ? "bookmarkMove" : null;
-                if (id != null) UI.RemoveTooltips(button.gameObject);
-            }
-            if (shortcutKeysLabel != null)
-                shortcutKeysLabel.text = "Change: " + InputSettings.Current.Binding("bookmarkChange").Display +
-                    "   |   Check: " + InputSettings.Current.Binding("bookmarkCheck").Display +
-                    "   |   Del: " + InputSettings.Current.Binding("bookmarkDelete").Display +
-                    "   |   Move: " + InputSettings.Current.Binding("bookmarkMove").Display;
-        }
-
         public void CurrentBookmarkUpdate(string bookmarkName, int bookmarkNo, float time)
         {
             currentBookmarkNo = bookmarkNo;
@@ -157,18 +141,11 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             movementController = Plugin.movement;
             //Bookmark
-            _cameraMovementBookmarkMenu = UI.SetMenu(new GameObject("CameraMovement Bookmark"), topBarCanvas, AnchoredPosSave, 750, 84, Options.Instance.bookmarkUIAnchoredPosX, Options.Instance.bookmarkUIAnchoredPosY, 0.7f, 0.09f);
+            _cameraMovementBookmarkMenu = UI.SetMenu(new GameObject("CameraMovement Bookmark"), topBarCanvas, AnchoredPosSave, 750, 55, Options.Instance.bookmarkUIAnchoredPosX, Options.Instance.bookmarkUIAnchoredPosY, 0.7f, 0.09f);
 
             var currentBookmarkLabel = UI.AddLabel(_cameraMovementBookmarkMenu.transform, "", "", TextAlignmentOptions.Left, 12);
             UI.MoveTransform(currentBookmarkLabel.Item1, 400, 20, 0.1f, 1, 210, -15);
             currentBookmarkLabelText = currentBookmarkLabel.Item2;
-
-            var shortcutKeys = UI.AddLabel(_cameraMovementBookmarkMenu.transform, "Shortcut keys", "", TextAlignmentOptions.TopLeft, 10);
-            UI.MoveTransform(shortcutKeys.Item1, 730, 30, 0, 1, 375, -65);
-            shortcutKeysLabel = shortcutKeys.Item2;
-            shortcutKeysLabel.richText = false;
-            shortcutKeysLabel.enableWordWrapping = true;
-            UI.RemoveTooltips(shortcutKeys.Item1.gameObject);
 
             var bookmarkSetCheckbox = UI.AddCheckbox(_cameraMovementBookmarkMenu.transform, "Set", "Set", false, (check) =>
             {
@@ -216,6 +193,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
             var check = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Check", "Check", () => ExecuteShortcut("bookmarkCheck"));
             UI.MoveTransform(check.transform, 40, 20, 0.1f, 1, 478, -35);
+            UI.RemoveTooltips(check.gameObject);
 
             var bookmarkMenuNewButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "New", "New", () =>
             {
@@ -229,12 +207,14 @@ namespace ChroMapper_CameraMovement.UserInterface
                 ExecuteShortcut("bookmarkChange");
             });
             UI.MoveTransform(bookmarkMenuChangeButton.transform, 50, 20, 0.1f, 1, 563, -35);
+            UI.RemoveTooltips(bookmarkMenuChangeButton.gameObject);
 
             var bookmarkMenuDeleteButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Delete", "Del", () =>
             {
                 ExecuteShortcut("bookmarkDelete");
             });
             UI.MoveTransform(bookmarkMenuDeleteButton.transform, 34, 20, 0.1f, 1, 608, -35);
+            UI.RemoveTooltips(bookmarkMenuDeleteButton.gameObject);
 
             quickCommand1Button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Command1", Options.Instance.quickCommand1, () => ApplyQuickCommand(
                 () => Options.Instance.quickCommand1,
@@ -272,7 +252,6 @@ namespace ChroMapper_CameraMovement.UserInterface
 
             AddMoveControls(topBarCanvas);
             CommandEditor = new BookmarkCommandEditor(this, topBarCanvas);
-            RefreshShortcutLabels();
             _cameraMovementBookmarkMenu.SetActive(Options.Instance.cameraMovementEnable && Options.Instance.bookmarkEdit);
         }
 

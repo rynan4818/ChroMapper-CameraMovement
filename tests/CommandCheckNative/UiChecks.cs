@@ -105,15 +105,17 @@ static class UiChecks
             var left = (RectTransform)lower[i - 1].transform; var right = (RectTransform)lower[i].transform;
             check(left.anchoredPosition.x + left.sizeDelta.x / 2 <= right.anchoredPosition.x - right.sizeDelta.x / 2, "buttons overlap: " + lower[i].name);
         }
-        var shortcutKeys = menu._cameraMovementBookmarkMenu.transform.Find("Shortcut keys").GetComponent<TextMeshProUGUI>();
-        check(shortcutKeys.text.Contains("Change: F9") && shortcutKeys.text.Contains("Check: F10") &&
-            shortcutKeys.text.Contains("Del: F12") && shortcutKeys.text.Contains("Move: Insert"), "bookmark keys are shown in the panel");
+        // The bookmark bar uses the compact layout from before the keybind feature (76cb7b3).
+        var bookmarkRect = (RectTransform)menu._cameraMovementBookmarkMenu.transform;
+        check(bookmarkRect.sizeDelta == new Vector2(750, 55), "bookmark panel retains its pre-keybind size");
+        check(menu._cameraMovementBookmarkMenu.transform.Find("Shortcut keys") == null,
+            "bookmark panel does not add a shortcut legend");
         check(lower.Where(b => b.name != "New").All(b => !b.GetComponentsInChildren<Tooltip>(true).Any(t => t.enabled)),
             "bookmark shortcut buttons have no hover popups");
-        var keyRect = (RectTransform)shortcutKeys.transform;
-        check(-keyRect.anchoredPosition.y - keyRect.rect.height / 2 >= 45 &&
-            -keyRect.anchoredPosition.y + keyRect.rect.height / 2 <= ((RectTransform)menu._cameraMovementBookmarkMenu.transform).rect.height,
-            "inline keys fit below bookmark controls");
+        check(lower.Select(b => (RectTransform)b.transform).Concat(new[] { (RectTransform)menu.bookmarkMenuInputText.transform }).All(rect =>
+            rect.anchoredPosition.y + rect.sizeDelta.y / 2 <= 0 &&
+            rect.anchoredPosition.y - rect.sizeDelta.y / 2 >= -bookmarkRect.sizeDelta.y),
+            "bookmark controls fit inside the compact panel");
         if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) {
             Call(editor, "Open", containers[0]);
             var session = Field(editor, "session"); Call(session, "Invalidate", -1); Call(session, "Tick", 0);

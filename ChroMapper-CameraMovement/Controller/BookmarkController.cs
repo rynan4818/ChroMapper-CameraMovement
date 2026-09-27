@@ -11,11 +11,13 @@ using ChroMapper_CameraMovement.Component;
 using ChroMapper_CameraMovement.Configuration;
 using ChroMapper_CameraMovement.UserInterface;
 using SFB;
+using ChroMapper_CameraMovement.Util;
 
 namespace ChroMapper_CameraMovement.Controller
 {
     public class BookmarkController
     {
+        private readonly SceneResourceScope hostValues = new SceneResourceScope();
         public BookmarkManager bookmarkManager;
         public BookmarkRenderingController bookmarkRenderingController;
         public List<BookmarkContainer> bookmarkContainers;
@@ -38,8 +40,10 @@ namespace ChroMapper_CameraMovement.Controller
                 bookmarkWidth = Options.Instance.bookmarkWidth;
             bookmarkContainers.ForEach(container =>
             {
+                if (container == null) return;
                 var rectTransform = (RectTransform)container.transform;
-                rectTransform.sizeDelta = new Vector2(bookmarkWidth, rectTransform.sizeDelta.y);
+                hostValues.SetValue(rectTransform, "sizeDelta.x", () => rectTransform.sizeDelta.x,
+                    width => rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y), (float)bookmarkWidth);
             });
         }
         public void BookMarkChangeUpdate()
@@ -230,6 +234,7 @@ namespace ChroMapper_CameraMovement.Controller
             if (bookmarkManager != null)
                 bookmarkManager.BookmarksUpdated -= BookMarkChangeUpdate;
             bookmarkManager = null;
+            hostValues.Dispose();
         }
     }
 }

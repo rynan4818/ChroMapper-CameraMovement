@@ -12,6 +12,46 @@ namespace ChroMapper_CameraMovement.Util
         private readonly List<Object> objects = new List<Object>();
         private readonly List<Action> cleanup = new List<Action>();
         private bool disposed;
+        private readonly Dictionary<(Object, string), object> values = new Dictionary<(Object, string), object>();
+
+        private sealed class OwnedValue<T>
+        {
+            private readonly Object target;
+            private readonly Func<T> read;
+            private readonly Action<T> write;
+            private readonly T original;
+            private T last;
+            private bool changed;
+            internal OwnedValue(Object target, Func<T> read, Action<T> write)
+            { this.target = target; this.read = read; this.write = write; original = read(); }
+            internal void Change(Action action)
+            {
+                try { action(); }
+                finally { if (target != null) { last = read(); changed = true; } }
+            }
+            internal void Restore()
+            {
+                if (target != null && changed && EqualityComparer<T>.Default.Equals(read(), last))
+                    write(original);
+            }
+        }
+
+        internal void ChangeValue<T>(Object target, string property, Func<T> read, Action<T> write, Action change)
+        {
+            if (disposed || target == null) return;
+            var key = (target, property);
+            if (!values.TryGetValue(key, out var entry))
+            {
+                var value = new OwnedValue<T>(target, read, write);
+                values.Add(key, value);
+                AddCleanup(value.Restore);
+                entry = value;
+            }
+            ((OwnedValue<T>)entry).Change(change);
+        }
+
+        internal void SetValue<T>(Object target, string property, Func<T> read, Action<T> write, T value)
+            => ChangeValue(target, property, read, write, () => write(value));
 
         internal T Own<T>(T value) where T : Object
         {
@@ -66,6 +106,7 @@ namespace ChroMapper_CameraMovement.Util
             for (int i = cleanup.Count - 1; i >= 0; i--)
                 TryCleanup(cleanup[i]);
             cleanup.Clear();
+            values.Clear();
             for (int i = objects.Count - 1; i >= 0; i--)
             {
                 var owned = objects[i];

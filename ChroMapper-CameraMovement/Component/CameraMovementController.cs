@@ -224,12 +224,8 @@ namespace ChroMapper_CameraMovement.Component
             ScriptMapperController.Instance.NotifyChanged();
             UI.KeyDisableCheck();
             RequestModelLoads();
-            if (playersPlace != null)
-            {
-                var a = playersPlace.transform.position;
-                playersPlace.transform.position = new Vector3(a.x, playersPlaceDefault + movementPlayerOptions.playersPlaceOffset, a.z);
-            }
-            cm_MapEditorCamera.GetComponent<Camera>().cullingMask |= 1 << avatarLayer;
+            UpdatePlayersPlace();
+            SetCameraLayer(cm_MapEditorCamera.GetComponent<Camera>(), avatarLayer, true);
             //サンプル アリシア・ソリッドを元に 頭の高さ1.43m、大きさ0.25m  腕の長さ1.12mの時
             var avatarHeadPosition = new Vector3(Options.Instance.originXoffset, Options.Instance.avatarHeadHight + Options.Instance.originYoffset, Options.Instance.originZoffset) * Options.Instance.avatarCameraScale;
             avatarHeadPosition.y += Options.Instance.originMatchOffsetY;
@@ -325,24 +321,24 @@ namespace ChroMapper_CameraMovement.Component
             }
             if (Options.Instance.uIhidden && Options.Instance.cameraMovementEnable)
             {
-                spectrogramSideSwapper.IsNoteSide = true;
+                SetSpectrogramSide(false);
                 //Grid   Spectrogram  Note  Rotation  Event  BPM Change  CustomEvent
                 //Order  -1  , 3      0     1         2      4           5
                 //offset 3.5 , 2.5    0     0         0.5    0.5         1.5
                 //SwapSides()は Spectrogram Grid のorder を -1 と 3、offset を 3.5f　と 2.5fで切り替える
-                spectrogramSideSwapper.SwapSides();
+
                 EventBpmOffset(200f);
                 var main_camera = cm_MapEditorCamera.GetComponent<Camera>();
-                main_camera.cullingMask &= ~(1 << mappingLayer);
-                main_camera.cullingMask &= ~(1 << bookmarkLinesLayer);
+                SetCameraLayer(main_camera, mappingLayer, false);
+                SetCameraLayer(main_camera, bookmarkLinesLayer, false);
             }
             else
             {
-                spectrogramSideSwapper.IsNoteSide = !beforeWaveFormIsNoteSide;
-                spectrogramSideSwapper.SwapSides();
+                SetSpectrogramSide(beforeWaveFormIsNoteSide);
+
                 var main_camera = cm_MapEditorCamera.GetComponent<Camera>();
-                main_camera.cullingMask |= 1 << mappingLayer;
-                main_camera.cullingMask |= 1 << bookmarkLinesLayer;
+                SetCameraLayer(main_camera, mappingLayer, true);
+                SetCameraLayer(main_camera, bookmarkLinesLayer, true);
             }
         }
         private void RequestModelLoads()
@@ -354,18 +350,68 @@ namespace ChroMapper_CameraMovement.Component
             StartCoroutine(this.MovementPlayerLoad());
         }
 
+        private void UpdatePlayersPlace()
+        {
+            if (playersPlace == null) return;
+            var place = playersPlace.transform;
+            sceneResources.SetValue(place, "position.y", () => place.position.y,
+                y => place.position = new Vector3(place.position.x, y, place.position.z),
+                playersPlaceDefault + movementPlayerOptions.playersPlaceOffset);
+        }
+
+        private void SetGridOffset(GridChild child, Vector3 offset)
+        {
+            sceneResources.SetValue(child, nameof(GridChild.LocalOffset), () => child.LocalOffset,
+                value => child.LocalOffset = value, offset);
+        }
+
+        internal static void SetCameraLayer(Camera camera, int layer, bool enabled)
+        {
+            int mask = 1 << layer;
+            void Write(bool value) { if (value) camera.cullingMask |= mask; else camera.cullingMask &= ~mask; }
+            if (runtimeOwner != null && runtimeOwner.CanUseRuntime && cm_MapEditorCamera != null &&
+                camera.gameObject == cm_MapEditorCamera)
+                runtimeOwner.sceneResources.SetValue(camera, "cullingMask/" + layer,
+                    () => (camera.cullingMask & mask) != 0, Write, enabled);
+            else Write(enabled);
+        }
+
+        private void TrackGridChange(GridChild child, Action change)
+        {
+            if (child == null) { change(); return; }
+            sceneResources.ChangeValue(child, nameof(GridChild.Order), () => child.Order,
+                value => { GridOrderController.DeregisterChild(child); child.Order = value; GridOrderController.RegisterChild(child); },
+                () => sceneResources.ChangeValue(child, nameof(GridChild.LocalOffset), () => child.LocalOffset,
+                    value => child.LocalOffset = value, change));
+        }
+
+        private void SetSpectrogramSide(bool noteSide)
+        {
+            var swapper = spectrogramSideSwapper;
+            Action change = () => { swapper.IsNoteSide = !noteSide; swapper.SwapSides(); };
+            foreach (var field in new[] { "spectrogramGridChild", "spectrogramChunksChild" })
+            {
+                var child = (GridChild)typeof(SpectrogramSideSwapper).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(swapper);
+                var next = change;
+                change = () => TrackGridChange(child, next);
+            }
+            sceneResources.ChangeValue(swapper, nameof(SpectrogramSideSwapper.IsNoteSide), () => swapper.IsNoteSide,
+                value => swapper.IsNoteSide = value, change);
+        }
+
         public void EventBpmOffset(float offset)
         {
-            eventGridChild.LocalOffset = new Vector3(eventGridChildLocalOffset.x + offset, eventGridChildLocalOffset.y, eventGridChildLocalOffset.z);
-            eventLabelChild.LocalOffset = new Vector3(eventLabelChildLocalOffset.x + offset, eventLabelChildLocalOffset.y, eventLabelChildLocalOffset.z);
-            bpmChangesChild.LocalOffset = new Vector3(bpmChangesChildLocalOffset.x + offset, bpmChangesChildLocalOffset.y, bpmChangesChildLocalOffset.z);
-            eventsGridChild.LocalOffset = new Vector3(eventsGridChildLocalOffset.x + offset, eventsGridChildLocalOffset.y, eventsGridChildLocalOffset.z);
-            bpmChangesGridChild.LocalOffset = new Vector3(bpmChangesGridChildLocalOffset.x + offset, bpmChangesGridChildLocalOffset.y, bpmChangesGridChildLocalOffset.z);
+            if (!CanUseRuntime) return;
+            SetGridOffset(eventGridChild, new Vector3(eventGridChildLocalOffset.x + offset, eventGridChildLocalOffset.y, eventGridChildLocalOffset.z));
+            SetGridOffset(eventLabelChild, new Vector3(eventLabelChildLocalOffset.x + offset, eventLabelChildLocalOffset.y, eventLabelChildLocalOffset.z));
+            SetGridOffset(bpmChangesChild, new Vector3(bpmChangesChildLocalOffset.x + offset, bpmChangesChildLocalOffset.y, bpmChangesChildLocalOffset.z));
+            SetGridOffset(eventsGridChild, new Vector3(eventsGridChildLocalOffset.x + offset, eventsGridChildLocalOffset.y, eventsGridChildLocalOffset.z));
+            SetGridOffset(bpmChangesGridChild, new Vector3(bpmChangesGridChildLocalOffset.x + offset, bpmChangesGridChildLocalOffset.y, bpmChangesGridChildLocalOffset.z));
             if (customEventsObject)
             {
-                customEventsChild.LocalOffset = new Vector3(customEventsChildLocalOffset.x + offset, customEventsChildLocalOffset.y, customEventsChildLocalOffset.z);
-                customEventsLabelsChild.LocalOffset = new Vector3(customEventsLabelsChildLocalOffset.x + offset, customEventsLabelsChildLocalOffset.y, customEventsLabelsChildLocalOffset.z);
-                customEventsGridChild.LocalOffset = new Vector3(customEventsGridChildLocalOffset.x + offset, customEventsGridChildLocalOffset.y, customEventsGridChildLocalOffset.z);
+                SetGridOffset(customEventsChild, new Vector3(customEventsChildLocalOffset.x + offset, customEventsChildLocalOffset.y, customEventsChildLocalOffset.z));
+                SetGridOffset(customEventsLabelsChild, new Vector3(customEventsLabelsChildLocalOffset.x + offset, customEventsLabelsChildLocalOffset.y, customEventsLabelsChildLocalOffset.z));
+                SetGridOffset(customEventsGridChild, new Vector3(customEventsGridChildLocalOffset.x + offset, customEventsGridChildLocalOffset.y, customEventsGridChildLocalOffset.z));
             }
         }
         public void OnPlayToggle(bool playing)
@@ -378,7 +424,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void WaveFormOffset()
         {
-            if (!Options.Instance.cameraMovementEnable) return;
+            if (!CanUseRuntime || !Options.Instance.cameraMovementEnable) return;
             float offset;
             if (Options.Instance.bookmarkLines)
             {
@@ -395,8 +441,8 @@ namespace ChroMapper_CameraMovement.Component
             waveFormIsNoteSide = spectrogramSideSwapper.IsNoteSide;
             if (!waveFormIsNoteSide)
             {
-                spectrogramGridChild.LocalOffset = new Vector3(spectrogramGridChildLocalOffset.x + offset, spectrogramGridChildLocalOffset.y, spectrogramGridChildLocalOffset.z);
-                waveformGridChild.LocalOffset = new Vector3(waveformGridChildLocalOffset.x + offset, waveformGridChildLocalOffset.y, waveformGridChildLocalOffset.z);
+                SetGridOffset(spectrogramGridChild, new Vector3(spectrogramGridChildLocalOffset.x + offset, spectrogramGridChildLocalOffset.y, spectrogramGridChildLocalOffset.z));
+                SetGridOffset(waveformGridChild, new Vector3(waveformGridChildLocalOffset.x + offset, waveformGridChildLocalOffset.y, waveformGridChildLocalOffset.z));
             }
         }
 
@@ -1086,7 +1132,9 @@ namespace ChroMapper_CameraMovement.Component
         private void PrecisionScrollSet(bool value)
         {
             if (Settings.Instance.InvertScrollTime == value) return;
-            Settings.Instance.InvertScrollTime = value;
+            var settings = Settings.Instance;
+            sceneResources.SetValue(this, nameof(Settings.InvertScrollTime), () => settings.InvertScrollTime,
+                next => settings.InvertScrollTime = next, value);
         }
 
         private void OnDestroy()

@@ -1,0 +1,44 @@
+{
+  "Block": "B19-19",
+  "Date": "2026-09-27T10:41:53.1045479+09:00",
+  "BaselineCommit": "d9ad9ada953faba9d00d220b1da94644606f61ea",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release, InputNative: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS host state lifetime checks=16",
+      "BeforePhase": null,
+      "AfterPhase": "after"
+    },
+    {
+      "Name": "CommandCheckNative",
+      "Before": null,
+      "After": "EXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: avatar\r\nEXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: bookmarkWidth\r\nPASS Options persistence characterization (public facade, isolated path)\r\nOBSERVE mini resources: ready=True; image=True/True/True; size=656x369; depth=32; AA=1; aspect=1.777778\r\nPASS command/native checks=31398",
+      "BeforePhase": null,
+      "AfterPhase": "regression"
+    },
+    {
+      "Name": "BookmarkNative",
+      "Before": null,
+      "After": "PASS bookmark native checks=73",
+      "BeforePhase": null,
+      "AfterPhase": "regression"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "OBSERVE InputQueue shutdown with end/select: before=UI:1,UITextInput:1,DefaultCameraController:1,PlusCameraController:1,OrbitCameraController:1,ForeignOwner:1; afterRelease=UI:0,UITextInput:0,DefaultCameraController:0,PlusCameraController:0,OrbitCameraController:0,ForeignOwner:1; pendingUIOwners=0/0; afterReset=UI:0,UITextInput:0,DefaultCameraController:0,PlusCameraController:0,OrbitCameraController:0,ForeignOwner:1; nativeDisabled=True\r\nOBSERVE camera Default Shutdown while plugin-on and entry held: peersEnabled=False; trace=entry:before,zRotResetActiveAction,moveActiveAction,elevateActiveAction,rotActiveAction,entry:after\r\nOBSERVE camera Plus Shutdown while plugin-on and entry held: peersEnabled=False; trace=entry:before,scrollActiveAction,moveActiveAction,rotActiveAction,posActiveAction,zRotActiveAction,entry:after\r\nOBSERVE camera Orbit Shutdown while plugin-on and entry held: peersEnabled=False; trace=entry:before,orbitSubActiveAction,orbitZrotActiveAction,moveActiveAction,rotActiveAction,zoomActiveAction,mouseMoveAction,entry:after\r\nOBSERVE spline cleanup (synchronous sample): objects=4; materials=4; remainingBlocks=0; liveMaterialsAfterGameObjects=4\r\nOBSERVE spline parse failure: exception=FormatException; registeredBlocks=0; ownedObjects=1; liveObjectsAfterCleanup=1; sharedMaterials=1\r\nOBSERVE spline uppercase/dotted flags: spline,0,1.6,0,q_0_0_0_0_0_0_60,q_6_0_0_0_0_0_60\r\nOBSERVE spline de-DE target versus q coordinates: spline,15,25,35,q_1.5_2.5_3.5_0_0_0_60\r\nPASS input native checks=777",
+      "BeforePhase": null,
+      "AfterPhase": "regression"
+    }
+  ],
+  "AddedChecks": 16,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B19-19-20260927",
+  "ValidationBoundary": [
+    "Restoration compares the current value to the last plugin value; an identical foreign write cannot be distinguished.",
+    "Native Unity host objects and grid registry tested; real scene visuals unverified.",
+    "No deployment or subagents."
+  ]
+}

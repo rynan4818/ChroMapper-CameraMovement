@@ -249,13 +249,13 @@ namespace ChroMapper_CameraMovement.CameraPlus
                 if (avatarLayer)
                 {
                     if (updateMainCamera && Options.Instance.movement)
-                        cm_MapEditorCamera.GetComponent<Camera>().cullingMask |= 1 << CameraMovementController.avatarLayer;
+                        CameraMovementController.SetCameraLayer(cm_MapEditorCamera.GetComponent<Camera>(), CameraMovementController.avatarLayer, true);
                     sub_camera.cullingMask |= 1 << CameraMovementController.avatarLayer;
                 }
                 else
                 {
                     if (updateMainCamera && Options.Instance.movement)
-                        cm_MapEditorCamera.GetComponent<Camera>().cullingMask &= ~(1 << CameraMovementController.avatarLayer);
+                        CameraMovementController.SetCameraLayer(cm_MapEditorCamera.GetComponent<Camera>(), CameraMovementController.avatarLayer, false);
                     sub_camera.cullingMask &= ~(1 << CameraMovementController.avatarLayer);
                 }
             }

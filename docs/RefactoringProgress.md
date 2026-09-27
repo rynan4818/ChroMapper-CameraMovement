@@ -999,3 +999,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Plugin ownerを1つに限定し、Init/Exit重複と部分失敗を片付ける。sceneLoaded/sceneUnloadedは対で購読・解除し、所有scene handleに限定して閉じる。無関係なadditive sceneは維持する。
 - EnterEditorは旧runtimeを閉じて専用rootを作成し、menu生成失敗でもrootを破棄する。古いPluginのExitは新ownerへ触れない。
 - 14項目と両Release成功。SceneManagerの実購読・Unity生成破棄を検査し、PatchAll/shader/UI生成は制御境界。実ChroMapper scene遷移は未確認。
+
+## B19-19 — 本体状態の復元
+
+- SceneResourceScopeに値単位の所有を追加。元値と最後に書いた値を保持し、終了時に一致する項目だけを戻す。外部が同じ値を書いたケースは判別できないという比較方式の限界を残す。
+- grid offset/orderと登録辞書、Spectrogram側、主cameraの対象layer bit、PlayersPlace Y、scroll反転、Bookmark widthを復元。座標の他軸・他layer・後から変更された値は維持。CameraMovementによるAvatar layer切替も同じ窓口へ。
+- native host状態16、Command31398、Bookmark73、Input777と両Release成功。実scene表示は未確認。

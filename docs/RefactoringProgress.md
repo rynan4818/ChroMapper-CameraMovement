@@ -931,3 +931,8 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - BeginRuntimeで旧ownerを終了してからstatic状態の使用権を移す。終了済みControllerのUpdate/Reload/OnDestroyを無効にし、0.5秒のStart待機後にも所有権を検査する。
 - 最終ShutdownにRecorder取消・OSC切断・Bookmark解除・audio/SwapSides解除を集約。audioは実際に購読したinstanceを保持。通常Disableでは再利用可能な入力と所有権を残す。
 - 旧sceneの遅い終了、新sceneの入力維持、繰返し終了、再入場を含む15項目・両Releaseビルド成功。実scene切替、model callback、生成resource終了は別の確認範囲。
+
+### B19-7: CameraModelLoaderの分離（2026-09-27）
+
+- 通常Avatar/VRM/Saber/Recorderのcoroutineと表示適用を専用CameraModelLoaderへ移動。公開入口・状態field・読込要求順は維持。所有Controllerの状態へ参照を付け替え、MonoBehaviour.DestroyをObject.Destroyへ明示。
+- 旧Compile追加、両Releaseビルド成功。通常Avatar/Saber18項目前後一致、Command31398項目成功。遅延完了の修正は次の独立ブロックで扱う。

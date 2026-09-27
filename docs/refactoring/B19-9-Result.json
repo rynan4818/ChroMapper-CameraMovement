@@ -1,0 +1,37 @@
+{
+  "Block": "B19-9",
+  "Date": "2026-09-27T09:47:18.0424224+09:00",
+  "BaselineCommit": "bee6d2b8b46090a84bbd7c3d66dba083f560a529",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release, InputNative: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS model coordinator checks=19",
+      "BeforePhase": null,
+      "AfterPhase": "after"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS asset model checks=37",
+      "BeforePhase": null,
+      "AfterPhase": "assets"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS controller shutdown checks=15",
+      "BeforePhase": null,
+      "AfterPhase": "shutdown"
+    }
+  ],
+  "AddedChecks": 19,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B19-9-20260927",
+  "ValidationBoundary": [
+    "Original VRM fault left busy and cached path; controlled reader test reproduced and verified fix.",
+    "Coordinator19, Avatar/Saber37 and shutdown15 pass; real VRM/Recorder devices not used.",
+    "No deployment or subagents."
+  ]
+}

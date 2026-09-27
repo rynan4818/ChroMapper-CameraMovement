@@ -14,13 +14,25 @@ namespace ChroMapper_CameraMovement.Controller
         private readonly CameraMovementController owner;
         private object avatarRequest;
         private object saberRequest;
+        private object vrmRequest;
+        private object movementRequest;
+        private VRMAvatarController pendingVrm;
+        private MovementPlayerController pendingRecorder;
         private bool IsCurrentRuntime => owner != null && owner.CanUseRuntime;
 
         internal void CancelPendingLoads()
         {
             avatarRequest = null;
             saberRequest = null;
+            vrmRequest = null;
+            movementRequest = null;
+            pendingVrm?.CancelPendingLoad();
+            pendingVrm = null;
+            pendingRecorder?.CancelPendingLoad();
+            pendingRecorder = null;
             if (!IsCurrentRuntime) return;
+            owner.vrmAvatarLoad = VRMAvatarController.avatar != null ? 2 : 0;
+            owner.movementPlayerLoadActive = false;
             owner.customAvatarLoad = avatarModel != null ? 2 : 0;
             owner.customSaberLoad = saberModel != null ? 2 : 0;
         }
@@ -29,24 +41,44 @@ namespace ChroMapper_CameraMovement.Controller
 
         public IEnumerator VRMAvatarLoadAsync()
         {
-            if (!Regex.IsMatch(Path.GetExtension(Options.Instance.avatarFileName), @"\.vrm$", RegexOptions.IgnoreCase) || owner.vrmAvatarLoad == 1)
+            if (!IsCurrentRuntime) yield break;
+            string path = Options.Instance.avatarFileName;
+            if (!Regex.IsMatch(Path.GetExtension(path), @"\.vrm$", RegexOptions.IgnoreCase) ||
+                !Options.Instance.customAvatar || !Options.Instance.avatar || !Options.Instance.cameraMovementEnable)
+            {
+                VRMAvatarController.AvatarDisable();
                 yield break;
+            }
+            if (owner.vrmAvatarLoad == 1 || vrmAvatarController == null) yield break;
+            var request = new object();
+            var loader = vrmAvatarController;
+            vrmRequest = request;
+            pendingVrm = loader;
             owner.vrmAvatarLoad = 1;
             owner.customAvatarLoad = 0;
             if (avatarModel != null)
             {
                 Object.Destroy(avatarModel);
+                avatarModel = null;
+                avatarDefaultTransform = null;
                 Resources.UnloadUnusedAssets();
             }
-            if (Options.Instance.customAvatar && Options.Instance.avatar && Options.Instance.cameraMovementEnable)
+            bool Current() => IsCurrentRuntime && ReferenceEquals(vrmRequest, request) &&
+                ReferenceEquals(vrmAvatarController, loader) && path == Options.Instance.avatarFileName &&
+                Options.Instance.customAvatar && Options.Instance.avatar && Options.Instance.cameraMovementEnable;
+            try
             {
-                if (owner.currentAvatarFile != Options.Instance.avatarFileName)
+                if (owner.currentAvatarFile != path || VRMAvatarController.avatar == null)
                 {
-                    owner.currentAvatarFile = Options.Instance.avatarFileName;
-                    var task = vrmAvatarController.LoadModelAsync();
+                    owner.currentAvatarFile = "";
+                    var task = loader.LoadModelAsync();
                     yield return new WaitUntil(() => task.IsCompleted);
-                    if (task.IsFaulted && task.Exception != null)
-                        throw task.Exception;
+                    var error = task.Exception;
+                    if (!Current()) yield break;
+                    if (task.IsFaulted) throw error;
+                    if (task.IsCanceled) yield break;
+                    if (VRMAvatarController.avatar != null)
+                        owner.currentAvatarFile = path;
                 }
                 else
                 {
@@ -55,14 +87,16 @@ namespace ChroMapper_CameraMovement.Controller
                     VRMAvatarController.AvatarEnable();
                 }
             }
-            else
+            finally
             {
-                VRMAvatarController.AvatarDisable();
+                if (ReferenceEquals(vrmRequest, request))
+                {
+                    if (!Current()) loader.CancelPendingLoad();
+                    vrmRequest = null;
+                    pendingVrm = null;
+                    owner.vrmAvatarLoad = VRMAvatarController.avatar != null ? 2 : 0;
+                }
             }
-            if (VRMAvatarController.avatar == null)
-                owner.vrmAvatarLoad = 0;
-            else
-                owner.vrmAvatarLoad = 2;
         }
 
         public IEnumerator CustomAvatarLoad()
@@ -230,29 +264,53 @@ namespace ChroMapper_CameraMovement.Controller
 
         public IEnumerator MovementPlayerLoad()
         {
-            if (!Options.Instance.movementPlayer || !Options.Instance.cameraMovementEnable)
+            if (!IsCurrentRuntime || movementRequest != null || movementPlayerController == null ||
+                !Options.Instance.movementPlayer || !Options.Instance.cameraMovementEnable)
                 yield break;
+            var request = new object();
+            var recorder = movementPlayerController;
+            string path = movementPlayerOptions.movementFileName;
+            movementRequest = request;
+            pendingRecorder = recorder;
             owner.movementPlayerLoadActive = true;
-            if (owner.vrmAvatarLoad == 1)
-                yield return new WaitUntil(() => owner.vrmAvatarLoad != 1);
-            if (owner.customAvatarLoad == 1)
-                yield return new WaitUntil(() => owner.customAvatarLoad != 1);
-            if (owner.customSaberLoad == 1)
-                yield return new WaitUntil(() => owner.customSaberLoad != 1);
-            GameObject avatar = null;
-            if (owner.customAvatarLoad == 2 && avatarModel != null)
-                avatar = avatarModel;
-            else if (owner.vrmAvatarLoad == 2 && VRMAvatarController.avatar != null)
-                avatar = VRMAvatarController.avatar.Root;
-            GameObject saber = null;
-            if (owner.customSaberLoad == 2 && saberModel != null)
-                saber = saberModel;
-            var task = movementPlayerController.SetMovementDataAsync(avatar, saber);
-            yield return new WaitUntil(() => task.IsCompleted);
-            if (task.IsFaulted && task.Exception != null)
-                throw task.Exception;
-            owner.movementPlayerLoadActive = false;
-            movementPlayerController.MovementUpdate(atsc.CurrentSeconds);
+            bool Current() => IsCurrentRuntime && ReferenceEquals(movementRequest, request) &&
+                ReferenceEquals(movementPlayerController, recorder) && path == movementPlayerOptions.movementFileName &&
+                Options.Instance.movementPlayer && Options.Instance.cameraMovementEnable;
+            try
+            {
+                while (owner.vrmAvatarLoad == 1 || owner.customAvatarLoad == 1 || owner.customSaberLoad == 1)
+                {
+                    if (!Current()) yield break;
+                    yield return null;
+                }
+                if (!Current()) yield break;
+                GameObject avatar = null;
+                if (owner.customAvatarLoad == 2 && avatarModel != null)
+                    avatar = avatarModel;
+                else if (owner.vrmAvatarLoad == 2 && VRMAvatarController.avatar != null)
+                    avatar = VRMAvatarController.avatar.Root;
+                GameObject saber = null;
+                if (owner.customSaberLoad == 2 && saberModel != null)
+                    saber = saberModel;
+                var task = recorder.SetMovementDataAsync(avatar, saber);
+                yield return new WaitUntil(() => task.IsCompleted);
+                var error = task.Exception;
+                if (!Current()) yield break;
+                if (task.IsFaulted) throw error;
+                if (task.IsCanceled) yield break;
+                if (atsc != null)
+                    recorder.MovementUpdate(atsc.CurrentSeconds);
+            }
+            finally
+            {
+                if (ReferenceEquals(movementRequest, request))
+                {
+                    if (!Current()) recorder.CancelPendingLoad();
+                    movementRequest = null;
+                    pendingRecorder = null;
+                    owner.movementPlayerLoadActive = false;
+                }
+            }
         }
 
     }

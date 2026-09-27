@@ -942,3 +942,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 旧Avatar結果を新path名で記憶する不具合を正常期待で再現。読込要求のpath/ID/現在ownerを照合し、取消・変更・終了後のmodelを破棄。Capture成功後に公開stateを確定。
 - Reload/Shutdownからpending要求を取り消し、旧callback/finallyが新しいbusyやmodelを変更しない。欠損modelは同じpathでも再読込できる。
 - 制御したcallbackで19項目追加、37項目・両Releaseビルド成功。native AssetBundle処理自体の資源解放は別ブロックで確認する。配置なし。
+
+### B19-9: VRM/Recorderの呼出側寿命（2026-09-27）
+
+- VRMの例外時にbusyとcache pathが残る既存不具合を再現。成功してmodelが存在するときだけpathを確定し、finallyは自分の要求だけを終了する。
+- Recorderはmodel待機から要求IDで管理し、重複・取消・option/path変更を検査。旧失敗は新busyへ影響させず、取消は取得したhelperへ送る。partial setupのclock未生成を許容。
+- 呼出側19項目、既存Avatar/Saber37・終了15項目・両Releaseビルド成功。実VRM/Recorder機器・モデル描画は未確認。配置なし。

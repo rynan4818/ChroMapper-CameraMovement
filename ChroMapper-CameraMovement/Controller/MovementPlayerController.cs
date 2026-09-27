@@ -5,6 +5,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -227,7 +228,7 @@ namespace ChroMapper_CameraMovement.Controller
             {
                 await Task.Run(() =>
                 {
-                    result = ReadMetaData(path);
+                    result = MovementRecordReader.ReadMetaData(path);
                 });
             }
             catch (Exception ex)
@@ -237,28 +238,18 @@ namespace ChroMapper_CameraMovement.Controller
             }
             return result;
         }
-        private static MovementJson ReadMetaData(string path)
-        {
-            using (var reader = new BinaryReader(File.OpenRead(path), Encoding.UTF8))
-            {
-                string json;
-                json = reader.ReadString();
-                if (json == null)
-                    throw new JsonReaderException($"Meta Data Json error {path}");
-                var result = JsonConvert.DeserializeObject<MovementJson>(json);
-                if (result == null)
-                    throw new JsonReaderException($"Meta Data Empty json {path}");
-                return result;
-            }
-        }
-
         public async Task ReadRecordDataAsync(string path)
         {
+            int recordCount = this._metaData.recordCount;
+            int objectCount = this._metaData.objectNames.Count;
+            var indexes = this._movementModels.Select(model => model.Item2).ToArray();
+            var frames = this._movementData;
+            var origin = new Vector3(Options.Instance.originXoffset, Options.Instance.originYoffset, Options.Instance.originZoffset);
             try
             {
                 await Task.Run(() =>
                 {
-                    ReadRecordData(path);
+                    MovementRecordReader.ReadRecordData(path, recordCount, objectCount, indexes, origin, frames);
                 });
             }
             catch (Exception ex)
@@ -266,43 +257,6 @@ namespace ChroMapper_CameraMovement.Controller
                 Debug.Log(ex.ToString());
             }
         }
-        private void ReadRecordData(string path)
-        {
-            using (var reader = new BinaryReader(File.OpenRead(path), Encoding.UTF8))
-            {
-                reader.ReadString();
-                for (var i = 0; i < this._metaData.recordCount; i++)
-                {
-                    var movementData = new MovementData();
-                    movementData.position = new List<Vector3>();
-                    movementData.rotation = new List<Quaternion>();
-                    movementData.songTime = reader.ReadSingle();
-                    var pos = new Vector3[this._metaData.objectNames.Count];
-                    var rot = new Quaternion[this._metaData.objectNames.Count];
-                    for (int j = 0; j < this._metaData.objectNames.Count; j++)
-                    {
-                        pos[j] = new Vector3(
-                            reader.ReadSingle() + Options.Instance.originXoffset,
-                            reader.ReadSingle() + Options.Instance.originYoffset,
-                            reader.ReadSingle() + Options.Instance.originZoffset
-                        );
-                        rot[j] = new Quaternion(
-                            reader.ReadSingle(),
-                            reader.ReadSingle(),
-                            reader.ReadSingle(),
-                            reader.ReadSingle()
-                        );
-                    }
-                    foreach (var movementModel in this._movementModels)
-                    {
-                        movementData.position.Add(pos[movementModel.Item2]);
-                        movementData.rotation.Add(rot[movementModel.Item2]);
-                    }
-                    this._movementData.Add(movementData);
-                }
-            }
-        }
-
         public async Task<MovementJson> ReadRecordFileAsync(string path)
         {
             MovementJson result;

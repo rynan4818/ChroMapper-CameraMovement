@@ -907,3 +907,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Plugin有効のままShutdownするとentryのcanceled→Deactivateが他2モードを再有効化する既存動作を再現。3モードそれぞれの終了専用guardで抑制。
 - 通常Deactivateは従来どおりpeerを復帰。callback順、状態clearの順、繰返し終了、dispose、永続Orbit座標は既存検査を維持。入力770項目・両Releaseビルド成功。
 - cursor操作は代替境界で記録、実ChroMapper操作と配置なし。
+
+### B19-3: Recorder同期Readerの分離（2026-09-27）
+
+- metadata/binary解析をMovementRecordReaderへ分離。public async入口と失敗時ログ方針は維持し、worker開始前にrecord個数・index配列・origin・結果listを取得する。
+- workerは実行中にOptionsやControllerの新しいlistを読み直さない。要求全体の取消/確定境界は次のB19-4で対応する。
+- 旧Compile一覧追加、両Releaseビルド成功、既存41項目の前後出力一致。実Recorder機器・実モデル描画・配置は未実施。

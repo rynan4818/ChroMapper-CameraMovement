@@ -188,6 +188,7 @@
     <Compile Include="Controller\BookmarkHostAccess.cs" />
     <Compile Include="Controller\BookmarkMoveAction.cs" />
     <Compile Include="Controller\MovementPlayerController.cs" />
+    <Compile Include="Controller\MovementRecordReader.cs" />
     <Compile Include="Controller\OscController.cs" />
     <Compile Include="Controller\PackageExportController.cs" />
     <Compile Include="Controller\PackageExportNaming.cs" />

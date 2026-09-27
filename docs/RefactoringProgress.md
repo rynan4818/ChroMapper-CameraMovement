@@ -993,3 +993,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - UI.Disposeは自身のicon資源とExtensionButton登録だけを解放する。再登録前に旧UIを閉じる。icon streamはusingで閉じる。
 - ShutdownMenusでplugin panelの編集・入力capture・通信を閉じ、専用rootを破棄する。再AddMenuにも同じ終了を適用。入力の再EnableはController終了中に抑え、途中初期化の未設定actionを許容する。Bookmark editor Closeはroot破棄後もsession/previewを解放可能にした。
 - UI資源10、Controller終了21、InputNative777と両Release成功。host menu全体の表示・実操作は未確認。
+
+## B19-18 — Pluginとsceneの接続
+
+- Plugin ownerを1つに限定し、Init/Exit重複と部分失敗を片付ける。sceneLoaded/sceneUnloadedは対で購読・解除し、所有scene handleに限定して閉じる。無関係なadditive sceneは維持する。
+- EnterEditorは旧runtimeを閉じて専用rootを作成し、menu生成失敗でもrootを破棄する。古いPluginのExitは新ownerへ触れない。
+- 14項目と両Release成功。SceneManagerの実購読・Unity生成破棄を検査し、PatchAll/shader/UI生成は制御境界。実ChroMapper scene遷移は未確認。

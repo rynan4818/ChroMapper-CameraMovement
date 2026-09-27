@@ -52,3 +52,15 @@ InputNativeは98項目、BookmarkNativeは29項目、CommandCheckNativeは30,989
 Releaseビルドは警告0・エラー0、InputNativeは106項目、CommandCheckNativeは30,991項目を通過しました。
 行の展開・折りたたみ、行の重なり、スクロール位置維持、継承されたポップアップの除去、ブックマークのキー表示と配置を検証しています。
 通常表示と詳細表示の4画像も確認しました。実アプリでの表示・操作は未確認です。
+
+## AssetBundle寿命の検証（B19-10）
+
+AssetBundleLifetimeChecksは制御callbackだけでなく、実際のPrefab Bundleを読み込みます。通常転送、途中取消、asset欠損、受取側例外、受取先なしの14項目が対象です。描画資産の互換性や実Avatarの確認は含みません。
+
+1. 検査用の空Unity 2021.3.16f1 projectを別に用意し、AssetBundleFixture.cs.txtをそのAssets/Editor/AssetBundleFixture.csへコピーします。
+2. Unityを `-batchmode -quit -nographics -projectPath <fixtureProject> -executeMethod AssetBundleFixture.Build -cameraAssetBundleOutput <blockOutput>/fixtures-compatible` で実行します。生成物は検査専用directoryへ置きます。
+3. 通常の隔離Unity 2021.3.45f2 projectで `-cameraTest InputNative -cameraDeferredType AssetBundleLifetimeChecks -cameraOutput <blockOutput>/<phase>` を指定します。testは `<blockOutput>/fixtures-compatible/ownedmodels` を使用します。
+
+この環境では2021.3.45f2で生成した同種Bundleを同EditorでFile/Memory両経路から読むと互換性エラーになりました。version文字列を除外して再生成しても同じ結果でした。原因は未確定です。2021.3.16f1で生成したfixtureは2021.3.45f2で正常に読めることを検査の先頭でも確認します。この差は製品の読込不具合とは区別します。
+
+B19-10のログは `artifacts/refactoring/B19-10-20260927/` の `fixtures`、`fixtures-stripped`、`fixtures-compatible`、`native-reproduce`、`after` にあります。初期2回の失敗はfixture前提の不成立、native-reproduceは実際の途中取消によるBundle残留です。Player向けInputSystemをEditorで使う既知ログは引き続き別記します。

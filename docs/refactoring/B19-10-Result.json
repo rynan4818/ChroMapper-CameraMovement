@@ -1,0 +1,31 @@
+{
+  "Block": "B19-10",
+  "Date": "2026-09-27T10:01:37.3413744+09:00",
+  "BaselineCommit": "5e98ccdabfe898674fb0a3b567bbe323d817f05a",
+  "Builds": "legacy Release (LangVersion=latest), SDK Release, InputNative: PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "OBSERVE fixture assets: assets/cameramovementbundlefixture/_customavatar.prefab,assets/cameramovementbundlefixture/_customsaber.prefab\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nOBSERVE native yield: UnityEngine.AssetBundleCreateRequest; async=True\r\nOBSERVE native ready: True\r\nOBSERVE native yield: ; async=False\r\nPASS asset bundle lifetime checks=14",
+      "BeforePhase": null,
+      "AfterPhase": "after"
+    },
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS asset model checks=37",
+      "BeforePhase": null,
+      "AfterPhase": "model-regression"
+    }
+  ],
+  "AddedChecks": 14,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B19-10-20260927",
+  "ValidationBoundary": [
+    "14 checks load real owned prefab bundle built by Unity2021.3.16f1 and consumed by 2021.3.45f2; no real Avatar render or devices.",
+    "Same-version 2021.3.45f2 fixture was rejected even by plain Editor File/Memory loads; cause unresolved and separate from product bug.",
+    "Player InputSystem Editor update logs persist; expected missing-asset and callback-failure logs are intentional.",
+    "No deployment or subagents."
+  ]
+}

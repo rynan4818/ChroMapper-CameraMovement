@@ -74,38 +74,7 @@ namespace ChroMapper_CameraMovement.Util
         }
         public static IEnumerator AssetLoadCoroutine(string assetFile, string name, int setLayer, Action<bool, GameObject> result)
         {
-            var request = AssetBundle.LoadFromFileAsync(assetFile);
-            yield return request;
-            if (request.isDone && request.assetBundle)
-            {
-                var assetBundleRequest = request.assetBundle.LoadAssetWithSubAssetsAsync<GameObject>(name);
-                yield return assetBundleRequest;
-                request.assetBundle.Unload(false);
-                if (assetBundleRequest.isDone && assetBundleRequest.asset != null)
-                {
-                    try
-                    {
-                        var model = (GameObject)UnityEngine.Object.Instantiate(assetBundleRequest.asset);
-                        AllSetLayer(model, setLayer);
-                        result?.Invoke(true, model);
-                    }
-                    catch
-                    {
-                        Debug.LogError("Asset model Instantiate ERR!");
-                        result?.Invoke(false, null);
-                    }
-                }
-                else
-                {
-                    Debug.LogError("Asset Load2 ERR!");
-                    result?.Invoke(false, null);
-                }
-            }
-            else
-            {
-                Debug.LogError("Asset Load1 ERR!");
-                result?.Invoke(false, null);
-            }
+            return new AssetModelLoadOperation(assetFile, name, setLayer, result).Run();
         }
     }
 }

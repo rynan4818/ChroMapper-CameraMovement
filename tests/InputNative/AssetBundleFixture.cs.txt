@@ -1,0 +1,37 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+// Copy into an isolated Unity 2021.3 project's Assets/Editor; never use a song project.
+public static class AssetBundleFixture
+{
+    public static void Build()
+    {
+        var args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, "-cameraAssetBundleOutput");
+        if (index < 0) throw new ArgumentException("Missing -cameraAssetBundleOutput");
+        string output = args[index + 1];
+        Directory.CreateDirectory("Assets/CameraMovementBundleFixture");
+        Directory.CreateDirectory(output);
+        var paths = new string[2];
+        int n = 0;
+        foreach (string name in new[] { "_CustomAvatar", "_CustomSaber" })
+        {
+            var model = new GameObject(name);
+            var bone = new GameObject("OwnedBone");
+            bone.transform.SetParent(model.transform, false);
+            paths[n++] = "Assets/CameraMovementBundleFixture/" + name + ".prefab";
+            PrefabUtility.SaveAsPrefabAsset(model, paths[n - 1]);
+            UnityEngine.Object.DestroyImmediate(model);
+        }
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        var manifest = BuildPipeline.BuildAssetBundles(output, new[] { new AssetBundleBuild {
+            assetBundleName = "ownedmodels", assetNames = paths
+        } }, BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.StandaloneWindows64);
+        if (manifest == null || !File.Exists(Path.Combine(output, "ownedmodels")))
+            throw new Exception("Owned model bundle build failed");
+        File.WriteAllText(Path.Combine(output, "fixture-ready.txt"), "Owned prefab bundle, Unity " + Application.unityVersion);
+    }
+}

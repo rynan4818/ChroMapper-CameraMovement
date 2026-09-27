@@ -948,3 +948,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - VRMの例外時にbusyとcache pathが残る既存不具合を再現。成功してmodelが存在するときだけpathを確定し、finallyは自分の要求だけを終了する。
 - Recorderはmodel待機から要求IDで管理し、重複・取消・option/path変更を検査。旧失敗は新busyへ影響させず、取消は取得したhelperへ送る。partial setupのclock未生成を許容。
 - 呼出側19項目、既存Avatar/Saber37・終了15項目・両Releaseビルド成功。実VRM/Recorder機器・モデル描画は未確認。配置なし。
+
+### B19-10: native AssetBundleとmodel転送（2026-09-27）
+
+- 独立したAssetModelLoadOperationがnative完了までBundleを所有。Coroutine取消は受取を止め、後続native完了でBundleを解放。callback例外・受取先なし・生成失敗では未転送modelも破棄し、callbackを二重に呼ばない。
+- 最初のfixtureは2021.3.45f2 Editor単体でもFile/Memory互換性エラー。version除外でも同じ。既設2021.3.16f1の別隔離projectで生成したfixtureを45f2で正常に開けることを確認して検証継続。原因は未確定で製品バグとは区別。
+- native-reproduceで実際の取消後Bundle残留を再現。修正後は実Prefab14項目、上位37項目、両Releaseビルド成功。再現手順をInputNative READMEへ追加。Userの実Avatar/Shader描画やDLL配置は行っていない。

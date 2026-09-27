@@ -1,0 +1,30 @@
+{
+  "Block": "B18-8",
+  "Date": "2026-09-27T09:14:46.2042769+09:00",
+  "BaselineCommit": "ac9b5adbf889aaaf75017898a1269b007aa26acf",
+  "Builds": "B18-7 legacy/SDK Release passed; this block changes only tests/docs. Related test builds PASS, 0 warnings/errors",
+  "Tests": [
+    {
+      "Name": "InputNative",
+      "Before": null,
+      "After": "PASS package export checks=85",
+      "BeforePhase": null,
+      "AfterPhase": "package"
+    },
+    {
+      "Name": "CommandCheckNative",
+      "Before": null,
+      "After": "EXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: avatar\r\nEXPECTED Options field conversion error: avatarHeadHight\r\nEXPECTED Options field conversion error: bookmarkWidth\r\nPASS Options persistence characterization (public facade, isolated path)\r\nOBSERVE mini resources: ready=True; image=True/True/True; size=656x369; depth=32; AA=1; aspect=1.777778\r\nPASS command/native checks=31398",
+      "BeforePhase": null,
+      "AfterPhase": "command"
+    }
+  ],
+  "AddedChecks": 9,
+  "CoreSHA256": "FE99D8B7311719292EC6F103AC52FED346AD32119F20DE9A3A551096FD4CA5E1",
+  "ValidationDirectory": "artifacts/refactoring/B18-8-20260927",
+  "ValidationBoundary": [
+    "BeatSaver JSON parsing and empty ID path tested without network; real HTTP, native dialogs and song scene remain user runtime checks.",
+    "No DLL deployment or subagents.",
+    "Deferred Unity harness assertions pass; InputSystem Editor update warnings remain for B20."
+  ]
+}

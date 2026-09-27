@@ -119,6 +119,15 @@ internal static class PackageExportChecks
             }
         }
         finally{CultureInfo.CurrentCulture=culture;}
+        var parseHash=typeof(Export).GetMethod("ExtractHashFromBeatSaverJson",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+        foreach(var pair in new Dictionary<string,string>{{"{}",""},{"{\"versions\":[]}",""},{"{\"versions\":[{}, {\"hash\":\" H1 \"}, {\"hash\":\"H2\"}]}"," H1 "},{"{",""},{"{\"versions\":[5, {\"hash\":\"h2\"}]}","h2"}})
+            Check((string)parseHash.Invoke(null,new object[]{pair.Key})==pair.Value,"BeatSaver response parse");
+        Check(PackageExportNaming.ExtractHexId("AB12 (Song)")=="ab12","leading folder map ID");
+        Check(PackageExportNaming.ExtractHexId("Song [ 1A2B ]")=="1a2b","fallback folder map ID");
+        Check(PackageExportNaming.NormalizeMapId(" AB12 ")=="ab12","map ID normalization");
+        int hashWrites=0,hashStatuses=0,hashErrors=0;
+        var fetch=controller.FetchHashCoroutine(" ",_=>hashWrites++,_=>hashStatuses++,_=>hashErrors++);
+        Check(!fetch.MoveNext()&&hashWrites==0&&hashStatuses==0&&hashErrors==1,"empty map ID avoids network request");
         Console.WriteLine("PASS package export checks="+count);yield break;
     }
 }

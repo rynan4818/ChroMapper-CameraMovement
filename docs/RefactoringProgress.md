@@ -889,3 +889,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - ReloadDefaults成功時にsourcePathを保存し、BuildFormDataは一度だけ取得してScriptPath/SourceDirectory/OriginalFileNameを組み立て。sourceTextは表示専用とし、文字列のprefixを剥がして実pathを復元しない。
 - 実UIの7項目を追加。旧コードでlabelを書き換えるとpathが変わることを観測、修正後は選択path維持。編集field/形式preview/ダイアログ取消時のwrite0/元file不変/Closeを確認。Input全体767項目、前後console一致、両Release成功。
 - 最初のtest buildはFileBrowser参照不足で失敗し、実ホストの参照を追加後before-reference/afterで成功。ネイティブダイアログはspyで置換、実表示/外部書込なし。
+
+### B18-8: Package解析境界と節目記録（2026-09-27）
+
+- BeatSaver応答5種類、ID3種類、空IDで通信せず終了する1項目を追加。Package85項目・Command31398項目成功。通常UI767項目はB18-7で成功。
+- B18の命名・metadata plan・出力writer・UIの責務を開発案内に反映。実HTTP、実ファイルdialog、実ChroMapper操作は未確認。配置なし。
+- 次はB19。終了時の入力lease、遅延model読込、生成資源とscene所有権を小ブロック単位で検査する。Unity deferred harnessのEditor update警告はB20で検討。

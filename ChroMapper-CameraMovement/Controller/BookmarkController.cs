@@ -227,7 +227,9 @@ namespace ChroMapper_CameraMovement.Controller
         }
         public void OnDestroy()
         {
-            bookmarkManager.BookmarksUpdated -= BookMarkChangeUpdate;
+            if (bookmarkManager != null)
+                bookmarkManager.BookmarksUpdated -= BookMarkChangeUpdate;
+            bookmarkManager = null;
         }
     }
 }

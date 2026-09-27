@@ -66,11 +66,36 @@ internal static class ControllerShutdownChecks
             controller.ShutdownPluginRuntimeState(true);
             Check(CameraMovementController.previewAction == null, "repeated final shutdown remains safe");
             typeof(CameraMovementController).GetMethod("OnDestroy", Flags).Invoke(controller, null);
-            Check(stops >= 5, "OnDestroy accepts missing OSC and partial resources");
+            Check(stops == 3, "OnDestroy and repeated disposal do not rerun shared shutdown");
             CameraMovementController.defaultCamera.Deactivate();
             CameraMovementController.plusCamera.Deactivate();
             CameraMovementController.orbitCamera.Deactivate();
             Check(true, "deactivate accepts peers with disposed actions");
+            var first = root.AddComponent<CameraMovementController>();
+            Check(first.BeginRuntime() && first.CanUseRuntime, "first scene claims runtime");
+            var firstAction = new InputAction("owned first scene", InputActionType.Button);
+            firstAction.Enable(); CameraMovementController.previewAction = firstAction;
+            first._bookmarkController = new BookmarkController();
+            var next = root.AddComponent<CameraMovementController>();
+            Check(next.BeginRuntime() && !first.CanUseRuntime && next.CanUseRuntime &&
+                CameraMovementController.previewAction == null, "next scene disposes old actions before taking ownership");
+            var nextAction = new InputAction("owned next scene", InputActionType.Button);
+            nextAction.Enable(); CameraMovementController.previewAction = nextAction;
+            int before = stops;
+            typeof(CameraMovementController).GetMethod("OnDestroy", Flags).Invoke(first, null);
+            first.Reload();
+            typeof(CameraMovementController).GetMethod("Update", Flags).Invoke(first, null);
+            Check(stops == before && nextAction.enabled && ReferenceEquals(CameraMovementController.previewAction, nextAction),
+                "old destroy reload and update cannot touch new scene actions");
+            Check(!first.BeginRuntime(), "disposed scene cannot reclaim runtime");
+            next.ShutdownPluginRuntimeState(false);
+            Check(next.CanUseRuntime && ReferenceEquals(CameraMovementController.previewAction, nextAction) && !nextAction.enabled,
+                "temporary disable retains runtime ownership and reusable action");
+            next.ShutdownPluginRuntimeState(true);
+            Check(!next.CanUseRuntime && CameraMovementController.previewAction == null, "final shutdown releases next scene");
+            var again = root.AddComponent<CameraMovementController>();
+            Check(again.BeginRuntime() && again.CanUseRuntime, "runtime can be claimed after repeated scene disposal");
+            again.ShutdownPluginRuntimeState(true);
             Console.WriteLine("PASS controller shutdown checks=" + count);
         }
         finally

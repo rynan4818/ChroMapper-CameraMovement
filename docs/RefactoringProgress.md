@@ -925,3 +925,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Start前のShutdownがSubCameraRectActionのnull参照で止まる条件を再現。rect操作・OSC未生成・peer action破棄済みを許容し、main camera破棄済みでもpreview設定/FOVの復元を継続。
 - 専用8項目、既存Input770項目・Command31398項目・両Releaseビルド成功。専用検査ではcursor/ScriptMapper終了はspy、その他の自動検査との証拠範囲を区別する。
 - 共有staticのscene所有権、生成resourceの破棄、遅延callbackは引続きB19対象。実機操作と配置なし。
+
+### B19-6: runtime所有権と最終終了（2026-09-27）
+
+- BeginRuntimeで旧ownerを終了してからstatic状態の使用権を移す。終了済みControllerのUpdate/Reload/OnDestroyを無効にし、0.5秒のStart待機後にも所有権を検査する。
+- 最終ShutdownにRecorder取消・OSC切断・Bookmark解除・audio/SwapSides解除を集約。audioは実際に購読したinstanceを保持。通常Disableでは再利用可能な入力と所有権を残す。
+- 旧sceneの遅い終了、新sceneの入力維持、繰返し終了、再入場を含む15項目・両Releaseビルド成功。実scene切替、model callback、生成resource終了は別の確認範囲。

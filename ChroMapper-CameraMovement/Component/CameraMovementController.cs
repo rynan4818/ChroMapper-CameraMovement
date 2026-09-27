@@ -68,6 +68,21 @@ namespace ChroMapper_CameraMovement.Component
         public static InputAction input1000upAction;
         public static InputAction input1000downAction;
 
+        private static CameraMovementController runtimeOwner;
+        private bool runtimeDisposed;
+        private AudioTimeSyncController subscribedAudio;
+        internal bool CanUseRuntime => !runtimeDisposed &&
+            (ReferenceEquals(runtimeOwner, null) || ReferenceEquals(runtimeOwner, this));
+
+        internal bool BeginRuntime()
+        {
+            if (runtimeDisposed) return false;
+            if (runtimeOwner != null && !ReferenceEquals(runtimeOwner, this))
+                runtimeOwner.ShutdownPluginRuntimeState(true);
+            runtimeOwner = this;
+            return true;
+        }
+
         public bool _reload = false;
         public float beforeSeconds;
         public Vector3 beforePositon = Vector3.zero;
@@ -199,6 +214,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void Reload()
         {
+            if (!CanUseRuntime) return;
             ScriptMapperController.Instance.NotifyChanged();
             UI.KeyDisableCheck();
             RequestModelLoads();
@@ -692,6 +708,7 @@ namespace ChroMapper_CameraMovement.Component
 
         public void ShutdownPluginRuntimeState(bool disposeActions)
         {
+            if (!CanUseRuntime) return;
             vrmAvatarController?.CancelPendingLoad();
             UI._inputSettingsMenu?.Shutdown();
             if (disposeActions) BookmarkShortcuts.Dispose(); else BookmarkShortcuts.Suspend();
@@ -743,6 +760,17 @@ namespace ChroMapper_CameraMovement.Component
             orbitCamera?.DisposeInputActions();
             plusCamera?.DisposeInputActions();
             defaultCamera?.DisposeInputActions();
+            movementPlayerController?.CancelPendingLoad();
+            oscController?.Disconnect();
+            _bookmarkController?.OnDestroy();
+            _bookmarkController = null;
+            SpectrogramSideSwapper_SwapSidesPatch.OnSwapSides -= WaveFormOffset;
+            if (subscribedAudio != null)
+                subscribedAudio.PlayToggle -= OnPlayToggle;
+            subscribedAudio = null;
+            runtimeDisposed = true;
+            if (ReferenceEquals(runtimeOwner, this))
+                runtimeOwner = null;
         }
 
         private static void DisableInputAction(InputAction action)
@@ -836,6 +864,7 @@ namespace ChroMapper_CameraMovement.Component
 
         private IEnumerator Start()
         {
+            if (!BeginRuntime()) yield break;
             _cameraMovement = new CameraMovement();
             atsc = FindObjectOfType<AudioTimeSyncController>();
             autoSave = FindObjectOfType<AutoSaveController>();
@@ -987,6 +1016,7 @@ namespace ChroMapper_CameraMovement.Component
 
             InitializePluginInputActions();
             yield return new WaitForSeconds(0.5f); //待機しないとエラーになる物用
+            if (!CanUseRuntime) yield break;
 
             //待機後でないとカスタムイベントオブジェクトが見つからないので、ここに置く。
             try
@@ -1014,7 +1044,8 @@ namespace ChroMapper_CameraMovement.Component
             _bookmarkController.atsc = atsc;
             _bookmarkController.Start();
             SpectrogramSideSwapper_SwapSidesPatch.OnSwapSides += WaveFormOffset;
-            atsc.PlayToggle += OnPlayToggle;
+            subscribedAudio = atsc;
+            subscribedAudio.PlayToggle += OnPlayToggle;
             orbitCamera.targetObject = avatarHead;
             multiDisplayController = cm_MapEditorCamera.gameObject.AddComponent<MultiDisplayController>();
             if (MultiDisplayController.activeWindow > 1)
@@ -1091,6 +1122,7 @@ namespace ChroMapper_CameraMovement.Component
 
         private void Update()
         {
+            if (!CanUseRuntime) return;
             UI._inputSettingsMenu?.Tick();
             ScriptMapperController.Instance.Tick();
             UI._bookmarkMenuUI?.CommandEditor?.Tick();
@@ -1180,15 +1212,7 @@ namespace ChroMapper_CameraMovement.Component
 
         private void OnDestroy()
         {
-            vrmAvatarController?.CancelPendingLoad();
-            oscController?.Disconnect();
-            _bookmarkController?.OnDestroy();
-            SpectrogramSideSwapper_SwapSidesPatch.OnSwapSides -= WaveFormOffset;
-            if (atsc != null)
-                atsc.PlayToggle -= OnPlayToggle;
             ShutdownPluginRuntimeState(true);
-            if (VRMAvatarController.loadActive)
-                Debug.LogWarning("VRM Avatar Load Active!");
         }
 
     }

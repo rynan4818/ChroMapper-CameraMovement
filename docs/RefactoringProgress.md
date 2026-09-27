@@ -2,7 +2,9 @@
 
 作業ブランチ: `refactor/cameramovement-incremental`
 
-[計画](RefactoringPlan.md) / [対象一覧](RefactoringCoverage.csv)
+[計画](RefactoringPlan.md) / [対象一覧](RefactoringCoverage.csv) / [最終確認と残件](RefactoringReview.md)
+
+2026-09-27更新: B00～B20の実装・自動検証を完了。実機確認は未完了。現在の再現手順は[検証案内](../tests/README.md)、作業状態は[再開メモ](RefactoringResume.md)を参照。以下は時系列の履歴であり、過去の未修正・予定・言語指定の記述を現在の状態と取り違えない。
 
 2026-09-26に計画と、各小ブロックの検証後にローカルコミットする運用の承認を受けた。各ブロックのコミットを復帰先とし、未確認の変更を後続ブロックへ重ねない。復旧が必要になった場合も、未コミット作業を保全し、対象コミットと操作を説明する。
 
@@ -1050,3 +1052,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - PackageNativeは指定した結合DLLから全1,040型をロードし、19項目成功。Plugin.Initや実ChroMapperは起動していない。旧DLL1,104公開/継承向け署名は欠落0、現在1,106。CecilのModuleを含む型数は1,041。
 - CheckPackageで旧/SDKの署名・参照一致、3製品資源/Coreデータ、結合9依存物の型、外部参照/重複なしを照合。metadataをB20-3-Package.jsonへ保存。実ソース85ファイルと旧Compile一覧も一致。
 - tests/READMEへ再現手順・fixture前提・既知Editorログ・実機未確認範囲を記載。最終処置はB20-4の全ファイル対象一覧と開発/再開文書の整合性確認。
+
+## B20-4 — 全ファイルと開発・再開文書の最終照合
+
+- 全329追跡ファイルの処置を決定し、静的確認・自動検証・外部資産の照合を区別。未処理0、製品ソース85件と旧Compile登録一致。古い検査説明/行数/複数証拠参照も補正。
+- RefactoringReviewへ保持した契約・所有境界・実機残件を集約。DevelopmentGuideとResumeをB20後の状態へ更新。文書115相対リンク・証拠JSONを照合。配布READMEだけignore例外にし、DLL出力は引き続き除外。
+- 依存DLL・製品資産・配置先DLLの39件をB00 hashと再照合して不変。Core sourceも変更なし。今回の再開ではサブエージェント/配置/push/merge/reset/実ChroMapper起動は行っていない。
+- 承認されたローカル実装・自動検証は完了。必要な実機結果が揃うまでは計画全体の実機確認込みの完了とはしない。次の作業はユーザー確認結果への対応、または別途承認された機能整備。

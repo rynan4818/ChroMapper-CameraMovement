@@ -568,9 +568,12 @@ CameraMovementがON、Mapping DisableがONで、More Settingsなどの関連パ�
 
 ## 根拠ファイル
 
-- [現在のMapping Disableの判定と除外グループ](D:/PROGRAM/C%23/ScriptMapper/ChroMapper-CameraMovement/ChroMapper-CameraMovement/UserInterface/UI.cs:51)
-- [通常時の停止の適用条件](D:/PROGRAM/C%23/ScriptMapper/ChroMapper-CameraMovement/ChroMapper-CameraMovement/UserInterface/UI.cs:398)
-- [本体入力の元定義](D:/PROGRAM/C%23/ScriptMapper/ChroMapper/Assets/Input/Master.inputactions)
-- [本体のコールバック停止と所有者管理](D:/PROGRAM/C%23/ScriptMapper/ChroMapper/Assets/__Scripts/Input/CMInputCallbackInstaller.cs:95)
-- [本体のKeybinds UI](D:/PROGRAM/C%23/ScriptMapper/ChroMapper/Assets/__Scripts/UI/Options/Keybinds/OptionsInputActionController.cs:89)
-- [CameraMovement入力設定の設計計画書](C:/Users/Ryuichi/.codex/visualizations/2026/09/23/01a0ce09-66e7-7303-83ad-7c2d5a324228/CameraMovement-keybind-design.md)
+- [現在のMapping Disable適用と所有者管理](../ChroMapper-CameraMovement/Input/CoreInputPolicy.cs)
+- [キー・グループ表示と本体既定値](../ChroMapper-CameraMovement/Input/CoreInputBindingInfo.cs)
+- [UIの適用条件](../ChroMapper-CameraMovement/UserInterface/UI.cs)
+- [本体入力の元定義](../../ChroMapper/Assets/Input/Master.inputactions)
+- [本体のコールバック停止と所有者管理](../../ChroMapper/Assets/__Scripts/Input/CMInputCallbackInstaller.cs)
+- [本体のKeybinds UI](../../ChroMapper/Assets/__Scripts/UI/Options/Keybinds/OptionsInputActionController.cs)
+- [現在の設定手順](Keybinds.md)
+
+本体への相対リンクは、ChroMapperソースをこのrepoと同じ親directoryへ置いた開発環境向けです。B20では入力定義・既定停止方針を変更していません。

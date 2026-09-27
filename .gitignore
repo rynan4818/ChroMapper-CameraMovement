@@ -397,6 +397,11 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 
+# Keep the tracked package README available inside the ignored build directory.
+!ChroMapper-CameraMovement/ReleasesArchives/Release/
+ChroMapper-CameraMovement/ReleasesArchives/Release/*
+!ChroMapper-CameraMovement/ReleasesArchives/Release/README.txt
+
 #ChroMapper-CameraMovement
 ChroMapper-CameraMovement-*.zip
 ChroMapper-CameraMovement*.dll

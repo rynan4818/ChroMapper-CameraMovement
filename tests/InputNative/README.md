@@ -42,7 +42,7 @@ InputNativeは98項目、BookmarkNativeは29項目、CommandCheckNativeは30,989
 新しいパネルの描画画像を確認し、検証中のUI例外検査も通過しています。
 
 本体のPlayer向けInputSystem.dllをUnity Editorに読み込んでいるため、Play Modeへの移行時に「Unrecognized InputUpdateType: Editor」のログが出ました。
-これは隔離環境の開始時のログで、Play Mode内の入力・コールバック・UI検証は上記のとおり完了しています。
+このPlayer版DLLとEditorの組合せでは、移行時だけでなくframe更新中にも同種ログが出ます。Play Mode内の入力・コールバック・UI検証のassert成功とは区別してください。
 実行用ChroMapperへの配置と実アプリ操作は、この検証に含めていません。
 
 ## 2026-09-24のUI表記調整
@@ -64,3 +64,5 @@ AssetBundleLifetimeChecksは制御callbackだけでなく、実際のPrefab Bund
 この環境では2021.3.45f2で生成した同種Bundleを同EditorでFile/Memory両経路から読むと互換性エラーになりました。version文字列を除外して再生成しても同じ結果でした。原因は未確定です。2021.3.16f1で生成したfixtureは2021.3.45f2で正常に読めることを検査の先頭でも確認します。この差は製品の読込不具合とは区別します。
 
 B19-10のログは `artifacts/refactoring/B19-10-20260927/` の `fixtures`、`fixtures-stripped`、`fixtures-compatible`、`native-reproduce`、`after` にあります。初期2回の失敗はfixture前提の不成立、native-reproduceは実際の途中取消によるBundle残留です。Player向けInputSystemをEditorで使う既知ログは引き続き別記します。
+
+全系統・追加deferred検査と結合DLLの再現手順は [検証案内](../README.md) を参照してください。

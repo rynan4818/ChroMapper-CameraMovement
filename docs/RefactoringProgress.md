@@ -1043,3 +1043,10 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 既存UniVRM/CameraPlus/Lolighter/VMC/OscJackとCoreのライセンス本文、THIRD-PARTY-NOTICESを同梱。元import commitやアイコンの原本が不明な点は明記し、由来が完全に確定したとは扱わない。
 - 共通MSBuild targetで旧・SDK両経路の文書を揃え、C#標準のREADME・ILRepack表記・Shader生成後のロード検査手順を更新。旧配置を伴うtargetは実行せず、文書targetだけ隔離出力へ実行した。
 - 両ビルド、SDK未配置ZIPの10ファイルと全内容hash、両経路の文書一致を確認。B00から8 DLL・3埋込資産・配置先DLLのhashは不変。結合DLLのロード検査はB20-3へ。
+
+## B20-3 — 再現可能な最終検査と結合DLL
+
+- tools/RunRefactoringChecks.ps1で主要5系統・追加21系統・PackageNativeを直列実行。全27系統成功。両Releaseは言語指定上書きなし・配置無効、6検査projectも警告/エラー0。Core hashは基準と一致。
+- PackageNativeは指定した結合DLLから全1,040型をロードし、19項目成功。Plugin.Initや実ChroMapperは起動していない。旧DLL1,104公開/継承向け署名は欠落0、現在1,106。CecilのModuleを含む型数は1,041。
+- CheckPackageで旧/SDKの署名・参照一致、3製品資源/Coreデータ、結合9依存物の型、外部参照/重複なしを照合。metadataをB20-3-Package.jsonへ保存。実ソース85ファイルと旧Compile一覧も一致。
+- tests/READMEへ再現手順・fixture前提・既知Editorログ・実機未確認範囲を記載。最終処置はB20-4の全ファイル対象一覧と開発/再開文書の整合性確認。

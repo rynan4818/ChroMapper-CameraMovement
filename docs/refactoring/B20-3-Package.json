@@ -1,0 +1,42 @@
+{
+  "Assembly": "ChroMapper-CameraMovement, Version=1.14.1.4, Culture=neutral, PublicKeyToken=null",
+  "PackageSHA256": "8581047F143F91DF50D4586EFAFC49382DA8BD99671658BBB7578402AB1B0BE2",
+  "BaselinePublicSignatures": 1104,
+  "PublicSignatures": 1106,
+  "MissingPublicSignatures": 0,
+  "LegacySdkReferencesEqual": true,
+  "ProductResources": [
+    {
+      "Name": "ChroMapper_CameraMovement.Resources.commandpreview.shaders",
+      "SHA256": "503EA1D4FD98C7C1B705E8F587BBB8984BF80F62D47C86616DD959B76FE0AAE7"
+    },
+    {
+      "Name": "ChroMapper_CameraMovement.Resources.Icon.png",
+      "SHA256": "7787520BCA87B0B8B6A9B71F2F120A648628710FD92CF3F0CAE318D07190C72C"
+    },
+    {
+      "Name": "ChroMapper_CameraMovement.Resources.vrmavatar.shaders",
+      "SHA256": "178E6AD3F72561F6C41C528504C657BAF8F4BAECD6E1DD0DC27023A542E3FC79"
+    }
+  ],
+  "MergedResourceNames": [
+    "ChroMapper_CameraMovement.Resources.commandpreview.shaders",
+    "ChroMapper_CameraMovement.Resources.Icon.png",
+    "ChroMapper_CameraMovement.Resources.vrmavatar.shaders",
+    "ScriptMapper.Core.Resources.shake_data.json",
+    "ILRepack.List"
+  ],
+  "MergedDependencies": [
+    "ScriptMapper.Core",
+    "FastSpringBone",
+    "MToon",
+    "UniGLTF",
+    "UniHumanoid",
+    "VRM",
+    "VRMShaders.GLTF.IO.Runtime",
+    "VRMShaders.GLTF.UniUnlit.Runtime",
+    "VRMShaders.VRM.IO.Runtime"
+  ],
+  "MergedTypes": 1041,
+  "Boundary": "Metadata signatures, type presence and bytes only; run PackageNative separately for native loader verification."
+}

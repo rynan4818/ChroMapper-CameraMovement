@@ -112,8 +112,8 @@ namespace ChroMapper_CameraMovement.Component
 
             if (!shuttingDown && Options.Instance.cameraMovementEnable)
             {
-                CameraMovementController.orbitCamera?.orbitActiveAction.Enable();
-                CameraMovementController.plusCamera?.plusActiveAction.Enable();
+                CameraMovementController.orbitCamera?.orbitActiveAction?.Enable();
+                CameraMovementController.plusCamera?.plusActiveAction?.Enable();
             }
 
             if (wasActive || Cursor.lockState == CursorLockMode.Locked)

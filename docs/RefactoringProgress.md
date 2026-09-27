@@ -919,3 +919,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - SetMovementDataAsyncはpath/scale/pattern/originを要求開始時に取得し、metadata・mapping・framesを要求ローカルに保持。有効な要求と生存modelを確認してから公開fieldへ確定。
 - CancelPendingLoadはbusy・再生・cacheを解除。旧処理のfinallyが新要求のbusyを消さず、旧binary結果も新listへ書かない。missing fileでは以前のrecordingを再生せず、破棄済みboneはUpdateでskip。
 - 完了順・設定変更・path変更・cancel/retry・target破棄・reader例外・同一file再開の16項目を追加。既存binary41項目を含む57項目・両Releaseビルド成功。scene側の取消接続は後続B19で実施。
+
+### B19-5: 部分初期化と破棄済み参照の終了（2026-09-27）
+
+- Start前のShutdownがSubCameraRectActionのnull参照で止まる条件を再現。rect操作・OSC未生成・peer action破棄済みを許容し、main camera破棄済みでもpreview設定/FOVの復元を継続。
+- 専用8項目、既存Input770項目・Command31398項目・両Releaseビルド成功。専用検査ではcursor/ScriptMapper終了はspy、その他の自動検査との証拠範囲を区別する。
+- 共有staticのscene所有権、生成resourceの破棄、遅延callbackは引続きB19対象。実機操作と配置なし。

@@ -603,8 +603,11 @@ namespace ChroMapper_CameraMovement.Component
             Options.Instance.subCamera = previewEve.SubCameraVisible;
             Options.Instance.bookmarkEdit = previewEve.BookmarkEditorVisible;
             Options.Instance.cameraControl = previewEve.CameraControlVisible;
-            cm_MapEditorCamera.transform.position = previewEve.MainCameraPosition;
-            cm_MapEditorCamera.transform.rotation = previewEve.MainCameraRotation;
+            if (cm_MapEditorCamera != null)
+            {
+                cm_MapEditorCamera.transform.position = previewEve.MainCameraPosition;
+                cm_MapEditorCamera.transform.rotation = previewEve.MainCameraRotation;
+            }
             Settings.Instance.CameraFOV = previewEve.MainCameraFov;
             if (reload)
                 Reload();
@@ -673,18 +676,18 @@ namespace ChroMapper_CameraMovement.Component
 
         public void SubCameraRectEnable (bool posEnable)
         {
-            subCameraRectAction.Enable();
+            subCameraRectAction?.Enable();
             subCameraRectPos = posEnable;
         }
 
         public void SubCameraRectDisable()
         {
-            subCameraRectAction.Disable();
+            subCameraRectAction?.Disable();
         }
 
         public bool SubCameraRectEnableGet()
         {
-            return subCameraRectAction.enabled;
+            return subCameraRectAction?.enabled == true;
         }
 
         public void ShutdownPluginRuntimeState(bool disposeActions)
@@ -1178,7 +1181,7 @@ namespace ChroMapper_CameraMovement.Component
         private void OnDestroy()
         {
             vrmAvatarController?.CancelPendingLoad();
-            oscController.Disconnect();
+            oscController?.Disconnect();
             _bookmarkController?.OnDestroy();
             SpectrogramSideSwapper_SwapSidesPatch.OnSwapSides -= WaveFormOffset;
             if (atsc != null)

@@ -21,7 +21,7 @@
 
 ブックマーク操作パネルの基準を、ユーザー指定のキーバインド機能追加前76cb7b3へ修正しました。キー一覧を取り除き、高さ84から55へ復元。既存27箇所の配置・寸法・文字設定が一致します。キーバインドとBefore/Afterは維持し、他UIの製品ソース変更はありません。
 更新した検査は修正前に寸法不一致を検出し、修正後はCommand 31,399 / Input 777 / Bookmark 73 / UI lifetime 10 / PackageNative 19項目が成功。[検証結果](refactoring/B21-1-Result.json)参照。
-修正版packageは `artifacts/refactoring/B21-1-20260927/package.zip`。配置結果は同directoryのdeployment.jsonを参照し、実機確認はユーザーが行います。
+修正版packageは `artifacts/refactoring/B21-1-20260927/package.zip`。7fcbf6fのDLLを配置・SHA256照合後、2026-09-27にユーザーから「問題有りません」と報告され、ブックマーク操作パネル復元の実機確認は完了しました。配置記録は同directoryのdeployment.jsonです。他領域の個別確認結果はこの報告から推定しません。
 
 ## B20終了時の自動検証
 

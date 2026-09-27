@@ -1068,3 +1068,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - 更新した寸法検査は修正前DLLで失敗。修正後はCommandCheckNative 31,399、InputNative 777、BookmarkNative 73、UI lifetime 10、結合DLL loader 19項目（1,040型）に成功。旧/SDK Releaseと関連テストbuildは警告0・エラー0。
 - package公開署名1,106、B00の1,104署名欠落0。3製品資源とCore埋込データを照合。Core DLL hashはB00と一致。詳細は[B21-1-Result.json](refactoring/B21-1-Result.json)、ログ・修正版packageはartifacts/refactoring/B21-1-20260927/。
 - DLL配置は2026-09-27のユーザー指示で許可済み。ブロックの検証・コミット後に停止確認とバックアップ・SHA256照合を行い、配置結果は同成果物directoryのdeployment.jsonへ記録する。ChroMapperの起動・操作と修正版の実機確認はユーザー担当。
+
+### B21-1のユーザー実機確認
+
+- 2026-09-27、7fcbf6fの修正版DLLを配置後、ユーザーから「問題有りません。現状で一旦コミットして下さい」と報告・依頼。ブックマーク操作パネル復元について問題なしとして記録する。
+- 配置先のSHA256は290C1B40BCDBFF4E32A5D76CF2D2B1FB90CBE3FCBAAD5256A4C2F892BA1ED4B5で、検証・配置記録と再一致。コードは7fcbf6fのまま、今回は確認結果と引き継ぎ文書だけを更新。
+- 残りの実機項目をすべて試験した報告とは扱わず、確認済み範囲をブックマークUI復元に限定する。実装変更がないためビルド・自動検査の再実行は不要。

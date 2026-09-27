@@ -1,55 +1,28 @@
-■ChroMapper-CameraMovement　インストール方法
+ChroMapper-CameraMovement
 
-・ChroMapperのインストールフォルダにあるPluginsフォルダに ChroMapper-CameraMovement.dll をコピーします。
+インストール
+ChroMapperを終了してから、Plugins/ChroMapper-CameraMovement.dllを
+ChroMapperのPluginsフォルダーへコピーしてください。
+設定ファイルや譜面ファイルはこのZIPに含みません。
 
-・Script Mapper(https://github.com/hibit-at/Scriptmapper)をダウンロードして、ChroMapperのインストールフォルダ(ChroMapper.exeがあるフォルダ)にscriptmapper.exeをコピーします。
+ScriptMapperはC#版が標準です。ScriptMapper.CoreはDLLに含まれるため、
+通常の利用にscriptmapper.exeは不要です。
+従来のPython版を選ぶ場合のみ、別途scriptmapper.exeを用意してください。
+操作・設定:
+https://github.com/rynan4818/ChroMapper-CameraMovement
+https://github.com/rynan4818/ChroMapper-CameraMovement/blob/main/docs/ScriptMapper統合.md
 
-■ChroMapper-CameraMovementのライセンスについて
+同梱物
+- Plugins/ChroMapper-CameraMovement.dll
+- README.txt
+- LICENSE（本体のMIT License）
+- THIRD-PARTY-NOTICES.md
+- licenses/（取り込み元のライセンス本文）
 
-MITライセンスで配布します。著作権表記・詳細は以下の通りです。
-https://github.com/rynan4818/ChroMapper-CameraMovement/blob/main/LICENSE
+結合DLLにはScriptMapper.CoreとUniVRM由来の8 DLLをILRepackで含めています。
+UniVRMの元版は既存記録でUniVRM-0.96.2_b978.unitypackageです。
+vrmavatar.shaders、commandpreview.shaders、Icon.pngは埋込資源です。
+依存物の由来・著作権・確認できていない来歴はTHIRD-PARTY-NOTICES.mdを参照してください。
 
-■使用ライブラリ等の著作権、ライセンスについて
-
-○ChroMapper-CameraMovement.dllには UniVRM (https://github.com/vrm-c/UniVRM) の
-  UniVRM-0.96.2_b978.unitypackage でビルドした以下のDLLファイルをILMergeによって内包しています。
-
-        FastSpringBone.dll
-        MToon.dll
-        UniGLTF.dll
-        UniHumanoid.dll
-        VRM.dll
-        VRMShaders.GLTF.IO.Runtime.dll
-        VRMShaders.GLTF.UniUnlit.Runtime.dll
-        VRMShaders.VRM.IO.Runtime.dll
-        
-  また、以下のシェーダーをアセットバンドルで vrmavatar.shaders にまとめ、DLLに埋め込んでいます。
-  Assets\VRMShaders\GLTF\UniUnlit\Resources\UniGLTF\UniUnlit.shader
-  Assets\VRMShaders\VRM\MToon\MToon\Resources\Shaders\MToon.shader
-  Assets\VRMShaders\GLTF\IO\Resources\UniGLTF\NormalMapExporter.shader
-  Assets\VRMShaders\GLTF\IO\Resources\UniGLTF\StandardMapExporter.shader
-  Assets\VRMShaders\GLTF\IO\Resources\UniGLTF\StandardMapImporter.shader
-
-  ※ChroMapperはURP（Universal Render Pipeline）を使用していますが、現時点ではMToonはURPに対応していなため
-    UniVRM内でUniUnlitに変換されて表示しています。
-
-UniVRMの著作権表記・ライセンスは以下の通りです。
-https://github.com/vrm-c/UniVRM/blob/master/LICENSE.txt
-
-○アイコン素材について
-
-ICONIONで作成しました。
-http://iconion.com/ja/
-
-○ソースコードの参考、コピー
-
-カメラスクリプトの処理は、すのーさんのCameraPlusを流用しています、著作権表記・ライセンスは以下の通りです。
-https://github.com/Snow1226/CameraPlus/blob/master/LICENSE
-
-UIの参考としてLolighterを流用しています、著作権表記・ライセンスは以下の通りです。
-ChroMapper-Lolighter: Copyright (c) 2021 Kival Evan
-https://github.com/KivalEvan/ChroMapper-Lolighter/blob/main/LICENSE
-
-BlendShapeの参考としてVirtualMotionCaptureを流用しています、著作権表記・ライセンスは以下の通りです。
-VirtualMotionCapture: Copyright (c) 2018 sh-akira
-https://github.com/sh-akira/VirtualMotionCapture/blob/master/LICENSE
+このリファクタリング版の実ChroMapperでの操作・モデル描画・複数画面・
+他プラグインとの共存確認は別途必要です。自動検査の成功だけで実機確認済みとは扱いません。

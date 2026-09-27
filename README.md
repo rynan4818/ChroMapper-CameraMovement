@@ -14,7 +14,7 @@ BeatSaberでカメラワークを作成するための、[ChroMapper](https://gi
 
     ※ChroMapperのインストールフォルダはドライブ名から保存フォルダまで半角英数字だけの場所にしないと、プラグインの読み込みでエラーが出る場合があります。デスクトップ等は止めて、C:\TOOL\ChroMapper 等を作成してインストールして下さい。
 
-3. [Script Mapper](https://github.com/hibit-at/Scriptmapper)をダウンロードして、ChroMapperのインストールフォルダ(ChroMapper.exeがあるフォルダ)に`scriptmapper.exe`をコピーします。
+3. 標準のC#版ScriptMapperはDLLに含まれています。従来のPython版を選ぶ場合のみ、[Script Mapper](https://github.com/hibit-at/Scriptmapper)をダウンロードし、ChroMapper.exeと同じフォルダへ`scriptmapper.exe`を置いてください。
 
 # アバターについて
 [カスタムアバター](https://modelsaber.com/Avatars/) および VRM の3Dアバターを読み込んで表示できます。
@@ -397,7 +397,7 @@ ChroMapperのブックマークはMMA2と同じ"B"キーですが、下のタイ
 # 開発者情報
 
 機能を追加・修正するときは [開発時のソース案内](docs/DevelopmentGuide.md) を参照してください。機能別の編集先、保存仕様の境界、関連する検査と段階的リファクタリングの記録をまとめています。
-このプロジェクトをビルドするには、ChroMapperのインストールパスを指定する ChroMapper-CameraMovement\ChroMapper-CameraMovement.csproj.user ファイルを作成する必要があります。
+Visual Studioの旧csprojでビルドする場合は、ChroMapperのインストールパスを指定する ChroMapper-CameraMovement\ChroMapper-CameraMovement.csproj.user ファイルを作成する必要があります。
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -409,8 +409,10 @@ ChroMapperのブックマークはMMA2と同じ"B"キーですが、下のタイ
 ```
 ## 添付ライブラリについて
 
+結合DLLに含むコード・資産の来歴とライセンス本文は [Third-party notices](THIRD-PARTY-NOTICES.md) にまとめています。
+
 ### UniVRM
-ChroMapper-CameraMovement.dllには[UniVRM](https://github.com/vrm-c/UniVRM) の `UniVRM-0.96.2_b978.unitypackage`でビルドしたDLLファイルをILMergeによって内包しています。
+ChroMapper-CameraMovement.dllには[UniVRM](https://github.com/vrm-c/UniVRM) の `UniVRM-0.96.2_b978.unitypackage`でビルドしたDLLファイルをILRepackによって内包しています。
 - FastSpringBone.dll
 - MToon.dll
 - UniGLTF.dll
@@ -437,7 +439,7 @@ UniVRMの著作権表記・ライセンスは以下の通りです。
 - https://fonts.google.com/icons?selected=Material+Icons:monochrome_photos:
 
 ## プラグイン製作の参考
-`CameraPlus`フォルダのファイルは、すのーさんの[CameraPlus](https://github.com/Snow1226/CameraPlus)のソースコードをコピー・修正して使用しています。カメラ移動部分の処理は全く同じです。
+`CameraPlus`フォルダのファイルは、すのーさんの[CameraPlus](https://github.com/Snow1226/CameraPlus)のソースコードをコピー・修正して使用しています。ChroMapperへの適用と保守のために改修しています。
 
 CameraPlusの著作権表記・ライセンスは以下の通りです。
 - https://github.com/Snow1226/CameraPlus/blob/master/LICENSE

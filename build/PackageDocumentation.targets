@@ -1,0 +1,14 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <PackageRootDocument Include="$(MSBuildThisFileDirectory)../LICENSE" />
+    <PackageRootDocument Include="$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md" />
+    <PackageRootDocument Include="$(MSBuildThisFileDirectory)../ChroMapper-CameraMovement/ReleasesArchives/Release/README.txt" />
+    <PackageLicense Include="$(MSBuildThisFileDirectory)../licenses/*.txt" />
+  </ItemGroup>
+  <Target Name="CopyPackageDocumentation">
+    <Error Condition="'$(PackageDocumentationDirectory)' == ''" Text="PackageDocumentationDirectory is required." />
+    <MakeDir Directories="$(PackageDocumentationDirectory);$(PackageDocumentationDirectory)/licenses" />
+    <Copy SourceFiles="@(PackageRootDocument)" DestinationFolder="$(PackageDocumentationDirectory)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PackageLicense)" DestinationFolder="$(PackageDocumentationDirectory)/licenses" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

@@ -256,6 +256,11 @@
   </ItemGroup>
   <ItemGroup><ProjectReference Include="..\..\ScriptMapperCSharp\ScriptMapper.Core\ScriptMapper.Core.csproj"><Name>ScriptMapper.Core</Name></ProjectReference></ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Import Project="../build/PackageDocumentation.targets" />
+  <PropertyGroup>
+    <PackageDocumentationDirectory>$(ProjectDir)ReleasesArchives/Release</PackageDocumentationDirectory>
+  </PropertyGroup>
+  <Target Name="CopyLegacyPackageDocumentation" BeforeTargets="PostBuildEvent" DependsOnTargets="CopyPackageDocumentation" Condition="'$(DeployToChroMapper)' == 'true' And '$(Configuration)' == 'Release'" />
   <PropertyGroup>
     <PostBuildEvent Condition="'$(DeployToChroMapper)' == 'true'">if exist "$(TargetName)_org.dll" del "$(TargetName)_org.dll"
 if exist "$(TargetDir)$(TargetName)_org.pdb" del "$(TargetDir)$(TargetName)_org.pdb"

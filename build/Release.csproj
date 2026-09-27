@@ -157,7 +157,11 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
-  <Target Name="Package" DependsOnTargets="Build;MergePlugin" />
+  <Import Project="PackageDocumentation.targets" />
+  <PropertyGroup>
+    <PackageDocumentationDirectory>$(PackageDirectory)</PackageDocumentationDirectory>
+  </PropertyGroup>
+  <Target Name="Package" DependsOnTargets="Build;MergePlugin;CopyPackageDocumentation" />
   <Target Name="DeployPlugin" AfterTargets="Build" DependsOnTargets="MergePlugin" Condition="'$(DeployToChroMapper)' == 'true'">
     <MakeDir Directories="$(ChroMapperDir)/Plugins" />
     <Copy SourceFiles="$(PackageDirectory)/Plugins/ChroMapper-CameraMovement.dll" DestinationFolder="$(ChroMapperDir)/Plugins" />

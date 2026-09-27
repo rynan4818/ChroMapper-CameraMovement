@@ -1037,3 +1037,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - build-package.ps1へ-NoDeployと-PackageDirectoryを追加。新規出力先だけを受け付け、古い成果物の混入を防ぐ。既定のDLLコピーは維持し、-NoDeployは両内部コマンドへfalseを渡す。
 - 旧Release/SDK Release/ILRepackの成功、ZIP内DLL hash一致を確認。配置先DLLは開始時の3615FDE9…DFDのまま。結合DLLのロードとライセンス同梱は後続ブロックで確認する。
 - 旧MSBuild Rebuild後のSDK incremental buildでは、旧compilerが作ったCore DLLを再利用し基準hashが変わることを検出。packageの最初のSDK buildをRebuildにして、SDKで生成した基準Core hashへ揃えた。最初の成果物とログは比較用に保存し、確定検査はpackage-rebuiltを使用。
+
+## B20-2 — 配布物・資産・ライセンス
+
+- 既存UniVRM/CameraPlus/Lolighter/VMC/OscJackとCoreのライセンス本文、THIRD-PARTY-NOTICESを同梱。元import commitやアイコンの原本が不明な点は明記し、由来が完全に確定したとは扱わない。
+- 共通MSBuild targetで旧・SDK両経路の文書を揃え、C#標準のREADME・ILRepack表記・Shader生成後のロード検査手順を更新。旧配置を伴うtargetは実行せず、文書targetだけ隔離出力へ実行した。
+- 両ビルド、SDK未配置ZIPの10ファイルと全内容hash、両経路の文書一致を確認。B00から8 DLL・3埋込資産・配置先DLLのhashは不変。結合DLLのロード検査はB20-3へ。

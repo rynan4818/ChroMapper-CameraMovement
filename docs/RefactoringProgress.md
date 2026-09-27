@@ -1024,3 +1024,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - Avatar・Recorder・OSC・Window・Package・所有資源を含む追加21系統もすべて成功。件数はB19-22-Result.jsonへ記録。各検査は隔離Unityを直列起動し、実ChroMapperを操作していない。
 - ホストPlayer版InputSystemのEditor update-typeエラー、およびB19-10のfixture AssetBundle生成版の制約は既知の検証環境制約として残す。assert成功と実機表示・無警告ログは同義ではない。
 - 後続は最終点検で見つかったVRM未読込時のSpring Bone設定保護とB20。DLL未配置。
+
+## B19-23 — VRM未読込時の設定操作
+
+- More Settingsからモデル未読込時にもSpringBoneEnableを呼べる。実メソッドの隔離検査でNullReferenceExceptionを再現したため、Unityの破棄済み判定を含むavatar/rootの保護を追加。
+- 設定値は従来どおりOptionsへ保持し、次回読込で適用する。既存モデルのSpring Bone ON/OFFも維持。4項目追加してVRM30項目成功、両Releaseは警告・エラー0。
+- B19-22の全26系統と本ブロックの関連検査によりB19のローカル自動検証を完了。実機のシーン再入場・モデル描画・入力共存等はユーザー確認待ち。次はB20。

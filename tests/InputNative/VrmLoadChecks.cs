@@ -125,6 +125,23 @@ internal static class VrmLoadChecks
                 "disposal rejects late VRM result");
             yield return null;
             Check(finalLate == null, "late VRM destroyed after disposal");
+            harmony.Unpatch(typeof(VRMAvatarController).GetMethod("SpringBoneEnable"), HarmonyPatchType.Prefix, harmony.Id);
+            VRMAvatarController.avatar = null;
+            VRMAvatarController.SpringBoneEnable();
+            Check(VRMAvatarController.avatar == null, "Spring Bone option before model load");
+            var springModel = Model();
+            VRMAvatarController.avatar = springModel;
+            var spring = springModel.gameObject.AddComponent<VRM.VRMSpringBone>();
+            Options.Instance.vrmSpringBone = false;
+            VRMAvatarController.SpringBoneEnable();
+            Check(!spring.enabled, "Spring Bone option disables loaded bones");
+            Options.Instance.vrmSpringBone = true;
+            VRMAvatarController.SpringBoneEnable();
+            Check(spring.enabled, "Spring Bone option enables loaded bones");
+            Object.Destroy(springModel.gameObject);
+            yield return null;
+            VRMAvatarController.SpringBoneEnable();
+            Check(VRMAvatarController.avatar == null, "Spring Bone option after model destruction");
             Console.WriteLine("PASS VRM load checks="+count);
         }
         finally

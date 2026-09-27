@@ -195,6 +195,8 @@ namespace ChroMapper_CameraMovement.Controller
         }
         public static void SpringBoneEnable()
         {
+            if (avatar == null || avatar.Root == null)
+                return;
             foreach (var springBone in avatar.Root.GetComponentsInChildren<VRMSpringBone>())
                 springBone.enabled = Options.Instance.vrmSpringBone;
         }

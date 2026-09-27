@@ -77,6 +77,7 @@ namespace ChroMapper_CameraMovement.Controller
         private long revision, runningRevision;
         private string context, lastFingerprint;
         private bool dirty, manual, subscribed, appliedPreview;
+        private object manualRequest;
         public bool HasCurrentPreview => appliedPreview && Options.Instance.cameraMovementEnable && Options.Instance.scriptMapperCSharp && Options.Instance.scriptMapperAutoPreview &&
             context==CameraMovementController.MapGet()+"|"+Options.Instance.scriptMapperCSharp && ReferenceEquals(editorContext,ScriptMapperInput.EditorContext);
         private object editorContext;
@@ -115,7 +116,7 @@ namespace ChroMapper_CameraMovement.Controller
         private void ObserveInput(ScriptMapperInput input) { readPaths=input.ReadPaths;watchPaths=readPaths; }
         public void Shutdown()
         {
-            ClearError();ClearWarnings();appliedPreview=false;revision++;dirty=false;deferred=null;cts?.Cancel();context=null;lastFingerprint=null;manual=false;
+            ClearError();ClearWarnings();appliedPreview=false;revision++;dirty=false;deferred=null;cts?.Cancel();context=null;lastFingerprint=null;manual=false;manualRequest=null;_scriptMapperCoroutine=null;
             if(running!=null)running.ContinueWith(t=>{var ignored=t.Exception;},TaskContinuationOptions.OnlyOnFaulted);
             DisposeProcess(_scriptMapperProcess);_scriptMapperProcess=null;
             inputWatcher?.Dispose();inputWatcher=null;editorContext=null;observedEditorSignature=null;readPaths=null;watchPaths=null;externalChangePending=false;
@@ -241,12 +242,22 @@ namespace ChroMapper_CameraMovement.Controller
         {
             if(manual)return;
             Tick();QueueGeneration();dirty=false;manual=true;
-            _scriptMapperCoroutine=CoroutineStarter.Instance.StartCoroutine(SaveAndRun());
+            var request = manualRequest = new object();
+            try
+            {
+                var coroutine = CoroutineStarter.Instance.StartCoroutine(SaveAndRun(request, revision, context));
+                if (ReferenceEquals(manualRequest, request)) _scriptMapperCoroutine = coroutine;
+            }
+            catch
+            {
+                if (ReferenceEquals(manualRequest, request)) { manualRequest = null; manual = false; _scriptMapperCoroutine = null; }
+                throw;
+            }
         }
-        private IEnumerator SaveAndRun()
+        private IEnumerator SaveAndRun(object owner, long request, string key)
         {
-            long request=revision;string key=context;
             try {
+                if (!ReferenceEquals(manualRequest, owner) || request != revision || key != context) yield break;
                 float deadline=Time.realtimeSinceStartup+45;
                 while(CameraMovementController.autoSave.IsSaving){if(request!=revision||key!=context||Time.realtimeSinceStartup>deadline)yield break;yield return null;}
                 Status="Saving beatmap...";try {CameraMovementController.autoSave.Save();}catch(Exception e){ReportError(e,"Beatmap Save Failed");yield break;}yield return null;
@@ -259,9 +270,9 @@ namespace ChroMapper_CameraMovement.Controller
                 ScriptMapperInput input;
                 try {input=ScriptMapperInput.Capture();if(!input.MatchesSavedMap())throw new IOException("The saved beatmap differs from the editor. Save and try again.");}
                 catch(Exception e){ReportError(e,"Save Verification Failed");yield break;}
-                if(Options.Instance.scriptMapperCSharp) {StartJob(input,true);while(running!=null)yield return null;}
+                if(Options.Instance.scriptMapperCSharp) {StartJob(input,true);while(running!=null) {if(!ReferenceEquals(manualRequest,owner))yield break;yield return null;}}
                 else yield return RunPython(input,request,key);
-            } finally {manual=false;_scriptMapperCoroutine=null;}
+            } finally {if(ReferenceEquals(manualRequest,owner)){manualRequest=null;manual=false;_scriptMapperCoroutine=null;}}
         }
         private IEnumerator RunPython(ScriptMapperInput input,long request,string key)
         {
@@ -285,7 +296,7 @@ namespace ChroMapper_CameraMovement.Controller
                     var log=Path.Combine(input.Directory,Options.Instance.scriptMapperLog);LastLog=File.Exists(log)?File.ReadAllText(log):"Log file not found.";
                     Status="Python Output Saved";ScriptMapperFinished?.Invoke();
                 }catch(Exception e){Status=e.Message;LastLog=e.ToString();}
-            }finally{DisposeProcess(process);_scriptMapperProcess=null;}
+            }finally{DisposeProcess(process);if(ReferenceEquals(_scriptMapperProcess,process))_scriptMapperProcess=null;}
         }
         private void SaveLog(string text)
         {

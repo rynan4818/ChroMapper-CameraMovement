@@ -1005,3 +1005,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - SceneResourceScopeに値単位の所有を追加。元値と最後に書いた値を保持し、終了時に一致する項目だけを戻す。外部が同じ値を書いたケースは判別できないという比較方式の限界を残す。
 - grid offset/orderと登録辞書、Spectrogram側、主cameraの対象layer bit、PlayersPlace Y、scroll反転、Bookmark widthを復元。座標の他軸・他layer・後から変更された値は維持。CameraMovementによるAvatar layer切替も同じ窓口へ。
 - native host状態16、Command31398、Bookmark73、Input777と両Release成功。実scene表示は未確認。
+
+## B19-20 — ScriptMapper手動実行の再入場
+
+- SaveAndRunのowner token/revision/contextを開始要求時に捕捉し、終了処理も同じownerに限定。Shutdownは手動handleを解除し、旧C#待機coroutineも次のframeで退出できる。旧Python finallyは新しいprocess fieldを消さない。
+- 開始前と保存待ち中の旧iteratorが新しい手動要求へ干渉しない9項目を追加し、Runtime134項目と両Release成功。
+- 既存の「生成workerは同時に1つ」の契約は維持。停止中のworkerは取消・fault観測し、次のTickで回収するまで1件保持する。host stubと専用Python childによる検査であり、実アプリの生成操作は未確認。

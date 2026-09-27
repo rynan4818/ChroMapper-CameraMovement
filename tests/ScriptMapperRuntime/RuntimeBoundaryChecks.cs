@@ -31,6 +31,8 @@ internal static class RuntimeBoundaryChecks
             CommitMismatch(check, root, false);
             CommitMismatch(check, root, true);
             ShutdownReentry(check, root);
+            ManualReentry(check, root, false);
+            ManualReentry(check, root, true);
             StaleFault(check, root);
             PreviewDoesNotWrite(check, root);
         }
@@ -133,6 +135,29 @@ internal static class RuntimeBoundaryChecks
             BeatmapActionContainer.Change(); BeatmapActionContainer.Undo(); BeatmapActionContainer.Redo();
             Check(check, test.Revision == revision && test.Captures == 2 && test.Freezes == 2 && !test.Controller._scriptMapperAlive,
                 "Shutdown removes action subscriptions so later host notifications cannot queue work");
+        }
+    }
+
+    private static void ManualReentry(Action<bool, string> check, string root, bool started)
+    {
+        using (var test = new RuntimeCase(root, "manual-reentry-" + started))
+        {
+            CameraMovementController.autoSave.IsSaving = true;
+            test.Controller.ScriptMapperRun();
+            var old = CoroutineStarter.Instance.Active;
+            if (started) Check(check, old.MoveNext(), "old manual operation waits for host save");
+            test.Controller.Shutdown();
+            test.Controller.ScriptMapperRun();
+            var current = test.Controller._scriptMapperCoroutine;
+            Check(check, current != null && test.Controller._scriptMapperAlive, "new manual operation owns its gate");
+            Check(check, !old.MoveNext() && ReferenceEquals(current, test.Controller._scriptMapperCoroutine) &&
+                test.Controller._scriptMapperAlive, "old coroutine completion preserves the new manual gate and handle");
+            ((IDisposable)old).Dispose();
+            Check(check, test.Events.Count == 0 && test.FilesUnchanged(), "obsolete manual operation cannot save the host or write outputs");
+            CameraMovementController.autoSave.IsSaving = false;
+            using (var operation = test.Save()) operation.Finish();
+            Check(check, test.Finished == 1 && test.Movement.Applied == 1 && !test.Controller._scriptMapperAlive,
+                "new manual operation alone saves and publishes");
         }
     }
 

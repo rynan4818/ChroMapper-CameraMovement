@@ -913,3 +913,9 @@ CommandCheckSessionChecksを追加し、変更前後ともCommandCheckNative **3
 - metadata/binary解析をMovementRecordReaderへ分離。public async入口と失敗時ログ方針は維持し、worker開始前にrecord個数・index配列・origin・結果listを取得する。
 - workerは実行中にOptionsやControllerの新しいlistを読み直さない。要求全体の取消/確定境界は次のB19-4で対応する。
 - 旧Compile一覧追加、両Releaseビルド成功、既存41項目の前後出力一致。実Recorder機器・実モデル描画・配置は未実施。
+
+### B19-4: Recorder要求の取消と確定（2026-09-27）
+
+- SetMovementDataAsyncはpath/scale/pattern/originを要求開始時に取得し、metadata・mapping・framesを要求ローカルに保持。有効な要求と生存modelを確認してから公開fieldへ確定。
+- CancelPendingLoadはbusy・再生・cacheを解除。旧処理のfinallyが新要求のbusyを消さず、旧binary結果も新listへ書かない。missing fileでは以前のrecordingを再生せず、破棄済みboneはUpdateでskip。
+- 完了順・設定変更・path変更・cancel/retry・target破棄・reader例外・同一file再開の16項目を追加。既存binary41項目を含む57項目・両Releaseビルド成功。scene側の取消接続は後続B19で実施。

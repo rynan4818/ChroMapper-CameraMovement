@@ -78,6 +78,7 @@ namespace ChroMapper_CameraMovement.Controller
             for (int i = 0; i < this._movementModels.Count; i++)
             {
                 var modle = this._movementModels[i].Item1;
+                if (modle == null) continue;
                 var StartPos = this._movementData[this.eventID].position[i];
                 var EndPos = this._movementData[this.eventID + 1].position[i];
                 var pos = UnityUtility.LerpVector3(StartPos, EndPos, movePerc);
@@ -123,64 +124,104 @@ namespace ChroMapper_CameraMovement.Controller
             this.eventID = 0;
         }
 
-        public async Task SetMovementDataAsync(GameObject avatarModel, GameObject saberModel)
+        private object pendingLoad;
+
+        internal void CancelPendingLoad()
         {
-            if (this._initActive || avatarModel == null && saberModel == null || !File.Exists(CameraMovementController.movementPlayerOptions.movementFileName))
+            pendingLoad = null;
+            _initActive = false;
+            _init = false;
+            _loadMovementFileName = null;
+        }
+
+        public Task SetMovementDataAsync(GameObject avatarModel, GameObject saberModel)
+        {
+            return SetMovementDataAsync(avatarModel, saberModel, ReadMetaDataAsync, ReadRecordFramesAsync);
+        }
+
+        internal async Task SetMovementDataAsync(GameObject avatarModel, GameObject saberModel,
+            Func<string, Task<MovementJson>> readMetadata,
+            Func<string, MovementJson, int[], Vector3, List<MovementData>, Task> readFrames)
+        {
+            if (_initActive)
                 return;
-            if (this._loadMovementFileName == CameraMovementController.movementPlayerOptions.movementFileName && avatarModel == this._loadAvatarModel && saberModel == this._loadSaberModel)
+            string path = CameraMovementController.movementPlayerOptions.movementFileName;
+            if (avatarModel == null && saberModel == null || !File.Exists(path))
             {
-                this.nextSongTime = 0;
-                this.eventID = 0;
-                if (avatarModel != null) avatarModel.transform.localScale = this._avatarScale;
-                if (saberModel != null) saberModel.transform.localScale = this._saberScale;
+                CancelPendingLoad();
                 return;
             }
-            this._loadAvatarModel = avatarModel;
-            this._loadSaberModel = saberModel;
-            this._loadMovementFileName = null;
-            this._init = false;
-            this._initActive = true;
+            if (_init && _loadMovementFileName == path && avatarModel == _loadAvatarModel && saberModel == _loadSaberModel)
+            {
+                MovementPositionReset();
+                if (avatarModel != null) avatarModel.transform.localScale = _avatarScale;
+                if (saberModel != null) saberModel.transform.localScale = _saberScale;
+                return;
+            }
+            var request = new object();
+            pendingLoad = request;
+            _loadMovementFileName = null;
+            _init = false;
+            _initActive = true;
+            float cameraScale = Options.Instance.avatarCameraScale;
+            var avatarScale = Vector3.one * Options.Instance.avatarScale * cameraScale;
+            var saberScale = Vector3.one * cameraScale;
+            var origin = new Vector3(Options.Instance.originXoffset, Options.Instance.originYoffset, Options.Instance.originZoffset);
+            string deletePattern = Options.Instance.deletePattan;
+            bool Current() => ReferenceEquals(pendingLoad, request) &&
+                CameraMovementController.movementPlayerOptions.movementFileName == path &&
+                (ReferenceEquals(avatarModel, null) || avatarModel != null) &&
+                (ReferenceEquals(saberModel, null) || saberModel != null);
             try
             {
-                this._avatarScale = new Vector3(Options.Instance.avatarScale, Options.Instance.avatarScale, Options.Instance.avatarScale) * Options.Instance.avatarCameraScale;
-                this._saberScale = Vector3.one * Options.Instance.avatarCameraScale;
-                this._metaData = await this.ReadMetaDataAsync(CameraMovementController.movementPlayerOptions.movementFileName);
-                if (this._metaData == null || this._metaData.recordCount < 2 || this._metaData.objectNames == null || this._metaData.Settings == null)
+                var metadata = await readMetadata(path);
+                if (!Current())
+                    return;
+                if (metadata == null || metadata.recordCount < 2 || metadata.objectNames == null || metadata.Settings == null)
                 {
                     Debug.Log("Load Movment Data Error");
                     return;
                 }
-                this._movementData = new List<MovementData>();
-                this._movementModels = new List<(Transform, int)>();
-                var deletePattan = new Regex(Options.Instance.deletePattan, RegexOptions.Compiled | RegexOptions.CultureInvariant);
+                var frames = new List<MovementData>();
+                var models = new List<(Transform, int)>();
+                var deletePattan = new Regex(deletePattern, RegexOptions.Compiled | RegexOptions.CultureInvariant);
                 if (avatarModel != null)
-                    MapModelTransforms(avatarModel, "Avatar", deletePattan, ref this._avatarScale);
+                    MapModelTransforms(avatarModel, "Avatar", deletePattan, ref avatarScale, metadata, models, cameraScale);
                 if (saberModel != null)
-                    MapModelTransforms(saberModel, "Saber", deletePattan, ref this._saberScale);
-                await this.ReadRecordDataAsync(CameraMovementController.movementPlayerOptions.movementFileName);
-                if (this._movementData.Count != this._metaData.recordCount)
+                    MapModelTransforms(saberModel, "Saber", deletePattan, ref saberScale, metadata, models, cameraScale);
+                await readFrames(path, metadata, models.Select(model => model.Item2).ToArray(), origin, frames);
+                if (!Current() || frames.Count != metadata.recordCount || models.Any(model => model.Item1 == null))
                     return;
-                Debug.Log($"{this._metaData.recordCount}");
-                Debug.Log($"{this._movementData.Count}");
-                this.nextSongTime = 0;
-                this.eventID = 0;
-                this._init = true;
-                this._loadMovementFileName = CameraMovementController.movementPlayerOptions.movementFileName;
-                if (avatarModel != null) avatarModel.transform.localScale = this._avatarScale;
-                if (saberModel != null) saberModel.transform.localScale = this._saberScale;
+                _metaData = metadata;
+                _movementData = frames;
+                _movementModels = models;
+                _avatarScale = avatarScale;
+                _saberScale = saberScale;
+                _loadAvatarModel = avatarModel;
+                _loadSaberModel = saberModel;
+                MovementPositionReset();
+                _init = true;
+                _loadMovementFileName = path;
+                if (avatarModel != null) avatarModel.transform.localScale = avatarScale;
+                if (saberModel != null) saberModel.transform.localScale = saberScale;
             }
             finally
             {
-                this._initActive = false;
+                if (ReferenceEquals(pendingLoad, request))
+                {
+                    pendingLoad = null;
+                    _initActive = false;
+                }
             }
         }
 
-        private void MapModelTransforms(GameObject model, string modelType, Regex deletePattan, ref Vector3 scale)
+        private static void MapModelTransforms(GameObject model, string modelType, Regex deletePattan, ref Vector3 scale,
+            MovementJson metadata, List<(Transform, int)> models, float cameraScale)
         {
             Debug.Log("Load Movment Data:" + modelType);
             var topObjectPattans = new List<Regex>();
             var rescalePattans = new List<Regex>();
-            foreach (var setting in this._metaData.Settings)
+            foreach (var setting in metadata.Settings)
             {
                 if (setting.type == modelType)
                 {
@@ -195,14 +236,14 @@ namespace ChroMapper_CameraMovement.Controller
             for (var i = 1; i < modelTree.Length; i++)
             {
                 var name = modelTree[i].GetFullPathName().Substring(topNameLength);
-                for (var j = 0; j < this._metaData.objectNames.Count; j++)
+                for (var j = 0; j < metadata.objectNames.Count; j++)
                 {
-                    var objectName = this._metaData.objectNames[j];
+                    var objectName = metadata.objectNames[j];
                     foreach (var rescalePattan in rescalePattans)
                     {
                         if (rescalePattan.IsMatch(objectName))
                         {
-                            scale = new Vector3(this._metaData.objectScales[j].x, this._metaData.objectScales[j].y, this._metaData.objectScales[j].z) * Options.Instance.avatarCameraScale;
+                            scale = new Vector3(metadata.objectScales[j].x, metadata.objectScales[j].y, metadata.objectScales[j].z) * cameraScale;
                             break;
                         }
                     }
@@ -211,7 +252,7 @@ namespace ChroMapper_CameraMovement.Controller
                     objectName = deletePattan.Replace(objectName, string.Empty);
                     if (objectName == name)
                     {
-                        this._movementModels.Add((modelTree[i], j));
+                        models.Add((modelTree[i], j));
     #if DEBUG
                         Debug.Log(name);
     #endif
@@ -238,25 +279,27 @@ namespace ChroMapper_CameraMovement.Controller
             }
             return result;
         }
-        public async Task ReadRecordDataAsync(string path)
+        public Task ReadRecordDataAsync(string path)
         {
-            int recordCount = this._metaData.recordCount;
-            int objectCount = this._metaData.objectNames.Count;
-            var indexes = this._movementModels.Select(model => model.Item2).ToArray();
-            var frames = this._movementData;
+            var indexes = _movementModels.Select(model => model.Item2).ToArray();
             var origin = new Vector3(Options.Instance.originXoffset, Options.Instance.originYoffset, Options.Instance.originZoffset);
+            return ReadRecordFramesAsync(path, _metaData, indexes, origin, _movementData);
+        }
+
+        private static async Task ReadRecordFramesAsync(string path, MovementJson metadata, int[] indexes, Vector3 origin, List<MovementData> frames)
+        {
+            int recordCount = metadata.recordCount;
+            int objectCount = metadata.objectNames.Count;
             try
             {
-                await Task.Run(() =>
-                {
-                    MovementRecordReader.ReadRecordData(path, recordCount, objectCount, indexes, origin, frames);
-                });
+                await Task.Run(() => MovementRecordReader.ReadRecordData(path, recordCount, objectCount, indexes, origin, frames));
             }
             catch (Exception ex)
             {
                 Debug.Log(ex.ToString());
             }
         }
+
         public async Task<MovementJson> ReadRecordFileAsync(string path)
         {
             MovementJson result;

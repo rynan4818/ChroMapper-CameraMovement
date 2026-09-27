@@ -114,6 +114,8 @@ internal static class MovementRecordChecks
             Check(regex.IsFaulted&&!regexPlayer._init&&!regexPlayer._initActive,"mapping exception releases busy");
             Options.Instance.deletePattan="";regex=regexPlayer.SetMovementDataAsync(avatar,saber);while(!regex.IsCompleted)yield return null;
             Check(!regex.IsFaulted&&regexPlayer._init&&!regexPlayer._initActive,"mapping exception can retry");
+            var lifetime = MovementLoadLifetimeChecks.Run(Check, avatar, saber, path);
+            while (lifetime.MoveNext()) yield return lifetime.Current;
             Console.WriteLine("PASS movement record checks="+count);
         }
         finally

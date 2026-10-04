@@ -17,6 +17,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         public UITextInput subRectW;
         public UITextInput subRectH;
         public UITextInput avatarScale;
+        internal QuickCommandMenuUI QuickCommandMenu;
 
         public void AnchoredPosSave()
         {
@@ -36,7 +37,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             movementController = Plugin.movement;
             //More Settings Menu
-            _cameraMovementSettingMenu = UI.SetMenu(new GameObject("CameraMovement Setting Menu"), topBarCanvas, AnchoredPosSave, 500, 315, Options.Instance.settingMenuUIAnchoredPosX, Options.Instance.settingMenuUIAnchoredPosY);
+            _cameraMovementSettingMenu = UI.SetMenu(new GameObject("CameraMovement Setting Menu"), topBarCanvas, AnchoredPosSave, 500, 280, Options.Instance.settingMenuUIAnchoredPosX, Options.Instance.settingMenuUIAnchoredPosY);
 
             UI.AddLabel(_cameraMovementSettingMenu.transform, "More Settings", "More Settings", new Vector2(0, -15));
 
@@ -380,14 +381,25 @@ namespace ChroMapper_CameraMovement.UserInterface
             });
             UI.MoveTransform(closeButton.transform, 50, 25, 0, 1, 440, -220);
 
-            var keybinds = UI.AddButton(_cameraMovementSettingMenu.transform, "CameraMovement Keybinds", "CameraMovement Keybinds", () => UI._inputSettingsMenu.Open(false));
-            UI.RemoveTooltips(keybinds.gameObject);
-            UI.MoveTransform(keybinds.transform, 212, 26, 0, 1, 128, -270);
-            var inputRestrictions = UI.AddButton(_cameraMovementSettingMenu.transform, "Mapping Disable Settings", "Mapping Disable Settings", () => UI._inputSettingsMenu.Open(true));
-            UI.RemoveTooltips(inputRestrictions.gameObject);
-            UI.MoveTransform(inputRestrictions.transform, 224, 26, 0, 1, 360, -270);
+            QuickCommandMenu = new QuickCommandMenuUI(topBarCanvas);
             AddScriptMapperMenu(topBarCanvas);
+            AddSettingsButton("ScriptMapper Settings", "ScriptMapper", 76, () =>
+            {
+                UI.HideMenu(_cameraMovementSettingMenu, false);
+                UI.ShowMenu(_scriptMapperMenu);
+                UI.KeyDisableCheck();
+            });
+            AddSettingsButton("CameraMovement Keybinds", "Keybinds", 192, () => UI._inputSettingsMenu.Open(false));
+            AddSettingsButton("Mapping Disable Settings", "Mapping Disable", 308, () => UI._inputSettingsMenu.Open(true));
+            AddSettingsButton("Quick Commands", "Quick Commands", 424, () => QuickCommandMenu.Open());
             _cameraMovementSettingMenu.SetActive(false);
+        }
+
+        private void AddSettingsButton(string name, string caption, float x, UnityEngine.Events.UnityAction click)
+        {
+            var button = UI.AddButton(_cameraMovementSettingMenu.transform, name, caption, 12, click);
+            UI.MoveTransform(button.transform, 108, 26, 0, 1, x, -254);
+            UI.RemoveTooltips(button.gameObject);
         }
     }
 }

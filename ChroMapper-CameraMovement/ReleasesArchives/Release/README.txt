@@ -1,4 +1,12 @@
-ChroMapper-CameraMovement
+ChroMapper-CameraMovement 1.14.1.5
+
+今回の変更
+- ブックマークUIの初期X位置を100に変更。
+- 任意コマンドをドロップダウンへ統合し、stopを先頭・初期選択に設定。
+- ＋を一覧の左側、Moveを下段右端に配置し、現在の内容表示と入力欄を拡張。
+- More SettingsにQuick Commandsを追加し、コマンド一覧の変更・追加・削除に対応。
+- ブックマーク入力用のEaseと、プレビューのDel&Paste・初期全選択を追加。
+- More Settingsのボタン配置と、設定画面にブックマークUIが重なる問題を修正。
 
 インストール
 ChroMapperを終了してから、Plugins/ChroMapper-CameraMovement.dllを

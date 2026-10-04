@@ -38,7 +38,6 @@ namespace ChroMapper_CameraMovement.UserInterface
             var log=UI.AddButton(_scriptMapperMenu.transform,"Diagnostics","Log",()=>{ShowDiagnostics();});UI.MoveTransform(log.transform,70,25,0,1,160,-280,0,0.5f);
             var jump=UI.AddButton(_scriptMapperMenu.transform,"Error Location","Go to Issue",()=>{var grid=ScriptMapperController.Instance.DiagnosticGrid;if(grid.HasValue)ChroMapper_CameraMovement.Component.CameraMovementController.atsc.MoveToJsonTime((float)grid.Value);});UI.MoveTransform(jump.transform,100,25,0,1,240,-280,0,0.5f);
             var close=UI.AddButton(_scriptMapperMenu.transform,"Close","Close",()=>UI.HideMenu(_scriptMapperMenu));UI.MoveTransform(close.transform,80,25,0,1,440,-280,0,0.5f);
-            var open=UI.AddButton(_cameraMovementSettingMenu.transform,"ScriptMapper Settings","ScriptMapper Settings",()=>{UI.HideMenu(_cameraMovementSettingMenu,false);_scriptMapperMenu.SetActive(true);UI.KeyDisableCheck();});UI.MoveTransform(open.transform,180,25,0,1,190,-250);
             _scriptMapperMenu.SetActive(false);
             CreateDiagnostics(canvas);
         }

@@ -103,7 +103,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             categories.AddRange(core ? CoreInputPolicy.Actions().Select(x => x.actionMap.name).Distinct() : ShortcutCatalog.All.Select(x => x.Category).Distinct());
             category.SetOptions(categories); category.Dropdown.SetValueWithoutNotify(0);
             UI.HideMenu(UI._settingMenuUI._cameraMovementSettingMenu, false);
-            Root.SetActive(true); building = false;
+            UI.ShowMenu(Root); building = false;
             observedInput = CMInputCallbackInstaller.InputInstance; observedBindings = BindingFingerprint();
             CoreInputCallbackPatch.WrapExisting();
             BuildRows(); SetMessage(string.IsNullOrEmpty(InputSettings.LoadWarning) ? "Click Apply to save." : InputSettings.LoadWarning);
@@ -114,7 +114,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         {
             if (Root == null) return;
             CancelCapture(); draft = null; UI.HideMenu(Root, false);
-            if (Options.Instance.cameraMovementEnable) UI._settingMenuUI._cameraMovementSettingMenu.SetActive(true);
+            if (Options.Instance.cameraMovementEnable) UI.ShowMenu(UI._settingMenuUI._cameraMovementSettingMenu);
             UI.KeyDisableCheck(); CameraInputBindings.RefreshEnabled();
         }
         private void OnHidden() { CancelCapture(); draft = null; CameraInputBindings.RefreshEnabled(); }

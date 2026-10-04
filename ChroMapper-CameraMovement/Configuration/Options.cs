@@ -1,5 +1,7 @@
 ﻿using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace ChroMapper_CameraMovement.Configuration
@@ -67,7 +69,7 @@ namespace ChroMapper_CameraMovement.Configuration
         public string input10upKeyBinding = "<Keyboard>/f3";
         public string input10downKeyBinding = "<Keyboard>/f4";
         public string input100modifierKeyBinding = "<Keyboard>/shift";
-        public float bookmarkUIAnchoredPosX = 150;
+        public float bookmarkUIAnchoredPosX = 100;
         public float bookmarkUIAnchoredPosY = 40;
         public float cameraControlUIAnchoredPosX = 310;
         public float cameraControlUIAnchoredPosY = 40;
@@ -151,6 +153,15 @@ namespace ChroMapper_CameraMovement.Configuration
         public string nalulunaAvatarsEventFileName = "NalulunaAvatarsEvents.json";
         public string ocsAddress = "127.0.0.1";
         public int ocsPort = 42818;
+
+        // Null means the legacy five slots are still the source. An empty array is intentional.
+        private string[] quickCommands;
+        internal string[] QuickCommands => (quickCommands ?? new[] {
+            quickCommand1, quickCommand2, quickCommand3, quickCommand4, quickCommand5
+        }).Where(value => !string.IsNullOrWhiteSpace(value)).ToArray();
+        internal bool HasQuickCommandList => quickCommands != null;
+        internal void SetQuickCommands(IEnumerable<string> values)
+            => quickCommands = values?.ToArray();
 
         public static Options Instance {
             get {

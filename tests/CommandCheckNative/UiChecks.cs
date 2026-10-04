@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -72,11 +72,58 @@ static class UiChecks
         button.gameObject.SetActive(true); persistent.ButtonPrefab = button;
         var input = Inactive<UITextInput>("Input prefab"); input.Transform = (RectTransform)input.transform;
         input.gameObject.AddComponent<Image>().color = new Color(.15f, .15f, .15f); input.InputField = input.gameObject.AddComponent<TMP_InputField>();
-        var inputText = Inactive<TextMeshProUGUI>("Input text"); inputText.transform.SetParent(input.transform, false);
+        var inputViewport = new GameObject("Input viewport", typeof(RectTransform), typeof(RectMask2D));
+        inputViewport.transform.SetParent(input.transform, false); PreviewRangeUiChecks.Stretch((RectTransform)inputViewport.transform);
+        var inputText = Inactive<TextMeshProUGUI>("Input text"); inputText.transform.SetParent(inputViewport.transform, false);
         inputText.font = font;
         inputText.gameObject.SetActive(true); PreviewRangeUiChecks.Stretch((RectTransform)inputText.transform);
-        input.InputField.textComponent = inputText; input.InputField.textViewport = (RectTransform)inputText.transform;
+        input.InputField.textComponent = inputText; input.InputField.textViewport = (RectTransform)inputViewport.transform;
         input.gameObject.SetActive(true); persistent.TextInputPrefab = input;
+        var dropdown = Inactive<UIDropdown>("Dropdown prefab");
+        dropdown.Transform = (RectTransform)dropdown.transform;
+        dropdown.gameObject.AddComponent<Image>().color = new Color(.25f, .25f, .25f);
+        dropdown.Dropdown = dropdown.gameObject.AddComponent<TMP_Dropdown>();
+        var caption = Inactive<TextMeshProUGUI>("Caption");
+        caption.transform.SetParent(dropdown.transform, false); caption.font = font;
+        caption.fontSize = 14; caption.gameObject.SetActive(true);
+        // Match the host JustDropdown prefab, including its oversized inner padding.
+        dropdown.Transform.sizeDelta = new Vector2(160, 30);
+        var captionRect = (RectTransform)caption.transform;
+        captionRect.anchorMin = Vector2.zero; captionRect.anchorMax = Vector2.one;
+        captionRect.anchoredPosition = new Vector2(-7.5f, -.5f);
+        captionRect.sizeDelta = new Vector2(-35, -13);
+        dropdown.Dropdown.captionText = caption;
+        var arrow = Inactive<TextMeshProUGUI>("Arrow"); arrow.transform.SetParent(dropdown.transform, false);
+        arrow.font = font; arrow.fontSize = 10; arrow.text = "v"; arrow.alignment = TextAlignmentOptions.Center;
+        UI.MoveTransform(arrow.transform, 12, 12, 1, .5f, -15, 0); arrow.gameObject.SetActive(true);
+        var template = Inactive<ScrollRect>("Template"); template.transform.SetParent(dropdown.transform, false);
+        template.gameObject.AddComponent<Image>().color = new Color(.2f, .2f, .2f);
+        var templateRect = (RectTransform)template.transform;
+        templateRect.anchorMin = Vector2.zero; templateRect.anchorMax = new Vector2(1, 0);
+        templateRect.pivot = new Vector2(.5f, 1); templateRect.anchoredPosition = new Vector2(0, 2);
+        templateRect.sizeDelta = new Vector2(0, 150);
+        var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+        viewport.transform.SetParent(template.transform, false); PreviewRangeUiChecks.Stretch((RectTransform)viewport.transform);
+        var content = new GameObject("Content", typeof(RectTransform)); content.transform.SetParent(viewport.transform, false);
+        var contentRect = (RectTransform)content.transform;
+        contentRect.anchorMin = new Vector2(0, 1); contentRect.anchorMax = Vector2.one;
+        contentRect.pivot = new Vector2(.5f, 1); contentRect.sizeDelta = new Vector2(0, 20);
+        var item = Inactive<Toggle>("Item"); item.transform.SetParent(content.transform, false);
+        var itemRect = (RectTransform)item.transform;
+        itemRect.anchorMin = new Vector2(0, .5f); itemRect.anchorMax = new Vector2(1, .5f);
+        itemRect.sizeDelta = new Vector2(0, 20);
+        var itemImage = item.gameObject.AddComponent<Image>(); itemImage.color = new Color(.3f, .3f, .3f);
+        item.targetGraphic = itemImage;
+        var itemText = Inactive<TextMeshProUGUI>("Item Label"); itemText.transform.SetParent(item.transform, false);
+        itemText.font = font; itemText.fontSize = 16; itemText.alignment = TextAlignmentOptions.Left;
+        itemText.enableAutoSizing = true; itemText.fontSizeMin = 10; itemText.fontSizeMax = 16;
+        var itemTextRect = (RectTransform)itemText.transform;
+        itemTextRect.anchorMin = Vector2.zero; itemTextRect.anchorMax = Vector2.one;
+        itemTextRect.anchoredPosition = new Vector2(5, -.5f); itemTextRect.sizeDelta = new Vector2(-30, -3);
+        itemText.gameObject.SetActive(true); item.gameObject.SetActive(true);
+        template.viewport = (RectTransform)viewport.transform; template.content = contentRect; template.horizontal = false;
+        dropdown.Dropdown.template = templateRect; dropdown.Dropdown.itemText = itemText;
+        dropdown.gameObject.SetActive(true); persistent.DropdownPrefab = dropdown;
         var toggle = new GameObject("Strobe Generator", typeof(RectTransform), typeof(Image), typeof(Toggle));
         var canvas = new GameObject("Test canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
         // Match the host canvas; a default world-space test canvas can appear in the mini camera.
@@ -101,21 +148,9 @@ static class UiChecks
         check(root != null && !root.activeSelf, "UI constructor left screen open");
         var lower = new[] {"Check", "New", "Change", "Delete", "Move"}.Select(name => menu._cameraMovementBookmarkMenu.transform.Find(name).GetComponent<UIButton>()).ToArray();
         check(string.Join("/", lower.Select(b => b.Text.text)) == "Check/New/Change/Del/Move", "button captions");
-        for (int i = 1; i < lower.Length; i++) {
-            var left = (RectTransform)lower[i - 1].transform; var right = (RectTransform)lower[i].transform;
-            check(left.anchoredPosition.x + left.sizeDelta.x / 2 <= right.anchoredPosition.x - right.sizeDelta.x / 2, "buttons overlap: " + lower[i].name);
-        }
-        // The bookmark bar uses the compact layout from before the keybind feature (76cb7b3).
-        var bookmarkRect = (RectTransform)menu._cameraMovementBookmarkMenu.transform;
-        check(bookmarkRect.sizeDelta == new Vector2(750, 55), "bookmark panel retains its pre-keybind size");
-        check(menu._cameraMovementBookmarkMenu.transform.Find("Shortcut keys") == null,
-            "bookmark panel does not add a shortcut legend");
+        CompactBookmarkUiChecks.Layout(check, menu);
         check(lower.Where(b => b.name != "New").All(b => !b.GetComponentsInChildren<Tooltip>(true).Any(t => t.enabled)),
             "bookmark shortcut buttons have no hover popups");
-        check(lower.Select(b => (RectTransform)b.transform).Concat(new[] { (RectTransform)menu.bookmarkMenuInputText.transform }).All(rect =>
-            rect.anchoredPosition.y + rect.sizeDelta.y / 2 <= 0 &&
-            rect.anchoredPosition.y - rect.sizeDelta.y / 2 >= -bookmarkRect.sizeDelta.y),
-            "bookmark controls fit inside the compact panel");
         if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) {
             Call(editor, "Open", containers[0]);
             var session = Field(editor, "session"); Call(session, "Invalidate", -1); Call(session, "Tick", 0);
@@ -163,7 +198,8 @@ static class UiChecks
             check(!restart.Button.interactable, "Restart enabled while checking");
             Call(editor, "Close"); check(Field(preview, "camera") == null && Field(preview, "texture") == null, "Close leaked preview resources");
         }
-        QuickCommandChecks.Run(check, menu);
+        QuickCommandChecks.Run(check, menu, canvas);
+        CompactBookmarkUiChecks.Run(check, menu, editor, canvas);
         EasingChecks.Run(check, editor);
         EasingBoundaryChecks.Run(check, Field(editor, "easingPicker"));
         PreviewRangeUiChecks.Run(check, menu, editor, canvas);

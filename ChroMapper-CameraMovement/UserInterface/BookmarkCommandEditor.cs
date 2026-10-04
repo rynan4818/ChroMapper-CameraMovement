@@ -19,7 +19,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal BookmarkContainer EditTarget => active && !conflict ? target : null;
         private readonly UITextInput command;
         private readonly TextMeshProUGUI title, engine, interval, overlay, diagnosticText;
-        private readonly UIButton status, apply, transitionButton, restart;
+        private readonly UIButton status, apply, transitionButton, restart, paste;
         private readonly BookmarkRangeControlsView rangeControls;
         private int beforeCount, afterCount;
         private bool updatingRangeControls;
@@ -45,29 +45,36 @@ namespace ChroMapper_CameraMovement.UserInterface
             command = UI.AddTextInput(Root.transform, "Command draft", "", TextAlignmentOptions.TopLeft, 12, _ => Invalidate());
             UI.MoveTransform(command.transform, 328, 48, 0.5f, 1, 0, -74);
             command.InputField.lineType = TMP_InputField.LineType.MultiLineNewline;
+            command.InputField.onDeselect.AddListener(_ => command.InputField.onFocusSelectAll = false);
             command.InputField.textComponent.richText = false;
             command.InputField.textComponent.enableWordWrapping = true;
-            transitionButton = UI.AddButton(Root.transform, "Transition", "Transition: Linear", 11, () => easingPicker.Toggle());
-            UI.MoveTransform(transitionButton.transform, 148, 25, 0.5f, 1, -90, -114);
+            transitionButton = UI.AddButton(Root.transform, "Transition", "Ease: Linear", 11, () => easingPicker.Toggle());
+            UI.MoveTransform(transitionButton.transform, 110, 25, 0.5f, 1, -109, -114);
             transitionButton.Text.overflowMode = TextOverflowModes.Ellipsis;
             UI.RemoveTooltips(transitionButton.gameObject);
             status = UI.AddButton(Root.transform, "Command status", "Checking...", 12, () => ShowDetails(!details.activeSelf));
-            UI.MoveTransform(status.transform, 78, 25, 0.5f, 1, 51, -114);
+            UI.MoveTransform(status.transform, 64, 25, 0.5f, 1, 0, -114);
             status.Text.richText = false;
             status.Text.overflowMode = TextOverflowModes.Ellipsis;
             UI.RemoveTooltips(status.gameObject);
             var lampObject = new GameObject("Status lamp", typeof(RectTransform), typeof(Image));
             lampObject.transform.SetParent(Root.transform, false);
-            UI.MoveTransform(lampObject.transform, 18, 18, 0.5f, 1, -1, -114);
+            UI.MoveTransform(lampObject.transform, 14, 14, 0.5f, 1, -43, -114);
             lamp = lampObject.GetComponent<Image>();
             lamp.sprite = PersistentUI.Instance.Sprites.Background; lamp.type = Image.Type.Sliced;
             var lampTip = lampObject.AddComponent<Tooltip>();
             // Keep hover diagnostics on the lamp; the status button opens full details on click.
             lampTooltip = lampTip;
             restart = UI.AddButton(Root.transform, "Restart preview", "Restart", 12, RestartPreview);
-            UI.MoveTransform(restart.transform, 68, 25, 0.5f, 1, 130, -114);
+            UI.MoveTransform(restart.transform, 58, 25, 0.5f, 1, 65, -114);
             restart.Button.interactable = false;
             UI.RemoveTooltips(restart.gameObject);
+            paste = UI.AddButton(Root.transform, "Replace from clipboard", "Del&Paste", 11, () =>
+            {
+                if (active && !conflict) command.InputField.text = GUIUtility.systemCopyBuffer ?? "";
+            });
+            UI.MoveTransform(paste.transform, 66, 25, 0.5f, 1, 131, -114);
+            UI.RemoveTooltips(paste.gameObject);
             var imageObject = new GameObject("Mini preview", typeof(RectTransform), typeof(RawImage));
             imageObject.transform.SetParent(Root.transform, false);
             UI.MoveTransform(imageObject.transform, 328, 184.5f, 0.5f, 1, 0, -221.25f);
@@ -172,6 +179,14 @@ namespace ChroMapper_CameraMovement.UserInterface
                 Invalidate();
             } catch (Exception e) { ScriptMapperDiagnosticTrace.Error("editor open failed", e); Conflict(e.ToString()); }
             owner.movementController._bookmarkController.BookMarkUpdate();
+            if (!conflict)
+            {
+                // Select the draft once on opening; subsequent focus and preview updates keep normal editing behavior.
+                var input = command.InputField;
+                input.onFocusSelectAll = true;
+                input.Select();
+                input.ActivateInputField();
+            }
             UI.KeyDisableCheck();
         }
         private CommandDraft Capture()
@@ -193,7 +208,8 @@ namespace ChroMapper_CameraMovement.UserInterface
         private void RefreshTransition()
         {
             var input = TransitionInput.Read(command.InputField.text);
-            transitionButton.SetText("Transition: " + input.CurrentName);
+            transitionButton.SetText("Ease: " + input.CurrentName);
+            paste.Button.interactable = active && !conflict;
             easingPicker.Refresh(input, active && !conflict);
         }
         private void SelectTransition(string code)
@@ -227,6 +243,8 @@ namespace ChroMapper_CameraMovement.UserInterface
             if (!Options.Instance.cameraMovementEnable || Root == null || !Root.activeInHierarchy ||
                 owner._cameraMovementBookmarkMenu == null || !owner._cameraMovementBookmarkMenu.activeInHierarchy || BeatSaberSongContainer.Instance == null ||
                 !ReferenceEquals(map, BeatSaberSongContainer.Instance.Map)) { Close(); return; }
+            // TMP activates in LateUpdate; keep select-all enabled until that first focus completes.
+            if (command.InputField.isFocused) command.InputField.onFocusSelectAll = false;
             easingPicker.TickPlacement();
             engine.text = Options.Instance.scriptMapperCSharp ? "C# Check · Current scene / camera motion only" : "C# Check · Saving still uses Python";
             if (watcher != null && watcher.Consume(session?.ReadPaths)) Invalidate();
@@ -293,6 +311,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal void Close()
         {
             bool wasActive = active; active = false;
+            command.InputField.onFocusSelectAll = false;
             ScriptMapperController.Instance.InputChanged -= OnInputChanged;
             session?.Dispose(); session = null; watcher?.Dispose(); watcher = null; preview.Dispose();
             if (Root == null) { target = null; map = null; return; }

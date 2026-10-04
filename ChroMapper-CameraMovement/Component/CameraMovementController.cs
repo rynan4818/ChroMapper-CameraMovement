@@ -1050,7 +1050,7 @@ namespace ChroMapper_CameraMovement.Component
             if (!CanUseRuntime || runtimeStarting) return;
             UI._inputSettingsMenu?.Tick();
             ScriptMapperController.Instance.Tick();
-            UI._bookmarkMenuUI?.CommandEditor?.Tick();
+            UI._bookmarkMenuUI?.Tick();
             UI._settingMenuUI?.UpdateScriptMapperStatus();
             UI.QueuedActionMaps();
             if (!Options.Instance.cameraMovementEnable) return;

@@ -241,6 +241,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             get
             {
                 if (_inputSettingsMenu?.Root != null) yield return _inputSettingsMenu.Root;
+                if (_settingMenuUI?.QuickCommandMenu?.Root != null) yield return _settingMenuUI.QuickCommandMenu.Root;
                 if (_mainMenuUI?._cameraMovementMainMenu != null)
                     yield return _mainMenuUI._cameraMovementMainMenu;
                 if (_settingMenuUI?._cameraMovementSettingMenu != null)
@@ -281,7 +282,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static bool ShouldBlockPluginShortcut()
         {
-            if (CoreInputPolicy.Capturing || _inputSettingsMenu?.IsOpen == true) return true;
+            if (CoreInputPolicy.Capturing || _inputSettingsMenu?.IsOpen == true || _settingMenuUI?.QuickCommandMenu?.IsOpen == true) return true;
             if (PersistentUI.Instance != null && (PersistentUI.Instance.DialogBoxIsEnabled || PersistentUI.Instance.InputBoxIsEnabled)) return true;
             if (!Options.Instance.cameraMovementEnable)
                 return true;
@@ -419,6 +420,13 @@ namespace ChroMapper_CameraMovement.UserInterface
             EndTextInputLock();
         }
 
+        internal static void ShowMenu(GameObject menu)
+        {
+            if (menu == null) return;
+            menu.SetActive(true);
+            menu.transform.SetAsLastSibling();
+        }
+
         public static void HideMenu(GameObject menu, bool updateKeyDisableCheck = true)
         {
             if (menu == null)
@@ -440,7 +448,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         public static void KeyDisableCheck()
         {
-            if (Options.Instance.cameraMovementEnable && Options.Instance.mappingDisable && ((_inputSettingsMenu?.IsOpen == true) || (_settingMenuUI._scriptMapperDiagnostics != null && _settingMenuUI._scriptMapperDiagnostics.activeSelf) || (_settingMenuUI._scriptMapperMenu != null && _settingMenuUI._scriptMapperMenu.activeSelf) || IsMenuOpen(_settingMenuUI?._cameraMovementSettingMenu) || IsMenuOpen(_bookmarkMenuUI?._cameraMovementBookmarkMenu) ||
+            if (Options.Instance.cameraMovementEnable && Options.Instance.mappingDisable && ((_inputSettingsMenu?.IsOpen == true) || (_settingMenuUI?.QuickCommandMenu?.IsOpen == true) || (_settingMenuUI._scriptMapperDiagnostics != null && _settingMenuUI._scriptMapperDiagnostics.activeSelf) || (_settingMenuUI._scriptMapperMenu != null && _settingMenuUI._scriptMapperMenu.activeSelf) || IsMenuOpen(_settingMenuUI?._cameraMovementSettingMenu) || IsMenuOpen(_bookmarkMenuUI?._cameraMovementBookmarkMenu) ||
                 IsMenuOpen(_cameraControlMenuUI?._cameraControlMenu) || IsMenuOpen(_multiDisplayUI?._cameraMovementMultiDisplay) || IsMenuOpen(_movementPlayerUI?._movementPlayerMenu) || Options.Instance.subCamera ||
                 (_packageExportMenuUI._cameraMovementPackageExportMenu != null && _packageExportMenuUI._cameraMovementPackageExportMenu.activeSelf) || Options.Instance.movement || Options.Instance.uIhidden || Options.Instance.bookmarkLines))
             {
@@ -688,6 +696,46 @@ namespace ChroMapper_CameraMovement.UserInterface
             image.color = new Color(0.35f, 0.35f, 0.35f, 1f);
             image.pixelsPerUnitMultiplier = 1.5f;
             return dropdown;
+        }
+
+        internal static void ConfigureQuickCommandDropdown(UIDropdown control, float fontSize)
+        {
+            var dropdown = control.Dropdown;
+            var caption = dropdown.captionText;
+            // Host prefab padding removes 13 pixels vertically, hiding text at height 20.
+            caption.rectTransform.anchorMin = Vector2.zero;
+            caption.rectTransform.anchorMax = Vector2.one;
+            caption.rectTransform.offsetMin = new Vector2(4, 0);
+            caption.rectTransform.offsetMax = new Vector2(-16, 0);
+            caption.margin = Vector4.zero;
+            caption.fontSize = fontSize;
+            caption.enableAutoSizing = false;
+            caption.alignment = TextAlignmentOptions.Left;
+            caption.richText = false;
+            caption.enableWordWrapping = false;
+            caption.overflowMode = TextOverflowModes.Ellipsis;
+            var arrow = dropdown.transform.Find("Arrow") as RectTransform;
+            if (arrow != null)
+            {
+                arrow.anchorMin = arrow.anchorMax = new Vector2(1, .5f);
+                arrow.pivot = new Vector2(.5f, .5f);
+                arrow.sizeDelta = new Vector2(10, 10);
+                arrow.anchoredPosition = new Vector2(-8, 0);
+            }
+            if (dropdown.itemText != null)
+            {
+                dropdown.itemText.richText = false;
+                dropdown.itemText.enableWordWrapping = false;
+                dropdown.itemText.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            if (dropdown.template != null)
+            {
+                float height = dropdown.template.rect.height;
+                dropdown.template.anchorMin = dropdown.template.anchorMax = new Vector2(1, 0);
+                dropdown.template.pivot = new Vector2(1, 1);
+                dropdown.template.anchoredPosition = new Vector2(0, 2);
+                dropdown.template.sizeDelta = new Vector2(Mathf.Max(180, ((RectTransform)control.transform).rect.width), height);
+            }
         }
 
         public static GameObject SetMenu(GameObject obj, CanvasGroup canvas, Action posSave, float sizeX, float sizeY, float anchorPosX, float anchorPosY, float anchorX = 1, float anchorY = 1, float pivotX = 1, float pivotY = 1)

@@ -157,7 +157,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             var mainMenuMoreSettingsButton = UI.AddButton(_cameraMovementMainMenu.transform, "More Settings", "More Settings", () =>
             {
                 if (!Options.Instance.cameraMovementEnable) return;
-                UI._settingMenuUI._cameraMovementSettingMenu.SetActive(true);
+                UI.ShowMenu(UI._settingMenuUI._cameraMovementSettingMenu);
                 UI.KeyDisableCheck();
             });
             UI.MoveTransform(mainMenuMoreSettingsButton.transform, 70, 23, 0.28f, 1, 0, -212);

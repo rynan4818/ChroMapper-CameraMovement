@@ -106,7 +106,7 @@ static class EasingChecks
         buttons.Single(b => b.name == "IOSine").Button.onClick.Invoke();
         check((long)Field(session, "revision") == revision, "same choice caused redundant generation");
         buttons.Single(b => b.name == "False").Button.onClick.Invoke();
-        check(command.InputField.text == Pair && ((UIButton)Field(editor, "transitionButton")).Text.text == "Transition: Linear",
+        check(command.InputField.text == Pair && ((UIButton)Field(editor, "transitionButton")).Text.text == "Ease: Linear",
             "Linear button did not remove transition / refresh label");
         revision = (long)Field(session, "revision");
         buttons.Single(b => b.name == "False").Button.onClick.Invoke();
@@ -118,7 +118,7 @@ static class EasingChecks
         while (session.GetType().GetProperty("Result", Flags).GetValue(session) == null && DateTime.UtcNow < deadline) { Call(session, "Tick", frame++); Thread.Sleep(1); }
         check(((UIButton)Field(editor, "status")).Text.text == "Valid" && Field(Field(editor, "preview"), "camera") != null, "choice did not reach a valid camera preview");
         command.InputField.text = Pair + ",easeInOutCubic";
-        check(((UIButton)Field(editor, "transitionButton")).Text.text == "Transition: InOutCubic", "typed alias not reflected in picker");
+        check(((UIButton)Field(editor, "transitionButton")).Text.text == "Ease: InOutCubic", "typed alias not reflected in picker");
         command.InputField.text = Pair + ",I2.5";
         check(((TextMeshProUGUI)Field(picker, "selected")).text.Contains("I2.5"), "numeric current value replaced by old choice");
         command.InputField.text = Pair + ",rot1_0";

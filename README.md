@@ -55,7 +55,7 @@ Scriptmapperで作れないような複雑なカメラワークをBlenderで作�
 そのうち全体を通した動画も作りたいですね。
 
 ## キーボードショートカット
-More Settingsの **CameraMovement Keybinds** でキー割当、**Mapping Disable Settings** で本体入力の停止対象を変更できます。[設定方法と停止対象](docs/Keybinds.md)を参照してください。以下は既定キーです。
+More Settingsの **Keybinds** でキー割当、**Mapping Disable** で本体入力の停止対象を変更できます。[設定方法と停止対象](docs/Keybinds.md)を参照してください。以下は既定キーです。
 
 - ブックマーク編集: F9 Change / F10 Check / F12 Del（確認あり）/ Insert Move・取消
 - F4 でプレビュー表示のON/OFF
@@ -110,7 +110,7 @@ More Settingsの **CameraMovement Keybinds** でキー割当、**Mapping Disable
 * Reload ： 設定やスクリプトを読み込み直します
 * Multi Display ： マルチディスプレイパネルを表示します。
 * Script Mapper Run [F3] ： 譜面データを保存して、Script Mapperでブックマークをカメラスクリプトに変換します。F3キーでショートカット。
-* Setting Save ： 設定パネルの内容およびブックマーク編集パネルのコマンドボタンの内容を設定ファイルに保存します。
+* Setting Save ： 設定パネルの内容と登録済みコマンド一覧を設定ファイルに保存します。一覧の編集はQuick CommandsのSaveで確定します。
 * Movement Player ： Movement Playerで再生する動きファイルなどの設定をします。
 * Close ： パネルを閉じます。
 
@@ -148,21 +148,28 @@ More Settingsの **CameraMovement Keybinds** でキー割当、**Mapping Disable
 * Set current dispaly to Avatar Scale ： 現在表示しているアバターのスケールを読み取ってAvatar Scaleの設定にします。
 * VRM Spring Bone ： チェックを外すとSpring Boneの機能がオフになります。MovementRecorderでは揺れ物も一緒に記録するので、オンにすると競合して表示が破綻します。
 * Orbit Camera Target ： 注視点カメラ移動モード(ALT+マウス)のターゲット表示の有無を設定します。
-* Setting Save ： 設定パネルの内容およびブックマーク編集パネルのコマンドボタンの内容を設定ファイルに保存します。(メイン設定の同名ボタンと機能は同じ)
+* Setting Save ： 設定パネルの内容と登録済みコマンド一覧を設定ファイルに保存します。一覧の編集はQuick CommandsのSaveで確定します。(メイン設定の同名ボタンと機能は同じ)
+* Quick Commands ： 任意コマンドの一覧を編集します。Addで追加、Updateで変更、Removeで削除し、Saveで保存、Cancelで破棄します。旧設定の5コマンドは引き継がれます。
 * Close ： More Settingパネルを閉じます。
 
 ![image](https://user-images.githubusercontent.com/14249877/158151436-430f0a38-d5b5-47fd-992c-7d5b8c860910.png)
 
+上の画像は旧UIです。1.14.1.5では全体幅を維持したまま、表示欄と入力欄を広げて次の配置に整理しています。
+
 * `No.8[18]` ： 現在の編集対象のブックマークNo.と拍子位置です。
 * `center1,next` ： 設定されたブックマークの内容が表示されます。
-* `center`～`random` ： よく使用するコマンドを登録して呼び出せます。
-* Set ： チェックしてから上の６箇所のボタンを押すと`Empty` の部分に入力した内容が登録できます。
-* Copy to Edit ： 現在のブックマーク内容を`Empty` の部分にコピーします。
-* Clear ： ブックマーク入力部`Empty`の入力内容を消します。
-* New ： `Empty` の内容をブックマークとして新規登録します。
-* Change ： 現在のブックマークの内容を修正します。
-* Delete ： 現在のブックマークを削除します。
-* Script Mapper Run [F3] ： ScriptMapperを実行します。メインメニューのそれと同じです。
+* ドロップダウン ： 先頭の固定項目stopが初期選択です。任意コマンドの初期値はcenter／top／side／diagf／diagbで、More SettingsのQuick Commandsから変更・追加・削除できます。
+* `+` ： 一覧の左側にあるボタンで、選択したコマンドを入力欄の末尾へ追加します。一覧を選択しただけでは入力内容を変更しません。
+* Copy ： 現在のブックマーク内容を入力欄へコピーします。
+* Clear ： 入力欄の内容を消します。
+* Check ： 入力欄の内容をプレビューで確認します。
+* New ： 入力欄の内容をブックマークとして新規登録します。
+* Change ： 現在のブックマークをプレビューで編集します。Check／Changeで開いた直後はコマンド入力欄を全選択します。Del&Pasteは入力欄全体を現在のクリップボードの内容に置き換えます。
+* Del ： 確認後に現在のブックマークを削除します。
+* Move ： 下段のDelの右側にあり、現在のブックマークの位置を移動します。
+* Ease ： イージング選択画面を開き、選択したトランジションをコマンド入力欄へ追加・置換します。特殊書式の場合は選択画面のCopyを利用してください。
+
+Setチェックボックスは廃止しました。詳細な変更・検証記録は[ブックマークUI更新](docs/BookmarkUiUpdate-20261004.md)に記載しています。
 
 ![image](https://user-images.githubusercontent.com/14249877/170858357-af821054-add0-4c39-9c10-494e0fafc2ac.png)
 

@@ -14,6 +14,9 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal GameObject Root { get; }
         private const float Width = 248, Height = 402, Gap = 8;
         private readonly RectTransform editor;
+        private readonly bool compactOwner;
+        private Transform savedOwnerParent;
+        private int savedOwnerSiblingIndex = -1;
         private readonly Action<string> select;
         private readonly TextMeshProUGUI selected, hint;
         private readonly TextMeshProUGUI title, powerCurrent, powerValue, powerCode, powerHint;
@@ -38,9 +41,11 @@ namespace ChroMapper_CameraMovement.UserInterface
         private double powerMaximum = 10;
         private float savedScroll = 1;
 
-        internal EasingPicker(RectTransform editor, Action<string> select)
+        internal EasingPicker(RectTransform editor, Action<string> select) : this(editor, select, false) { }
+
+        internal EasingPicker(RectTransform editor, Action<string> select, bool compactOwner)
         {
-            this.editor = editor; this.select = select;
+            this.editor = editor; this.select = select; this.compactOwner = compactOwner;
             Root = new GameObject("Transition Easing Picker", typeof(RectTransform));
             Root.SetActive(false);
             Root.transform.SetParent(editor, false);
@@ -266,7 +271,7 @@ namespace ChroMapper_CameraMovement.UserInterface
             var choice = EasingChoice.Find(selectedCode);
             selected.text = choice != null ? choice.Name + " · " + choice.Code : "Current: " + currentName;
             copy.Button.interactable = choice != null;
-            hint.text = canInsert ? (choice != null && choice.HasOvershoot ? "Amber parts move beyond the endpoints.\nTry the generated camera preview." : "Click a curve to update the draft.\nApply / Use Draft when ready.") : "Copy only\n" + copyOnlyReason;
+            hint.text = canInsert ? (choice != null && choice.HasOvershoot ? "Amber parts move beyond the endpoints.\nTry the generated camera preview." : (compactOwner ? "Click a curve to update the command input." : "Click a curve to update the draft.\nApply / Use Draft when ready.")) : "Copy only\n" + copyOnlyReason;
             foreach (var pair in buttons) {
                 var image = pair.Value.GetComponent<Image>();
                 image.color = pair.Key == selectedCode ? new Color(.32f, .56f, .66f) : new Color(.20f, .23f, .26f);
@@ -276,18 +281,52 @@ namespace ChroMapper_CameraMovement.UserInterface
         internal void Toggle()
         {
             if (Root.activeSelf) { Hide(); return; }
+            if (compactOwner)
+            {
+                savedOwnerParent = editor.parent;
+                savedOwnerSiblingIndex = editor.GetSiblingIndex();
+            }
             Root.SetActive(true); Root.transform.SetAsLastSibling(); editor.SetAsLastSibling(); TickPlacement();
         }
         internal void Hide()
         {
-            ShowList();
-            UI.ClearCurrentInputSelection(Root); Root.SetActive(false); TickPlacement();
+            if (Root != null)
+            {
+                ShowList();
+                UI.ClearCurrentInputSelection(Root); Root.SetActive(false); TickPlacement();
+            }
+            // Raising the toolbar is temporary; settings must keep their normal stacking order.
+            if (savedOwnerSiblingIndex >= 0 && editor != null && savedOwnerParent != null && editor.parent == savedOwnerParent)
+                editor.SetSiblingIndex(savedOwnerSiblingIndex);
+            savedOwnerParent = null;
+            savedOwnerSiblingIndex = -1;
         }
+        private void PlaceAboveToolbar(RectTransform area)
+        {
+            if (!Root.activeSelf) return;
+            // Move/scale only the popup: opening it must not change the saved toolbar position.
+            float ownerX = area.InverseTransformVector(editor.TransformVector(Vector3.right)).magnitude;
+            float ownerY = area.InverseTransformVector(editor.TransformVector(Vector3.up)).magnitude;
+            if (ownerX <= 0 || ownerY <= 0) return;
+            float scale = Mathf.Min(1, Mathf.Max(1, area.rect.width - 16) / (Width * ownerX),
+                Mathf.Max(1, area.rect.height - 16) / (Height * ownerY));
+            Root.transform.localScale = Vector3.one * scale;
+            editor.GetWorldCorners(corners);
+            var bottom = area.InverseTransformPoint(corners[0]);
+            var top = area.InverseTransformPoint(corners[2]);
+            float width = Width * ownerX * scale, height = Height * ownerY * scale;
+            float x = Mathf.Clamp(top.x - width, area.rect.xMin + 8, area.rect.xMax - width - 8);
+            float y = top.y + Gap + height <= area.rect.yMax - 8 ? top.y + Gap + height : bottom.y - Gap;
+            y = Mathf.Clamp(y, area.rect.yMin + height + 8, area.rect.yMax - 8);
+            Root.transform.position = area.TransformPoint(new Vector3(x, y, 0));
+        }
+
         // Uses canvas coordinates, so placement also works with ChroMapper's UI scaling.
         internal void TickPlacement()
         {
             var area = editor.parent as RectTransform;
             if (area == null || area.rect.width <= 0 || area.rect.height <= 0) return;
+            if (compactOwner) { PlaceAboveToolbar(area); return; }
             float combined = editor.rect.width + (Root.activeSelf ? Width + Gap : 0);
             float scale = Mathf.Min(1, Mathf.Max(1, area.rect.width - 16) / combined, Mathf.Max(1, area.rect.height - 16) / editor.rect.height);
             editor.localScale = Vector3.one * scale;

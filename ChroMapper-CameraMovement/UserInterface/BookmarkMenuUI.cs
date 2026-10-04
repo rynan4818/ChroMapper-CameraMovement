@@ -1,4 +1,6 @@
-﻿using TMPro;
+﻿using System.Linq;
+using TMPro;
+using ChroMapper_CameraMovement.Util;
 using UnityEngine;
 using UnityEngine.UI;
 using ChroMapper_CameraMovement.Component;
@@ -14,12 +16,10 @@ namespace ChroMapper_CameraMovement.UserInterface
         public TextMeshProUGUI currentBookmarkLabelText;
         public TextMeshProUGUI bookmarkMenuInputLabel;
         public UITextInput bookmarkMenuInputText;
-        public Toggle bookmarkSetCheckboxToggle;
-        public UIButton quickCommand1Button;
-        public UIButton quickCommand2Button;
-        public UIButton quickCommand3Button;
-        public UIButton quickCommand4Button;
-        public UIButton quickCommand5Button;
+        private UIDropdown quickCommandDropdown;
+        private UIButton quickCommandApplyButton;
+        private EasingPicker easingPicker;
+        private string[] quickCommands = new string[0];
         private SplineEditor activeEditorInstance;
         private UIButton splineEditButton;
         internal BookmarkCommandEditor CommandEditor;
@@ -42,6 +42,7 @@ namespace ChroMapper_CameraMovement.UserInterface
 
         private void OpenMove()
         {
+            easingPicker?.Hide();
             CommandEditor?.Close();
             if (moveTarget != null) { CancelMove(); return; }
             var controller = movementController._bookmarkController;
@@ -89,7 +90,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         private void AddMoveControls(CanvasGroup topBarCanvas)
         {
             var button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Move", "Move", () => ExecuteShortcut("bookmarkMove"));
-            UI.MoveTransform(button.transform, 40, 20, 0.1f, 1, 648, -35);
+            UI.MoveTransform(button.transform, 38, 20, 0, 1, 723, -38);
             UI.RemoveTooltips(button.gameObject);
             _bookmarkMoveMenu = UI.SetMenu(new GameObject("Bookmark Move"), topBarCanvas, () => { },
                 170, 42, 0, 0, 0.5f, 0.5f, 0.5f, 0.5f);
@@ -101,7 +102,6 @@ namespace ChroMapper_CameraMovement.UserInterface
         }
 
         public int currentBookmarkNo = 0;
-        public bool commandSet = false;
 
         internal void ExecuteShortcut(string id)
         {
@@ -144,16 +144,12 @@ namespace ChroMapper_CameraMovement.UserInterface
             _cameraMovementBookmarkMenu = UI.SetMenu(new GameObject("CameraMovement Bookmark"), topBarCanvas, AnchoredPosSave, 750, 55, Options.Instance.bookmarkUIAnchoredPosX, Options.Instance.bookmarkUIAnchoredPosY, 0.7f, 0.09f);
 
             var currentBookmarkLabel = UI.AddLabel(_cameraMovementBookmarkMenu.transform, "", "", TextAlignmentOptions.Left, 12);
-            UI.MoveTransform(currentBookmarkLabel.Item1, 400, 20, 0.1f, 1, 210, -15);
+            UI.MoveTransform(currentBookmarkLabel.Item1, 448, 20, 0, 1, 306, -14);
             currentBookmarkLabelText = currentBookmarkLabel.Item2;
 
-            var bookmarkSetCheckbox = UI.AddCheckbox(_cameraMovementBookmarkMenu.transform, "Set", "Set", false, (check) =>
-            {
-                commandSet = check;
-            });
-            UI.MoveTransform(bookmarkSetCheckbox.Item1, 50, 16, 0.1f, 1, -40, -37);
-            UI.MoveTransform(bookmarkSetCheckbox.Item3.transform, 30, 16, 0.1f, 1, -35, -37);
-            bookmarkSetCheckboxToggle = bookmarkSetCheckbox.Item3;
+            currentBookmarkLabelText.overflowMode = TextOverflowModes.Ellipsis;
+            currentBookmarkLabelText.enableWordWrapping = false;
+            currentBookmarkLabelText.richText = false;
 
             var bookmarkMenuInput = UI.AddTextInput(_cameraMovementBookmarkMenu.transform, "No.-", "No.-", "", (value) =>
             {
@@ -161,15 +157,19 @@ namespace ChroMapper_CameraMovement.UserInterface
                 {
                     ForceStopSplineEdit();
                 }
+                RefreshTransition();
             });
-            UI.MoveTransform(bookmarkMenuInput.Item1, 150, 16, 0.1f, 1, 10, -15);
+            UI.MoveTransform(bookmarkMenuInput.Item1, 70, 20, 0, 1, 43, -14);
             bookmarkMenuInputLabel = bookmarkMenuInput.Item2;
             bookmarkMenuInputLabel.alignment = TextAlignmentOptions.Left;
-            UI.MoveTransform(bookmarkMenuInput.Item3.transform, 410, 20, 0.1f, 1, 250, -35);
+            bookmarkMenuInputLabel.overflowMode = TextOverflowModes.Ellipsis;
+            bookmarkMenuInputLabel.enableWordWrapping = false;
+            UI.MoveTransform(bookmarkMenuInput.Item3.transform, 496, 20, 0, 1, 326, -38);
             bookmarkMenuInputText = bookmarkMenuInput.Item3;
+            bookmarkMenuInputText.name = "Command input";
             bookmarkMenuInputText.InputField.textComponent.fontSize = 14;
 
-            var bookmarkMenuCopyButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Copy to Edit", "Copy to Edit", () =>
+            var bookmarkMenuCopyButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Copy to Edit", "Copy", () =>
             {
                 bookmarkMenuInputText.InputField.text = currentBookmarkLabelText.text;
                 if (activeEditorInstance != null)
@@ -177,8 +177,8 @@ namespace ChroMapper_CameraMovement.UserInterface
                     ForceStopSplineEdit();
                 }
             });
-            bookmarkMenuCopyButton.Text.fontSize = 9;
-            UI.MoveTransform(bookmarkMenuCopyButton.transform, 35, 20, 0.1f, 1, -10, -35);
+            bookmarkMenuCopyButton.Text.fontSize = 10;
+            UI.MoveTransform(bookmarkMenuCopyButton.transform, 34, 20, 0, 1, 25, -38);
 
             var bookmarkMenuClearButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Clear", "Clear", () =>
             {
@@ -189,10 +189,10 @@ namespace ChroMapper_CameraMovement.UserInterface
                 }
             });
             bookmarkMenuClearButton.Text.fontSize = 10;
-            UI.MoveTransform(bookmarkMenuClearButton.transform, 30, 20, 0.1f, 1, 25, -35);
+            UI.MoveTransform(bookmarkMenuClearButton.transform, 30, 20, 0, 1, 60, -38);
 
             var check = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Check", "Check", () => ExecuteShortcut("bookmarkCheck"));
-            UI.MoveTransform(check.transform, 40, 20, 0.1f, 1, 478, -35);
+            UI.MoveTransform(check.transform, 38, 20, 0, 1, 643, -14);
             UI.RemoveTooltips(check.gameObject);
 
             var bookmarkMenuNewButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "New", "New", () =>
@@ -200,77 +200,106 @@ namespace ChroMapper_CameraMovement.UserInterface
                 if (bookmarkMenuInputText.InputField.text.Trim() != "")
                     movementController._bookmarkController.BookmarkNew(bookmarkMenuInputText.InputField.text);
             });
-            UI.MoveTransform(bookmarkMenuNewButton.transform, 34, 20, 0.1f, 1, 518, -35);
+            UI.MoveTransform(bookmarkMenuNewButton.transform, 34, 20, 0, 1, 594, -38);
 
             var bookmarkMenuChangeButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Change", "Change", () =>
             {
                 ExecuteShortcut("bookmarkChange");
             });
-            UI.MoveTransform(bookmarkMenuChangeButton.transform, 50, 20, 0.1f, 1, 563, -35);
+            UI.MoveTransform(bookmarkMenuChangeButton.transform, 54, 20, 0, 1, 641, -38);
             UI.RemoveTooltips(bookmarkMenuChangeButton.gameObject);
 
             var bookmarkMenuDeleteButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Delete", "Del", () =>
             {
                 ExecuteShortcut("bookmarkDelete");
             });
-            UI.MoveTransform(bookmarkMenuDeleteButton.transform, 34, 20, 0.1f, 1, 608, -35);
+            UI.MoveTransform(bookmarkMenuDeleteButton.transform, 30, 20, 0, 1, 686, -38);
             UI.RemoveTooltips(bookmarkMenuDeleteButton.gameObject);
 
-            quickCommand1Button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Command1", Options.Instance.quickCommand1, () => ApplyQuickCommand(
-                () => Options.Instance.quickCommand1,
-                value => Options.Instance.quickCommand1 = value,
-                () => quickCommand1Button.SetText(Options.Instance.quickCommand1)));
-            UI.MoveTransform(quickCommand1Button.transform, 50, 20, 0.1f, 1, 390, -15);
-
-            quickCommand2Button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Command2", Options.Instance.quickCommand2, () => ApplyQuickCommand(
-                () => Options.Instance.quickCommand2,
-                value => Options.Instance.quickCommand2 = value,
-                () => quickCommand2Button.SetText(Options.Instance.quickCommand2)));
-            UI.MoveTransform(quickCommand2Button.transform, 50, 20, 0.1f, 1, 440, -15);
-
-            quickCommand3Button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Command3", Options.Instance.quickCommand3, () => ApplyQuickCommand(
-                () => Options.Instance.quickCommand3,
-                value => Options.Instance.quickCommand3 = value,
-                () => quickCommand3Button.SetText(Options.Instance.quickCommand3)));
-            UI.MoveTransform(quickCommand3Button.transform, 50, 20, 0.1f, 1, 490, -15);
-
-            quickCommand4Button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Command4", Options.Instance.quickCommand4, () => ApplyQuickCommand(
-                () => Options.Instance.quickCommand4,
-                value => Options.Instance.quickCommand4 = value,
-                () => quickCommand4Button.SetText(Options.Instance.quickCommand4)));
-            UI.MoveTransform(quickCommand4Button.transform, 50, 20, 0.1f, 1, 540, -15);
-
-            quickCommand5Button = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Command5", Options.Instance.quickCommand5, () => ApplyQuickCommand(
-                () => Options.Instance.quickCommand5,
-                value => Options.Instance.quickCommand5 = value,
-                () => quickCommand5Button.SetText(Options.Instance.quickCommand5)));
-            UI.MoveTransform(quickCommand5Button.transform, 50, 20, 0.1f, 1, 590, -15);
+            quickCommandDropdown = UI.AddDropdown(_cameraMovementBookmarkMenu.transform,
+                new System.Collections.Generic.List<string>(), 0, _ => { });
+            quickCommandDropdown.name = "Quick commands";
+            UI.MoveTransform(quickCommandDropdown.transform, 64, 20, 0, 1, 589, -14);
+            UI.ConfigureQuickCommandDropdown(quickCommandDropdown, 11);
+            quickCommandApplyButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Insert quick command", "+", 13, () =>
+            {
+                int selected = quickCommandDropdown.Dropdown.value;
+                if (selected >= 0 && selected < quickCommands.Length)
+                    bookmarkMenuInputText.InputField.text += quickCommands[selected];
+            });
+            UI.MoveTransform(quickCommandApplyButton.transform, 20, 20, 0, 1, 544, -14);
+            RefreshQuickCommands();
+            var transition = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Transition", "Ease", 11, ToggleTransition);
+            UI.MoveTransform(transition.transform, 32, 20, 0, 1, 681, -14);
+            UI.RemoveTooltips(quickCommandApplyButton.gameObject);
+            UI.RemoveTooltips(transition.gameObject);
 
             splineEditButton = UI.AddButton(_cameraMovementBookmarkMenu.transform, "Spline", "Spline", OnSplineEditButtonPressed);
             splineEditButton.Text.fontSize = 10;
-            UI.MoveTransform(splineEditButton.transform, 50, 20, 0.1f, 1, 640, -15);
+            UI.MoveTransform(splineEditButton.transform, 42, 20, 0, 1, 721, -14);
 
             AddMoveControls(topBarCanvas);
+            foreach (var button in _cameraMovementBookmarkMenu.GetComponentsInChildren<UIButton>())
+            {
+                // The compact buttons keep only two pixels of horizontal padding.
+                var textRect = button.Text.rectTransform;
+                textRect.anchorMin = Vector2.zero;
+                textRect.anchorMax = Vector2.one;
+                textRect.offsetMin = new Vector2(2, 0);
+                textRect.offsetMax = new Vector2(-2, 0);
+                button.Text.margin = Vector4.zero;
+                button.Text.enableWordWrapping = false;
+                button.Text.fontSize = Mathf.Min(button.Text.fontSize, 11);
+            }
             CommandEditor = new BookmarkCommandEditor(this, topBarCanvas);
+            easingPicker = new EasingPicker((RectTransform)_cameraMovementBookmarkMenu.transform, SelectTransition, true);
+            _cameraMovementBookmarkMenu.AddComponent<PanelLifetime>().Closed = () => easingPicker.Hide();
+            RefreshTransition();
             _cameraMovementBookmarkMenu.SetActive(Options.Instance.cameraMovementEnable && Options.Instance.bookmarkEdit);
         }
 
-        private void ApplyQuickCommand(System.Func<string> getCommand, System.Action<string> setCommand, System.Action refreshButton)
+        internal void RefreshQuickCommands()
         {
-            if (commandSet)
-            {
-                commandSet = false;
-                bookmarkSetCheckboxToggle.isOn = false;
-                if (bookmarkMenuInputText.InputField.text.Trim() != "")
-                {
-                    setCommand(bookmarkMenuInputText.InputField.text.Trim());
-                    refreshButton();
-                }
-            }
-            else
-            {
-                bookmarkMenuInputText.InputField.text += getCommand();
-            }
+            if (quickCommandDropdown == null) return;
+            int index = quickCommandDropdown.Dropdown.value;
+            string selected = index >= 0 && index < quickCommands.Length ? quickCommands[index] : null;
+            // stop is always available, first, and selected when the toolbar is created.
+            // The editable list remains separate so existing saved commands are preserved.
+            quickCommands = new[] { "stop" }.Concat(Options.Instance.QuickCommands).ToArray();
+            quickCommandDropdown.SetOptions(quickCommands.Select(value => value.Replace("\r", " ").Replace("\n", " ")).ToList());
+            int next = System.Array.IndexOf(quickCommands, selected);
+            quickCommandDropdown.Dropdown.SetValueWithoutNotify(next >= 0 ? next : 0);
+            quickCommandDropdown.Dropdown.RefreshShownValue();
+            quickCommandDropdown.Dropdown.interactable = true;
+            quickCommandApplyButton.Button.interactable = true;
+        }
+
+        private void ToggleTransition()
+        {
+            if (easingPicker.Root.activeSelf) { easingPicker.Hide(); return; }
+            ForceStopSplineEdit();
+            RefreshTransition();
+            easingPicker.Toggle();
+        }
+
+        private void RefreshTransition()
+            => easingPicker?.Refresh(TransitionInput.Read(bookmarkMenuInputText.InputField.text), activeEditorInstance == null);
+
+        private void SelectTransition(string code)
+        {
+            if (activeEditorInstance != null) return;
+            if (TransitionInput.TryReplace(bookmarkMenuInputText.InputField.text, code, out var updated, out _))
+                bookmarkMenuInputText.InputField.text = updated;
+            RefreshTransition();
+        }
+
+        internal void Tick()
+        {
+            CommandEditor?.Tick();
+            if (easingPicker == null) return;
+            if (!Options.Instance.cameraMovementEnable || _cameraMovementBookmarkMenu == null || !_cameraMovementBookmarkMenu.activeInHierarchy)
+                easingPicker.Hide();
+            else if (easingPicker.Root.activeSelf) easingPicker.TickPlacement();
         }
 
         /// <summary>
@@ -278,6 +307,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         /// </summary>
         private void OnSplineEditButtonPressed()
         {
+            easingPicker?.Hide();
             CommandEditor?.Close();
             if (activeEditorInstance == null)
             {
@@ -351,6 +381,7 @@ namespace ChroMapper_CameraMovement.UserInterface
         /// </summary>
         public void ForceStopSplineEdit()
         {
+            easingPicker?.Hide();
             CommandEditor?.Close();
             CancelMove();
             var editor = activeEditorInstance;

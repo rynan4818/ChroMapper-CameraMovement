@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Reflection;
 using SimpleJSON;
 using UnityEngine;
@@ -34,6 +35,22 @@ namespace ChroMapper_CameraMovement.Configuration
                         // Keep other valid settings when one field is invalid.
                     }
                 }
+                var commands = optionsNode?["quickCommands"];
+                if (commands != null)
+                {
+                    // Reject a malformed list as a whole and retain the legacy slots.
+                    var array = commands as JSONArray;
+                    var values = new List<string>();
+                    bool valid = array != null;
+                    if (array != null)
+                        foreach (JSONNode item in array.Children)
+                        {
+                            if (!(item is JSONString) || string.IsNullOrWhiteSpace(item.Value)) { valid = false; break; }
+                            values.Add(item.Value);
+                        }
+                    if (valid) options.SetQuickCommands(values);
+                    else Debug.LogWarning("Invalid quickCommands list; using the legacy command slots.");
+                }
             }
             return options;
         }
@@ -46,6 +63,12 @@ namespace ChroMapper_CameraMovement.Configuration
                 if (!(member is FieldInfo field))
                     continue;
                 optionsNode[field.Name] = field.GetValue(options).ToString();
+            }
+            if (options.HasQuickCommandList)
+            {
+                var commands = new JSONArray();
+                foreach (var command in options.QuickCommands) commands.Add(command);
+                optionsNode["quickCommands"] = commands;
             }
             using (var jsonWriter = new StreamWriter(path, false))
                 jsonWriter.Write(optionsNode.ToString(2));

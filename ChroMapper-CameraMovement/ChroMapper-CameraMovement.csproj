@@ -255,7 +255,12 @@
     <None Include="packages.config" />
     <None Include="ShaderSources\CommandPreviewOpaque.shader" />
   </ItemGroup>
-  <ItemGroup><ProjectReference Include="..\..\ScriptMapperCSharp\ScriptMapper.Core\ScriptMapper.Core.csproj"><Name>ScriptMapper.Core</Name></ProjectReference></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ScriptMapperCSharp\ScriptMapper.Core\ScriptMapper.Core.csproj">
+      <Project>{4791BD9E-B8AC-4FC2-95F4-3AF1DF14B46E}</Project>
+      <Name>ScriptMapper.Core</Name>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="../build/PackageDocumentation.targets" />
   <PropertyGroup>

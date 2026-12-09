@@ -37,7 +37,10 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(ChroMapperDir)/ChroMapper_Data/Managed/UnityEngine.InputLegacyModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(ChroMapperDir)/ChroMapper_Data/Managed/UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="FileBrowser">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>$(ChroMapperDir)\ChroMapper_Data\Managed\FileBrowser.dll</HintPath>
@@ -54,7 +57,10 @@
     <Reference Include="netstandard">
       <HintPath>$(ChroMapperDir)\ChroMapper_Data\Managed\netstandard.dll</HintPath>
     </Reference>
-    <Reference Include="LiteNetLib"><HintPath>$(ChroMapperDir)\ChroMapper_Data\Managed\LiteNetLib.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="LiteNetLib">
+      <HintPath>$(ChroMapperDir)\ChroMapper_Data\Managed\LiteNetLib.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Xml.Linq" />
@@ -228,7 +234,8 @@
     <Compile Include="Util\AddVRMShaders.cs" />
     <Compile Include="Controller\ScriptMapperController.cs" />
     <Compile Include="UserInterface\ScriptMapperMenuUI.cs" />
-    <Compile Include="UserInterface\ScriptMapperLogStyle.cs" /><Compile Include="Util\ScriptMapperInput.cs" />
+    <Compile Include="UserInterface\ScriptMapperLogStyle.cs" />
+    <Compile Include="Util\ScriptMapperInput.cs" />
     <Compile Include="Util\ScriptMapperSerializationCopy.cs" />
     <Compile Include="Util\ScriptMapperLogger.cs" />
     <Compile Include="Util\ScriptMapperInputProjection.cs" />

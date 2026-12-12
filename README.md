@@ -33,6 +33,12 @@ VRM対応の副産物として[ChroMapper-VRMAvatar](https://github.com/rynan481
 
 **[カメラスクリプト作成で使うCameraMovement応用編](https://note.com/rynan/n/n11ed6bbd0eaa)**
 
+**[ScriptMapperとCameraMovementの新機能紹介](https://note.com/rynan/n/n902eba64d04a)**
+
+**[今年１年で作ったカメスクツールの紹介](https://note.com/rynan/n/nf929001f8228)**
+
+**[ScriptMapper ブックマークコマンド説明書](https://github.com/rynan4818/Scriptmapper/wiki/ScriptMapper-%E3%83%96%E3%83%83%E3%82%AF%E3%83%9E%E3%83%BC%E3%82%AF%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E8%AA%AC%E6%98%8E%E6%9B%B8)**
+
 [CustomSongTimeEvents](https://github.com/rynan4818/CustomSongTimeEvents)を適用したCustom Avatars, Custom Platformsモデルを使用することで、カメラワークとプラットフォームのイベントプレビュー、Custom Avatarsの自動表情制御なども同時に可能になります。
 
 Scriptmapperで作れないような複雑なカメラワークをBlenderで作る[Blender2ScriptMapper](https://github.com/rynan4818/blender2ScriptMapper) も作成しましたので参考にしてください。
